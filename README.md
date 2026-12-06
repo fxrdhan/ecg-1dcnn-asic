@@ -11,6 +11,13 @@ Seluruh logika inti ditulis sebagai satu **portable core** dalam bahasa SystemVe
 1. **Prototipe FPGA fisik** pada board **Intel DE1-SoC** (Cyclone V `5CSEMA5F31C6`) menggunakan Quartus Prime Lite.
 2. **Desain ASIC RTL-to-GDSII** menggunakan LibreLane pada open PDK **Sky130**.
 
+### Tautan Ruang Kerja Tim
+
+- **Notion Project Hub** (Tracker Tugas, Log Progress Harian, Dokumen `D01`–`D06`, dan embed Google Drive): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
+- **Peta Pikiran & Pemetaan Materi (Figma Design):** [APSISDIG — Figma Mind Map](https://www.figma.com/design/YNjErnFLzXUMuzdYVesD94)
+- **Daftar Referensi Zotero (IEEE):** [`docs/references.bib`](docs/references.bib)
+- **Panduan Kontribusi & Aturan Git:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
+
 ---
 
 ## Cara Kerja Sistem
@@ -99,3 +106,14 @@ Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap sali
 - [ ] Hasil LibreLane Sky130 lulus signoff (`0 DRC`, LVS bersih, timing terpenuhi) dan tampilan GDS di KLayout
 - [ ] Analisis lengkap log Yosys, OpenSTA, OpenROAD, serta tabel perbandingan FPGA vs ASIC
 - [ ] *(Opsional / Nilai Tambah)* Perbandingan lintas PDK (Sky130 dibandingkan dengan IHP SG13G2)
+
+---
+
+## Aturan Kontribusi Tim
+
+Ringkasan aturan kerja sama di repositori ini (detail lengkap ada di [`CONTRIBUTING.md`](CONTRIBUTING.md)):
+
+- **Branch & PR:** kerjakan fitur pada branch terpisah (`feat/<nama>-<topik>`, `fix/<nama>-<topik>`, `docs/<nama>-<topik>`) sebelum di-*merge* ke `main`.
+- **Portabilitas `src/`:** dilarang menaruh PLL, BRAM, SRAM macro, maupun *vendor primitive* di `src/`; wajib `always_ff` (`<=`), `always_comb` (`=`), `enum` FSM, nol *latch*, dan lolos `verilator --lint-only -Wall`.
+- **Log & Bukti:** setiap tahapan selesai wajib dicatat di **Log Progress Harian (Notion)** beserta metrik, tangkapan layar eksekusi (`docs/images/`), dan hash commit.
+- **Sitasi Laporan:** seluruh sitasi dan Daftar Pustaka di Google Docs dikelola otomatis memakai **Zotero (IEEE)** melalui [`docs/references.bib`](docs/references.bib), bukan penomoran manual.
