@@ -1,62 +1,98 @@
-# Akselerator 1D-CNN INT8 untuk Klasifikasi Detak Jantung EKG (FPGA & ASIC LibreLane)
+# Akselerator 1D-CNN INT8 untuk Klasifikasi Detak Jantung EKG
 
-**Final Project — ACK3DAB3 Aplikasi Sistem Digital**  
-S1 Teknik Komputer, Universitas Telkom
+Tugas Besar mata kuliah **ACK3DAB3 - Aplikasi Sistem Digital**, S1 Teknik Komputer, Universitas Telkom.
 
-Perancangan satu **portable digital core** akselerator **1D-CNN INT8 berdaya rendah** untuk klasifikasi detak jantung EKG (*Normal* vs *Aritmia*) menggunakan SystemVerilog yang dapat disintesis tanpa mengubah kode inti baik pada target **FPGA (Intel DE1-SoC / DESim)** maupun alur **ASIC RTL-to-GDSII (LibreLane — PDK Sky130)**.
+## Tentang Proyek
 
----
+Proyek ini merancang sebuah **akselerator hardware 1D-CNN berdaya rendah** dengan aritmetika **INT8** untuk membedakan detak jantung EKG **Normal** dan **Aritmia**.
 
-## Ringkasan Arsitektur
+Seluruh logika inti ditulis sebagai satu **portable core** dalam bahasa SystemVerilog tanpa bergantung pada fitur khusus vendor (tanpa PLL, Block RAM, maupun SRAM macro di dalam core). Dengan cara ini, kode inti yang sama persis dapat langsung dipakai untuk dua target sekaligus:
 
-- **Input**: Stream 32 sampel sinyal EKG INT8 per detak jantung
-- **Model 1D-CNN**: `Conv1D (INT8) + ReLU + Fused MaxPool1D` → `Fully Connected` → `Argmax`
-- **Datapath**: Unit MAC INT8 sekuensial dengan bobot konstanta (`localparam`/`case`) — tanpa Block RAM, SRAM macro, PLL, atau vendor primitive di dalam core
-- **Control Path**: `enum`-encoded FSM (≥ 4 state: `IDLE → LOAD → CONV_POOL → FC → ARGMAX → DONE`)
-- **FPGA Wrapper**: Target Intel DE1-SoC (`5CSEMA5F31C6`) — Quartus Prime Lite (Resource & Fmax) + demo live di **DESim** (`SW`, `KEY`, `HEX`, `LEDR`)
-- **ASIC Flow**: LibreLane pada open PDK **Sky130** (DRC 0, LVS clean, setup/hold timing met)
+1. **Prototipe FPGA** pada target Intel DE1-SoC menggunakan Quartus Prime Lite dan emulator DESim.
+2. **Desain ASIC RTL-to-GDSII** menggunakan LibreLane pada open PDK **Sky130**.
 
 ---
 
-## Struktur Repositori
+## Cara Kerja Sistem
 
-Mengikuti standar deliverables mata kuliah:
+### 1. Alur Inferensi 1D-CNN di Dalam Core
+
+Setiap satu siklus detak jantung direpresentasikan oleh **32 sampel sinyal EKG** dalam format bilangan bulat bertanda 8-bit (`INT8`). Core memproses data tersebut secara bertahap:
+
+1. **Pemuatan Sampel (`LOAD`)**  
+   Core menerima 32 sampel sinyal EKG satu per satu melalui antarmuka streaming sederhana.
+2. **Konvolusi 1D, Aktivasi ReLU, dan Max-Pooling (`CONV_POOL`)**  
+   Datapath menghitung operasi *Multiply-Accumulate* (MAC) INT8 menggunakan satu unit MAC sekuensial dan bobot konstanta (`localparam` atau `case`). Hasil konvolusi langsung melewati aktivasi ReLU dan *max-pooling* secara terpadu (*fused*) agar jumlah register perantara tetap kecil.
+3. **Lapisan Fully Connected (`FC`)**  
+   Fitur hasil pooling dikalikan dengan bobot lapisan akhir untuk menghasilkan skor bagi kelas **Normal** dan **Aritmia**.
+4. **Penentuan Kelas (`ARGMAX` dan `DONE`)**  
+   Core membandingkan skor kedua kelas, menetapkan hasil prediksi, mencatat jumlah siklus clock yang dibutuhkan, lalu menyalakan sinyal `done`.
+
+Secara keseluruhan, kendali sistem diatur oleh sebuah *Finite State Machine* (FSM) bertipe `enum` dengan 6 state: `IDLE`, `LOAD`, `CONV_POOL`, `FC`, `ARGMAX`, dan `DONE`.
+
+### 2. Rencana Demo pada Emulator DESim (DE1-SoC)
+
+Semua kode khusus board ditempatkan terpisah di dalam folder `fpga/` sebagai *wrapper*. Untuk kebutuhan demo live di DESim, wrapper menyimpan ROM kecil berisi 16 sampel uji EKG nyata (campuran detak Normal dan Aritmia):
+
+- **Switch `SW[3:0]`** digunakan untuk memilih sampel uji nomor 0 hingga 15.
+- **Tombol `KEY[0]`** berfungsi sebagai reset sistem, sedangkan **tombol `KEY[1]`** memulai proses klasifikasi.
+- **Tampilan 7-Segment (`HEX5` sampai `HEX0`)** menampilkan hasil klasifikasi (Normal atau Aritmia).
+- **Lampu LED (`LEDR`)** menunjukkan status proses (`BUSY`, `DONE`, dan indikator peringatan jika terdeteksi Aritmia).
+
+---
+
+## Struktur Folder
+
+Struktur repositori mengikuti standar deliverables mata kuliah:
 
 | Folder | Isi | Target Selesai |
 | :--- | :--- | :--- |
-| `src/` | Portable core RTL (`.sv` / `.v`) bebas vendor primitive | W11–W12 |
-| `tb/` | Self-checking testbench, Golden Model Python (MIT-BIH), waveform (`.vcd`) | W12 |
-| `fpga/` | Vendor wrapper (DE1-SoC / DESim), pin & timing constraints, bitstream, video demo | W12 |
-| `librelane/` | `config.json` dan folder `runs/` terbaru (GDSII, laporan Yosys/OpenSTA/OpenROAD) | W13 |
-| `docs/` | Laporan akhir (≥ 30 hal), slide presentasi, analisis log, tabel perbandingan FPGA vs ASIC | W14–W16 |
+| `src/` | Kode RTL inti (*portable core*) dalam SystemVerilog tanpa vendor primitive | Minggu 11–12 |
+| `tb/` | Golden Model Python (dataset EKG MIT-BIH), *self-checking testbench*, dan waveform `.vcd` | Minggu 12 |
+| `fpga/` | Wrapper board DE1-SoC, constraint pin dan timing, laporan Quartus, serta video demo DESim | Minggu 12 |
+| `librelane/` | Berkas `config.json` dan hasil run LibreLane terbaru (GDSII serta log Yosys, OpenSTA, OpenROAD) | Minggu 13 |
+| `docs/` | Laporan akhir (minimal 30 halaman), slide presentasi, analisis log, dan tabel perbandingan FPGA vs ASIC | Minggu 14–16 |
 
 ---
 
-## Minimum Pass Checklist
+## Anggota Kelompok dan Pembagian Peran
 
-- [ ] Spesifikasi & arsitektur (target clock, I/O, prioritas PPA, diagram blok & state)
-- [ ] Portable SystemVerilog core (`always_ff`, `always_comb`, `enum` FSM ≥ 4 state, Verilator lint clean)
-- [ ] Golden Model Python (bit-exact INT8) & self-checking testbench (`PASS`, `.vcd` tersimpan)
-- [ ] FPGA wrapper (DE1-SoC), sintesis Quartus (Resource + Fmax), dan live demo DESim
-- [ ] LibreLane Sky130 signoff (`0 DRC`, `LVS clean`, timing met) & tampilan GDS di KLayout
-- [ ] Analisis log (Yosys, OpenSTA, OpenROAD) & tabel perbandingan FPGA vs ASIC
-- [ ] *(Opsional / Extra Credit)* Perbandingan Cross-PDK (`Sky130` vs `IHP SG13G2`)
+Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap saling meninjau pekerjaan satu sama lain (rotasi peran RTL, verifikasi, dan *physical design*):
+
+### 1. Firdaus Arif Ramadhani (`101032300131`)
+**Peran Utama:** Physical Design dan Core Datapath Lead
+- **Teknis:** Merancang datapath MAC serta blok konvolusi-pooling di `src/`, menjalankan alur ASIC LibreLane pada PDK Sky130 (beserta perbandingan Cross-PDK jika waktu memungkinkan), memastikan hasil signoff bebas DRC dan LVS, serta membuka layout GDS di KLayout.
+- **Laporan dan Presentasi:** Bab III (Spesifikasi dan target PPA), Bab V (Implementasi Datapath dan konfigurasi LibreLane), Bab VI (Analisis log Yosys, OpenSTA, OpenROAD serta perbandingan FPGA vs ASIC), dan demo layout GDS saat presentasi.
+
+### 2. Dio La Iqbal Framoko (`101032400060`)
+**Peran Utama:** Verification, Golden Model, dan FSM Lead
+- **Teknis:** Menyiapkan dataset EKG MIT-BIH dan Golden Model Python INT8 di `tb/golden/`, mengekspor bobot konstanta ke SystemVerilog, merancang modul Control FSM di `src/`, serta menyusun *self-checking testbench*, pemeriksaan Verilator lint, dan perekaman waveform `.vcd` di `tb/`.
+- **Laporan dan Presentasi:** Bab I (Pendahuluan), Bab IV (State Diagram, tabel transisi FSM, dan Golden Model), Bab VI (Hasil verifikasi testbench dan akurasi model), serta penjelasan simulasi dan waveform saat presentasi.
+
+### 3. Mahesa Aria Sadiwa (`101032400233`)
+**Peran Utama:** FPGA Integration dan System Documentation Lead
+- **Teknis:** Membuat wrapper DE1-SoC beserta ROM sampel uji di `fpga/`, mengatur pin dan timing constraint, menjalankan sintesis di Quartus Prime Lite untuk mengambil laporan resource dan Fmax, melakukan demo live dan perekaman video di DESim, serta menyusun diagram blok dan tabel antarmuka modul.
+- **Laporan dan Presentasi:** Bab II (Landasan Teori), Bab IV (Diagram blok sistem dan tabel antarmuka core vs wrapper), Bab V (Implementasi wrapper FPGA), Bab VI (Laporan resource dan Fmax FPGA), Bab VII (Kesimpulan dan saran), serta membawakan demo live DESim saat presentasi.
 
 ---
 
-## Anggota Kelompok & Pembagian Peran
+## Rencana Kerja Mingguan
 
-Mengikuti aturan *rotating roles* (Slide 8: RTL Designer, Verification Engineer, Physical Designer) dengan kepemilikan modul yang jelas agar setiap anggota bertanggung jawab pada implementasi, laporan, dan sesi demo/presentasi:
+| Minggu | Fokus Utama | Pembagian Kerja |
+| :--- | :--- | :--- |
+| **Minggu 11** | Spesifikasi dan mulai RTL | Firdaus menyusun datapath RTL; Dio menyiapkan Golden Model Python dan FSM RTL; Mahesa membuat diagram blok, tabel antarmuka, dan kerangka wrapper FPGA. |
+| **Minggu 12** | Verifikasi dan demo FPGA | Dio menyelesaikan *self-checking testbench*, lint, dan `.vcd`; Mahesa menjalankan Quartus (Fmax dan resource) serta demo DESim; Firdaus meninjau hasil verifikasi dan menyiapkan `config.json` LibreLane. |
+| **Minggu 13** | Alur ASIC dan analisis log | Firdaus menyelesaikan signoff LibreLane Sky130 dan KLayout; Dio memeriksa ulang hasil timing STA dan cakupan uji; Mahesa menyusun tabel perbandingan FPGA vs ASIC serta menggabungkan draf laporan. |
+| **Minggu 14–16** | Laporan akhir dan presentasi | Seluruh tim merampungkan laporan minimal 30 halaman, menyusun slide presentasi, dan latihan demo per bagian. |
 
-| Nama | NIM | Peran Utama | Tanggung Jawab Teknis & Folder | Bagian Laporan & Presentasi |
-| :--- | :--- | :--- | :--- | :--- |
-| **Firdaus Arif Ramadhani** | `101032300131` | Physical Design & Core Datapath Lead | Datapath MAC/Conv-Pool (`src/`), alur ASIC LibreLane Sky130 / Cross-PDK (`librelane/`), DRC/LVS signoff, KLayout GDS, analisis log Yosys/OpenSTA/OpenROAD | Bab III (Spesifikasi & PPA), Bab V (Datapath & LibreLane), Bab VI (Log ASIC & FPGA vs ASIC), demo KLayout GDS |
-| **Dio La Iqbal Framoko** | `101032400060` | Verification, Golden Model & FSM Lead | Dataset EKG MIT-BIH & Golden Model Python INT8 (`tb/golden/`), ekspor bobot konstanta, Control FSM (`src/`), self-checking testbench, Verilator lint & waveform `.vcd` (`tb/`) | Bab I (Pendahuluan), Bab IV (State Diagram & Golden Model), Bab VI (Hasil Testbench & Akurasi), demo simulasi & waveform |
-| **Mahesa Aria Sadiwa** | `101032400233` | FPGA Integration & System Documentation Lead | Vendor wrapper DE1-SoC + ROM sampel uji di wrapper (`fpga/`), pin & timing constraints, sintesis Quartus Prime Lite (Resource & Fmax), demo live DESim & video demo, diagram blok & tabel interface | Bab II (Landasan Teori), Bab IV (Block Diagram & Interface Table), Bab V (Wrapper FPGA), Bab VI (Report FPGA), Bab VII (Kesimpulan), demo live DESim |
+---
 
-### Rotasi & Kolaborasi per Minggu (W11–W14)
+## Checklist Target Proyek
 
-- **W11 (Spec & RTL Design)**: Firdaus (Datapath RTL) · Dio (Golden Model Python + FSM RTL) · Mahesa (Diagram Blok, Interface Table & Skeleton Wrapper)
-- **W12 (Verification & FPGA)**: Dio (Self-Checking TB, Lint & `.vcd`) · Mahesa (Quartus Fmax/Resource & Demo DESim) · Firdaus (Review Verifikasi & Persiapan `config.json` LibreLane)
-- **W13 (ASIC & Log Analysis)**: Firdaus (LibreLane Sky130 Signoff & KLayout) · Dio (Cross-check STA/Coverage & Draft Analisis) · Mahesa (Tabel Perbandingan FPGA vs ASIC & Kompilasi Laporan)
-- **W14–W16 (Demo & Final Report)**: Finalisasi laporan ≥ 30 halaman, slide presentasi, dan gladi bersih demo tiap bagian.
+- [ ] Spesifikasi teknis (target clock, antarmuka I/O, prioritas PPA, diagram blok, dan state diagram)
+- [ ] Kode SystemVerilog *portable core* (`always_ff`, `always_comb`, `enum` FSM, bebas latch, Verilator lint bersih)
+- [ ] Golden Model Python (bit-exact INT8) dan *self-checking testbench* lulus (`PASS`) dengan bukti `.vcd`
+- [ ] Wrapper FPGA DE1-SoC, laporan resource dan Fmax dari Quartus, serta demo live di DESim
+- [ ] Hasil LibreLane Sky130 lulus signoff (`0 DRC`, LVS bersih, timing terpenuhi) dan tampilan GDS di KLayout
+- [ ] Analisis lengkap log Yosys, OpenSTA, OpenROAD, serta tabel perbandingan FPGA vs ASIC
+- [ ] *(Opsional / Nilai Tambah)* Perbandingan lintas PDK (Sky130 dibandingkan dengan IHP SG13G2)
