@@ -1,0 +1,38 @@
+{
+    "meta": {
+        "version": 2
+    },
+    "DESIGN_NAME": "ecg_cnn_core",
+    "USE_SLANG": true,
+    "VERILOG_FILES": [
+        "dir::../src/*.sv"
+    ],
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 20.0,
+    "PNR_SDC_FILE": "dir::constraints.sdc",
+    "SIGNOFF_SDC_FILE": "dir::constraints.sdc",
+    "SYNTH_STRATEGY": "AREA 0",
+    "FP_SIZING": "relative",
+    "FP_CORE_UTIL": 45,
+    "FP_ASPECT_RATIO": 1.0,
+    "PL_TARGET_DENSITY_PCT": 55,
+    "GRT_ALLOW_CONGESTION": false,
+    "RUN_HEURISTIC_DIODE_INSERTION": true,
+    "RUN_ANTENNA_REPAIR": true,
+    "RUN_KLAYOUT_DRC": true,
+    "RUN_MAGIC_DRC": true,
+    "RUN_LVS": true,
+    "pdk::sky130*": {
+        "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+        "CLOCK_PERIOD": 20.0,
+        "FP_CORE_UTIL": 45,
+        "PL_TARGET_DENSITY_PCT": 55,
+        "MAX_FANOUT_CONSTRAINT": 10
+    },
+    "pdk::ihp-sg13g2*": {
+        "CLOCK_PERIOD": 20.0,
+        "FP_CORE_UTIL": 45,
+        "PL_TARGET_DENSITY_PCT": 55,
+        "MAX_FANOUT_CONSTRAINT": 10
+    }
+}
