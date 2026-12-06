@@ -1,0 +1,51 @@
+# macOS & OS
+.DS_Store
+._*
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python & Dataset Cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+data/raw/
+
+# RTL Simulation & Lint Build Artifacts (keep .vcd deliverables!)
+obj_dir/
+*.vvp
+*.o
+simv
+simv.daidir/
+csrc/
+work/
+transcript
+vsim.wlf
+*.vstf
+*.log
+
+# FPGA Build Scratch (keep wrapper, constraints, reports, bitstream/demo!)
+fpga/**/db/
+fpga/**/incremental_db/
+fpga/**/greybox_tmp/
+fpga/**/simulation/qsim/
+fpga/**/*.qws
+fpga/**/*.done
+fpga/**/*.jdi
+fpga/**/*.smsg
+fpga/**/*.summary.bak
+*.jou
+*.str
+.Xil/
+
+# LibreLane Scratch (keep config.json & selected final run artifacts)
+librelane/runs/*/tmp/
+*.tmp
