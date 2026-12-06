@@ -49,11 +49,11 @@ Struktur repositori mengikuti standar deliverables mata kuliah:
 
 | Folder | Isi | Target Selesai |
 | :--- | :--- | :--- |
-| `src/` | Kode RTL inti (*portable core*) dalam SystemVerilog tanpa vendor primitive | Minggu 11–12 |
-| `tb/` | Golden Model Python (dataset EKG MIT-BIH), *self-checking testbench*, dan waveform `.vcd` | Minggu 12 |
-| `fpga/` | Wrapper board DE1-SoC (PLL dan I/O), constraint pin dan timing, bitstream `.sof`, laporan Quartus, serta video demo board | Minggu 12 |
-| `librelane/` | Berkas `config.json` dan hasil run LibreLane terbaru (GDSII serta log Yosys, OpenSTA, OpenROAD) | Minggu 13 |
-| `docs/` | Laporan akhir (minimal 30 halaman), slide presentasi, analisis log, dan tabel perbandingan FPGA vs ASIC | Minggu 14–16 |
+| `src/` | Kode RTL inti (*portable core*) dalam SystemVerilog tanpa vendor primitive | Hari 1–3 |
+| `tb/` | Golden Model Python (dataset EKG MIT-BIH), *self-checking testbench*, dan waveform `.vcd` | Hari 3–4 |
+| `fpga/` | Wrapper board DE1-SoC (PLL dan I/O), constraint pin dan timing, bitstream `.sof`, laporan Quartus, serta video demo board | Hari 5–6 |
+| `librelane/` | Berkas `config.json` dan hasil run LibreLane terbaru (GDSII serta log Yosys, OpenSTA, OpenROAD) | Hari 7–9 |
+| `docs/` | Laporan akhir (minimal 30 halaman), slide presentasi, analisis log, dan tabel perbandingan FPGA vs ASIC | Hari 10–14 |
 
 ---
 
@@ -78,14 +78,15 @@ Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap sali
 
 ---
 
-## Rencana Kerja Mingguan
+## Rencana Kerja Sprint 2 Minggu (6–20 Desember)
 
-| Minggu | Fokus Utama | Pembagian Kerja |
+| Periode | Fokus Utama | Pembagian Kerja |
 | :--- | :--- | :--- |
-| **Minggu 11** | Spesifikasi dan mulai RTL | Firdaus menyusun datapath RTL; Dio menyiapkan Golden Model Python dan FSM RTL; Mahesa membuat diagram blok, tabel antarmuka, dan kerangka wrapper FPGA. |
-| **Minggu 12** | Verifikasi dan demo FPGA | Dio menyelesaikan *self-checking testbench*, lint, dan `.vcd`; Mahesa menjalankan Quartus (Fmax, resource, dan bitstream `.sof`) serta demo di board DE1-SoC; Firdaus meninjau hasil verifikasi dan menyiapkan `config.json` LibreLane. |
-| **Minggu 13** | Alur ASIC dan analisis log | Firdaus menyelesaikan signoff LibreLane Sky130 dan KLayout; Dio memeriksa ulang hasil timing STA dan cakupan uji; Mahesa menyusun tabel perbandingan FPGA vs ASIC serta menggabungkan draf laporan. |
-| **Minggu 14–16** | Laporan akhir dan presentasi | Seluruh tim merampungkan laporan minimal 30 halaman, menyusun slide presentasi, dan latihan demo per bagian. |
+| **Hari 1–3** *(6–8 Des)* | Setup tools, spesifikasi, Golden Model, dan RTL Core | Firdaus menyiapkan tools dan menyusun datapath RTL; Dio menyiapkan Golden Model Python INT8 dan FSM RTL; Mahesa menyiapkan Quartus, diagram blok, tabel antarmuka, dan kerangka wrapper DE1-SoC. |
+| **Hari 4–6** *(9–11 Des)* | Verifikasi RTL dan demo board FPGA DE1-SoC | Dio menyelesaikan *self-checking testbench*, Verilator lint, dan waveform `.vcd`; Mahesa menjalankan kompilasi Quartus (Fmax, resource, `.sof`) serta uji live pada board fisik DE1-SoC; Firdaus meninjau hasil verifikasi dan menyiapkan `config.json` LibreLane. |
+| **Hari 7–9** *(12–14 Des)* | Alur ASIC LibreLane dan analisis log | Firdaus menyelesaikan signoff LibreLane Sky130 (`0 DRC`, LVS bersih), screenshot KLayout, dan opsional Cross-PDK; Dio memeriksa ulang laporan timing STA dan akurasi; Mahesa menyusun tabel perbandingan FPGA vs ASIC. |
+| **Hari 10–13** *(15–18 Des)* | Penulisan laporan akhir dan slide | Seluruh anggota menulis bab bagiannya masing-masing secara paralel hingga memenuhi standar format (minimal 30 halaman) beserta seluruh diagram dan tabel wajib. |
+| **Hari 14** *(19–20 Des)* | Finalisasi repo dan gladi bersih | Pemeriksaan akhir kelengkapan seluruh folder GitHub, uji ulang demo board DE1-SoC dan KLayout, serta latihan presentasi per anggota. |
 
 ---
 
