@@ -46,8 +46,8 @@ Mengikuti standar deliverables mata kuliah:
 
 ## Anggota Kelompok & Pembagian Peran
 
-| Nama | NIM | Peran Utama |
+| Nama | NIM | Peran |
 | :--- | :--- | :--- |
-| *(Isi nama)* | *(Isi NIM)* | RTL Designer |
-| *(Isi nama)* | *(Isi NIM)* | Verification & Golden Model Engineer |
-| *(Isi nama)* | *(Isi NIM)* | FPGA & Physical Design (LibreLane) Engineer |
+| Firdaus Arif Ramadhani | 101032300131 | Rotating (RTL / Verification / FPGA & LibreLane) |
+| Dio La Iqbal Framoko | 101032400060 | Rotating (RTL / Verification / FPGA & LibreLane) |
+| Mahesa Aria Sadiwa | 101032400233 | Rotating (RTL / Verification / FPGA & LibreLane) |
