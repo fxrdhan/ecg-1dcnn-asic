@@ -1,0 +1,178 @@
+// =============================================================================
+// File        : src/ecg_weights_pkg.sv
+// Project     : Akselerator 1D-CNN INT8 Klasifikasi Detak Jantung EKG
+// Course      : ACK3DAB3 - Aplikasi Sistem Digital (Telkom University)
+// Description : Shared architecture parameters, FSM state enum, quantization
+//               constants, and constant weight/bias lookup functions.
+//
+// Contract Note for T04 (Dio - Golden Model):
+//   Keep the parameter names and function signatures intact when exporting
+//   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The placeholder
+//   values below allow T05 datapath verification & synthesis before T04 ends.
+// =============================================================================
+
+`timescale 1ns/1ps
+
+package ecg_weights_pkg;
+
+    // -------------------------------------------------------------------------
+    // Architecture Dimensions (Parameterized for Zero-SRAM Sky130a Target)
+    // -------------------------------------------------------------------------
+    localparam int DATA_W       = 8;                                   // Signed INT8 samples/weights
+    localparam int ACC_W        = 32;                                  // Signed INT32 accumulator/bias
+    localparam int MULT_W       = 16;                                  // Unsigned Q0.15 fixed-point M0
+    localparam int SHIFT_W      = 5;                                   // Right-shift amount (0..31)
+
+    localparam int INPUT_LEN    = 32;                                  // 32 INT8 ECG samples per beat
+    localparam int CONV_FILTERS = 4;                                   // Layer 1 Conv1D output filters
+    localparam int KERNEL_SIZE  = 5;                                   // Layer 1 Conv1D kernel length
+    localparam int CONV_OUT_LEN = INPUT_LEN - KERNEL_SIZE + 1;         // 28 valid convolution outputs
+    localparam int POOL_SIZE    = 7;                                   // Fused MaxPool1D window size
+    localparam int POOL_OUT_LEN = CONV_OUT_LEN / POOL_SIZE;            // 4 temporal bins per filter
+    localparam int FC_IN_LEN    = CONV_FILTERS * POOL_OUT_LEN;         // 16 flattened pooled features
+    localparam int NUM_CLASSES  = 2;                                   // 0: Normal, 1: Arrhythmia
+
+    // Derived Address Widths
+    localparam int IN_ADDR_W    = $clog2(INPUT_LEN);                   // 5 bits (0..31)
+    localparam int FILT_W       = (CONV_FILTERS > 1) ? $clog2(CONV_FILTERS) : 1; // 2 bits
+    localparam int KERN_W       = $clog2(KERNEL_SIZE);                 // 3 bits (0..4)
+    localparam int FC_ADDR_W    = $clog2(FC_IN_LEN);                   // 4 bits (0..15)
+
+    // -------------------------------------------------------------------------
+    // Shared 6-State Control FSM Encoding (Used by T06 Control FSM)
+    // -------------------------------------------------------------------------
+    typedef enum logic [2:0] {
+        ST_IDLE      = 3'd0,
+        ST_LOAD      = 3'd1,
+        ST_CONV_POOL = 3'd2,
+        ST_FC        = 3'd3,
+        ST_ARGMAX    = 3'd4,
+        ST_DONE      = 3'd5
+    } ecg_state_t;
+
+    // -------------------------------------------------------------------------
+    // Quantization Rescaling Parameters (Jacob et al., CVPR 2018 Eq. 6)
+    //   M = 2^(-CONV_SHIFT) * CONV_MULT
+    // Placeholder values (overwritten by T04 Python exporter):
+    //   CONV_MULT = 16'd16384 (0.5 in Q1.15), CONV_SHIFT = 5'd16 => scale 2^-2
+    // -------------------------------------------------------------------------
+    localparam logic [MULT_W-1:0]  CONV_MULT  = 16'd16384;
+    localparam logic [SHIFT_W-1:0] CONV_SHIFT = 5'd16;
+
+    // -------------------------------------------------------------------------
+    // Layer 1 Conv1D Constant Weights: [filter 0..3][kernel tap 0..4]
+    // Synthesizes cleanly to pure combinational standard cells (no BRAM/SRAM).
+    // -------------------------------------------------------------------------
+    function automatic logic signed [DATA_W-1:0] get_conv_weight(
+        input logic [FILT_W-1:0] filter_idx,
+        input logic [KERN_W-1:0] kernel_idx
+    );
+        logic [FILT_W+KERN_W-1:0] key;
+        key = {filter_idx, kernel_idx};
+        unique case (key)
+            // Filter 0 (placeholder symmetric peak detector)
+            5'b00_000: get_conv_weight = -8'sd2;
+            5'b00_001: get_conv_weight =  8'sd4;
+            5'b00_010: get_conv_weight =  8'sd8;
+            5'b00_011: get_conv_weight =  8'sd4;
+            5'b00_100: get_conv_weight = -8'sd2;
+            // Filter 1 (placeholder rising slope detector)
+            5'b01_000: get_conv_weight = -8'sd6;
+            5'b01_001: get_conv_weight = -8'sd3;
+            5'b01_010: get_conv_weight =  8'sd0;
+            5'b01_011: get_conv_weight =  8'sd3;
+            5'b01_100: get_conv_weight =  8'sd6;
+            // Filter 2 (placeholder falling slope detector)
+            5'b10_000: get_conv_weight =  8'sd6;
+            5'b10_001: get_conv_weight =  8'sd3;
+            5'b10_010: get_conv_weight =  8'sd0;
+            5'b10_011: get_conv_weight = -8'sd3;
+            5'b10_100: get_conv_weight = -8'sd6;
+            // Filter 3 (placeholder trough / inverted QRS detector)
+            5'b11_000: get_conv_weight =  8'sd3;
+            5'b11_001: get_conv_weight = -8'sd5;
+            5'b11_010: get_conv_weight = -8'sd9;
+            5'b11_011: get_conv_weight = -8'sd5;
+            5'b11_100: get_conv_weight =  8'sd3;
+            default:   get_conv_weight =  8'sd0;
+        endcase
+    endfunction
+
+    // -------------------------------------------------------------------------
+    // Layer 1 Conv1D Constant Biases (INT32): [filter 0..3]
+    // -------------------------------------------------------------------------
+    function automatic logic signed [ACC_W-1:0] get_conv_bias(
+        input logic [FILT_W-1:0] filter_idx
+    );
+        unique case (filter_idx)
+            2'd0:    get_conv_bias =  32'sd0;
+            2'd1:    get_conv_bias =  32'sd4;
+            2'd2:    get_conv_bias = -32'sd4;
+            2'd3:    get_conv_bias =  32'sd8;
+            default: get_conv_bias =  32'sd0;
+        endcase
+    endfunction
+
+    // -------------------------------------------------------------------------
+    // Layer 2 Fully Connected Constant Weights: [class 0..1][feature 0..15]
+    // Feature index layout: {filter_idx[1:0], pool_bin[1:0]}
+    // -------------------------------------------------------------------------
+    function automatic logic signed [DATA_W-1:0] get_fc_weight(
+        input logic                 class_idx,
+        input logic [FC_ADDR_W-1:0] feat_idx
+    );
+        logic [FC_ADDR_W:0] key;
+        key = {class_idx, feat_idx};
+        unique case (key)
+            // Class 0: Normal (placeholder weights)
+            5'b0_0000: get_fc_weight =  8'sd3;
+            5'b0_0001: get_fc_weight =  8'sd7;
+            5'b0_0010: get_fc_weight =  8'sd5;
+            5'b0_0011: get_fc_weight =  8'sd2;
+            5'b0_0100: get_fc_weight =  8'sd1;
+            5'b0_0101: get_fc_weight =  8'sd4;
+            5'b0_0110: get_fc_weight = -8'sd2;
+            5'b0_0111: get_fc_weight =  8'sd1;
+            5'b0_1000: get_fc_weight =  8'sd1;
+            5'b0_1001: get_fc_weight = -8'sd1;
+            5'b0_1010: get_fc_weight =  8'sd4;
+            5'b0_1011: get_fc_weight =  8'sd2;
+            5'b0_1100: get_fc_weight = -8'sd4;
+            5'b0_1101: get_fc_weight = -8'sd6;
+            5'b0_1110: get_fc_weight = -8'sd5;
+            5'b0_1111: get_fc_weight = -8'sd3;
+            // Class 1: Arrhythmia (placeholder weights)
+            5'b1_0000: get_fc_weight = -8'sd3;
+            5'b1_0001: get_fc_weight = -8'sd5;
+            5'b1_0010: get_fc_weight = -8'sd4;
+            5'b1_0011: get_fc_weight = -8'sd1;
+            5'b1_0100: get_fc_weight = -8'sd1;
+            5'b1_0101: get_fc_weight = -8'sd2;
+            5'b1_0110: get_fc_weight =  8'sd3;
+            5'b1_0111: get_fc_weight = -8'sd1;
+            5'b1_1000: get_fc_weight = -8'sd1;
+            5'b1_1001: get_fc_weight =  8'sd2;
+            5'b1_1010: get_fc_weight = -8'sd3;
+            5'b1_1011: get_fc_weight = -8'sd1;
+            5'b1_1100: get_fc_weight =  8'sd5;
+            5'b1_1101: get_fc_weight =  8'sd8;
+            5'b1_1110: get_fc_weight =  8'sd6;
+            5'b1_1111: get_fc_weight =  8'sd4;
+            default:   get_fc_weight =  8'sd0;
+        endcase
+    endfunction
+
+    // -------------------------------------------------------------------------
+    // Layer 2 Fully Connected Constant Biases (INT32): [class 0..1]
+    // -------------------------------------------------------------------------
+    function automatic logic signed [ACC_W-1:0] get_fc_bias(
+        input logic class_idx
+    );
+        unique case (class_idx)
+            1'b0:    get_fc_bias =  32'sd10;
+            1'b1:    get_fc_bias = -32'sd10;
+            default: get_fc_bias =  32'sd0;
+        endcase
+    endfunction
+
+endpackage
