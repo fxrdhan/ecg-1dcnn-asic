@@ -8,7 +8,7 @@ Proyek ini merancang sebuah **akselerator hardware 1D-CNN berdaya rendah** denga
 
 Seluruh logika inti ditulis sebagai satu **portable core** dalam bahasa SystemVerilog tanpa bergantung pada fitur khusus vendor (tanpa PLL, Block RAM, maupun SRAM macro di dalam core). Dengan cara ini, kode inti yang sama persis dapat langsung dipakai untuk dua target sekaligus:
 
-1. **Prototipe FPGA** pada target Intel DE1-SoC menggunakan Quartus Prime Lite dan emulator DESim.
+1. **Prototipe FPGA fisik** pada board **Intel DE1-SoC** (Cyclone V `5CSEMA5F31C6`) menggunakan Quartus Prime Lite.
 2. **Desain ASIC RTL-to-GDSII** menggunakan LibreLane pada open PDK **Sky130**.
 
 ---
@@ -30,9 +30,11 @@ Setiap satu siklus detak jantung direpresentasikan oleh **32 sampel sinyal EKG**
 
 Secara keseluruhan, kendali sistem diatur oleh sebuah *Finite State Machine* (FSM) bertipe `enum` dengan 6 state: `IDLE`, `LOAD`, `CONV_POOL`, `FC`, `ARGMAX`, dan `DONE`.
 
-### 2. Rencana Demo pada Emulator DESim (DE1-SoC)
+### 2. Rencana Demo pada Board FPGA Intel DE1-SoC
 
-Semua kode khusus board ditempatkan terpisah di dalam folder `fpga/` sebagai *wrapper*. Untuk kebutuhan demo live di DESim, wrapper menyimpan ROM kecil berisi 16 sampel uji EKG nyata (campuran detak Normal dan Aritmia):
+Semua kode khusus board (PLL clock dari `CLOCK_50`, pemetaan pin, *debouncer* tombol, driver 7-segment, dan ROM sampel uji) ditempatkan terpisah di dalam folder `fpga/` sebagai *wrapper* agar kode inti tetap 100% portabel.
+
+Untuk demo langsung di board fisik DE1-SoC (dan tetap kompatibel jika diuji di emulator DESim saat latihan di rumah), wrapper menyimpan ROM kecil berisi 16 sampel uji EKG nyata (campuran detak Normal dan Aritmia):
 
 - **Switch `SW[3:0]`** digunakan untuk memilih sampel uji nomor 0 hingga 15.
 - **Tombol `KEY[0]`** berfungsi sebagai reset sistem, sedangkan **tombol `KEY[1]`** memulai proses klasifikasi.
@@ -49,7 +51,7 @@ Struktur repositori mengikuti standar deliverables mata kuliah:
 | :--- | :--- | :--- |
 | `src/` | Kode RTL inti (*portable core*) dalam SystemVerilog tanpa vendor primitive | Minggu 11–12 |
 | `tb/` | Golden Model Python (dataset EKG MIT-BIH), *self-checking testbench*, dan waveform `.vcd` | Minggu 12 |
-| `fpga/` | Wrapper board DE1-SoC, constraint pin dan timing, laporan Quartus, serta video demo DESim | Minggu 12 |
+| `fpga/` | Wrapper board DE1-SoC (PLL dan I/O), constraint pin dan timing, bitstream `.sof`, laporan Quartus, serta video demo board | Minggu 12 |
 | `librelane/` | Berkas `config.json` dan hasil run LibreLane terbaru (GDSII serta log Yosys, OpenSTA, OpenROAD) | Minggu 13 |
 | `docs/` | Laporan akhir (minimal 30 halaman), slide presentasi, analisis log, dan tabel perbandingan FPGA vs ASIC | Minggu 14–16 |
 
@@ -71,8 +73,8 @@ Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap sali
 
 ### 3. Mahesa Aria Sadiwa (`101032400233`)
 **Peran Utama:** FPGA Integration dan System Documentation Lead
-- **Teknis:** Membuat wrapper DE1-SoC beserta ROM sampel uji di `fpga/`, mengatur pin dan timing constraint, menjalankan sintesis di Quartus Prime Lite untuk mengambil laporan resource dan Fmax, melakukan demo live dan perekaman video di DESim, serta menyusun diagram blok dan tabel antarmuka modul.
-- **Laporan dan Presentasi:** Bab II (Landasan Teori), Bab IV (Diagram blok sistem dan tabel antarmuka core vs wrapper), Bab V (Implementasi wrapper FPGA), Bab VI (Laporan resource dan Fmax FPGA), Bab VII (Kesimpulan dan saran), serta membawakan demo live DESim saat presentasi.
+- **Teknis:** Membuat wrapper board DE1-SoC (PLL, *debouncer*, driver 7-segment, dan ROM sampel uji) di `fpga/`, mengatur pin dan timing constraint, menjalankan kompilasi dan pemrograman bitstream `.sof` di Quartus Prime Lite untuk mengambil laporan resource dan Fmax, melakukan demo live dan perekaman video pada board fisik, serta menyusun diagram blok dan tabel antarmuka modul.
+- **Laporan dan Presentasi:** Bab II (Landasan Teori), Bab IV (Diagram blok sistem dan tabel antarmuka core vs wrapper), Bab V (Implementasi wrapper FPGA), Bab VI (Laporan resource dan Fmax FPGA), Bab VII (Kesimpulan dan saran), serta membawakan demo live board DE1-SoC saat presentasi.
 
 ---
 
@@ -81,7 +83,7 @@ Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap sali
 | Minggu | Fokus Utama | Pembagian Kerja |
 | :--- | :--- | :--- |
 | **Minggu 11** | Spesifikasi dan mulai RTL | Firdaus menyusun datapath RTL; Dio menyiapkan Golden Model Python dan FSM RTL; Mahesa membuat diagram blok, tabel antarmuka, dan kerangka wrapper FPGA. |
-| **Minggu 12** | Verifikasi dan demo FPGA | Dio menyelesaikan *self-checking testbench*, lint, dan `.vcd`; Mahesa menjalankan Quartus (Fmax dan resource) serta demo DESim; Firdaus meninjau hasil verifikasi dan menyiapkan `config.json` LibreLane. |
+| **Minggu 12** | Verifikasi dan demo FPGA | Dio menyelesaikan *self-checking testbench*, lint, dan `.vcd`; Mahesa menjalankan Quartus (Fmax, resource, dan bitstream `.sof`) serta demo di board DE1-SoC; Firdaus meninjau hasil verifikasi dan menyiapkan `config.json` LibreLane. |
 | **Minggu 13** | Alur ASIC dan analisis log | Firdaus menyelesaikan signoff LibreLane Sky130 dan KLayout; Dio memeriksa ulang hasil timing STA dan cakupan uji; Mahesa menyusun tabel perbandingan FPGA vs ASIC serta menggabungkan draf laporan. |
 | **Minggu 14–16** | Laporan akhir dan presentasi | Seluruh tim merampungkan laporan minimal 30 halaman, menyusun slide presentasi, dan latihan demo per bagian. |
 
@@ -92,7 +94,7 @@ Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap sali
 - [ ] Spesifikasi teknis (target clock, antarmuka I/O, prioritas PPA, diagram blok, dan state diagram)
 - [ ] Kode SystemVerilog *portable core* (`always_ff`, `always_comb`, `enum` FSM, bebas latch, Verilator lint bersih)
 - [ ] Golden Model Python (bit-exact INT8) dan *self-checking testbench* lulus (`PASS`) dengan bukti `.vcd`
-- [ ] Wrapper FPGA DE1-SoC, laporan resource dan Fmax dari Quartus, serta demo live di DESim
+- [ ] Wrapper FPGA DE1-SoC (berisi PLL dan pemetaan pin), laporan resource dan Fmax dari Quartus, serta demo live pada board fisik
 - [ ] Hasil LibreLane Sky130 lulus signoff (`0 DRC`, LVS bersih, timing terpenuhi) dan tampilan GDS di KLayout
 - [ ] Analisis lengkap log Yosys, OpenSTA, OpenROAD, serta tabel perbandingan FPGA vs ASIC
 - [ ] *(Opsional / Nilai Tambah)* Perbandingan lintas PDK (Sky130 dibandingkan dengan IHP SG13G2)
