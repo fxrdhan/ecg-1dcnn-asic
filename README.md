@@ -1,119 +1,177 @@
-# Akselerator 1D-CNN INT8 untuk Klasifikasi Detak Jantung EKG
+# Low-Power INT8 1D-CNN Hardware Accelerator for ECG Heartbeat Classification
 
-Tugas Besar mata kuliah **ACK3DAB3 - Aplikasi Sistem Digital**, S1 Teknik Komputer, Universitas Telkom.
+Capstone project for **ACK3DAB3 — Digital System Applications** (*Aplikasi Sistem Digital*), Computer Engineering, Telkom University.
 
-## Tentang Proyek
+## Project Overview
 
-Proyek ini merancang sebuah **akselerator hardware 1D-CNN berdaya rendah** dengan aritmetika **INT8** untuk membedakan detak jantung EKG **Normal** dan **Aritmia**.
+This repository implements a **low-power 8-bit integer (INT8) 1D-CNN hardware accelerator** for binary electrocardiogram (ECG) heartbeat classification (**Normal** vs. **Arrhythmia**) trained on the MIT-BIH Arrhythmia Database.
 
-Seluruh logika inti ditulis sebagai satu **portable core** dalam bahasa SystemVerilog tanpa bergantung pada fitur khusus vendor (tanpa PLL, Block RAM, maupun SRAM macro di dalam core). Dengan cara ini, kode inti yang sama persis dapat langsung dipakai untuk dua target sekaligus:
+All core inference logic is written as a **single portable SystemVerilog RTL core** (`src/`) completely free of vendor primitives (no PLLs, no Block RAMs, and no SRAM macros inside the core). As a result, the exact same RTL targets two hardware flows without modification:
 
-1. **Prototipe FPGA fisik** pada board **Intel DE1-SoC** (Cyclone V `5CSEMA5F31C6`) menggunakan Quartus Prime Lite.
-2. **Desain ASIC RTL-to-GDSII** menggunakan LibreLane pada open PDK **Sky130**.
+1. **Physical FPGA Prototype** on an **Intel DE1-SoC** board (Cyclone V `5CSEMA5F31C6`) using Intel Quartus Prime Lite.
+2. **Open-Source ASIC RTL-to-GDSII Flow** using **LibreLane** on the open **SkyWater Sky130a** PDK (`sky130_fd_sc_hd`), with optional cross-PDK evaluation on **IHP SG13G2**.
 
-### Tautan Ruang Kerja Tim
+### Team Workspace Links
 
-- **Notion Project Hub** (Tracker Tugas, Log Progress Harian, Dokumen `D01`–`D06`, dan embed Google Drive): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
-- **Peta Pikiran & Pemetaan Materi (Figma Design):** [APSISDIG — Figma Mind Map](https://www.figma.com/design/YNjErnFLzXUMuzdYVesD94)
-- **Daftar Referensi Zotero (IEEE):** [`docs/references.bib`](docs/references.bib)
-- **Panduan Kontribusi & Aturan Git:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
-
----
-
-## Cara Kerja Sistem
-
-### 1. Alur Inferensi 1D-CNN di Dalam Core
-
-Setiap satu siklus detak jantung direpresentasikan oleh **32 sampel sinyal EKG** dalam format bilangan bulat bertanda 8-bit (`INT8`). Core memproses data tersebut secara bertahap:
-
-1. **Pemuatan Sampel (`LOAD`)**  
-   Core menerima 32 sampel sinyal EKG satu per satu melalui antarmuka streaming sederhana.
-2. **Konvolusi 1D, Aktivasi ReLU, dan Max-Pooling (`CONV_POOL`)**  
-   Datapath menghitung operasi *Multiply-Accumulate* (MAC) INT8 menggunakan satu unit MAC sekuensial dan bobot konstanta (`localparam` atau `case`). Hasil konvolusi langsung melewati aktivasi ReLU dan *max-pooling* secara terpadu (*fused*) agar jumlah register perantara tetap kecil.
-3. **Lapisan Fully Connected (`FC`)**  
-   Fitur hasil pooling dikalikan dengan bobot lapisan akhir untuk menghasilkan skor bagi kelas **Normal** dan **Aritmia**.
-4. **Penentuan Kelas (`ARGMAX` dan `DONE`)**  
-   Core membandingkan skor kedua kelas, menetapkan hasil prediksi, mencatat jumlah siklus clock yang dibutuhkan, lalu menyalakan sinyal `done`.
-
-Secara keseluruhan, kendali sistem diatur oleh sebuah *Finite State Machine* (FSM) bertipe `enum` dengan 6 state: `IDLE`, `LOAD`, `CONV_POOL`, `FC`, `ARGMAX`, dan `DONE`.
-
-### 2. Rencana Demo pada Board FPGA Intel DE1-SoC
-
-Semua kode khusus board (PLL clock dari `CLOCK_50`, pemetaan pin, *debouncer* tombol, driver 7-segment, dan ROM sampel uji) ditempatkan terpisah di dalam folder `fpga/` sebagai *wrapper* agar kode inti tetap 100% portabel.
-
-Untuk demo langsung di board fisik DE1-SoC (dan tetap kompatibel jika diuji di emulator DESim saat latihan di rumah), wrapper menyimpan ROM kecil berisi 16 sampel uji EKG nyata (campuran detak Normal dan Aritmia):
-
-- **Switch `SW[3:0]`** digunakan untuk memilih sampel uji nomor 0 hingga 15.
-- **Tombol `KEY[0]`** berfungsi sebagai reset sistem, sedangkan **tombol `KEY[1]`** memulai proses klasifikasi.
-- **Tampilan 7-Segment (`HEX5` sampai `HEX0`)** menampilkan hasil klasifikasi (Normal atau Aritmia).
-- **Lampu LED (`LEDR`)** menunjukkan status proses (`BUSY`, `DONE`, dan indikator peringatan jika terdeteksi Aritmia).
+- **Technical Specification & Interface Contract (Read First):** [`docs/spec.md`](docs/spec.md)
+- **Contribution & Git Workflow Guide:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- **LibreLane ASIC Flow Guide:** [`librelane/README.md`](librelane/README.md)
+- **Notion Project Hub** (Task Tracker, Daily Progress Logs, Technical Docs `D01`–`D06`): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
+- **Final Report Draft (Google Docs):** [ACK3DAB3 Final Report — 1D-CNN INT8 ECG](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit)
+- **Project Google Drive** (Course Materials W1–W7 & Primary References): [APSISDIG — 1D-CNN INT8 EKG](https://drive.google.com/drive/folders/1bXI-NkoI0pWcTzwH4HNJrBrhzp0XqYd0)
+- **Mind Map & Curriculum Mapping (Figma):** [APSISDIG — Figma Mind Map](https://www.figma.com/design/YNjErnFLzXUMuzdYVesD94)
+- **Zotero Bibliography (IEEE BibTeX):** [`docs/references.bib`](docs/references.bib)
 
 ---
 
-## Struktur Folder
+## System Architecture
 
-Struktur repositori mengikuti standar deliverables mata kuliah:
+### 1. Core Inference Pipeline (`src/`)
 
-| Folder | Isi | Target Selesai |
+Each heartbeat segment consists of **32 signed 8-bit (`INT8`) ECG samples**. The portable core processes one beat sequentially through a 6-state synchronous Finite State Machine (`ecg_state_t`: `ST_IDLE`, `ST_LOAD`, `ST_CONV_POOL`, `ST_FC`, `ST_ARGMAX`, `ST_DONE`):
+
+1. **Sample Loading (`ST_LOAD`):** Streams 32 `INT8` samples into a pure flip-flop register buffer (`ecg_input_buf`) using a valid/ready handshake.
+2. **Fused Conv1D + ReLU + MaxPool1D (`ST_CONV_POOL`):** Reuses a single sequential `INT8` Multiply-Accumulate unit (`ecg_mac`) with constant synthesizable weights from `ecg_weights_pkg`. A low-power gated fixed-point requantizer (`req_en`) scales `INT32` accumulators back to `INT8` and feeds a fused *on-the-fly* MaxPool1D block (`ecg_conv_pool`), cutting intermediate feature-map storage by **7×** (128 flip-flops instead of 896).
+3. **Fully Connected Layer (`ST_FC`):** Reuses the same `ecg_mac` unit to accumulate `INT32` class logits across the 16 pooled features for both output classes (**Normal** and **Arrhythmia**).
+4. **Classification (`ST_ARGMAX` and `ST_DONE`):** Compares the signed `INT32` logits in `ecg_fc_argmax`, outputs `pred_class` along with debug logits and `cycle_count`, and asserts `done`.
+
+### 2. Intel DE1-SoC Board Demonstration (`fpga/`)
+
+All board-specific logic (Intel PLL from `CLOCK_50`, pin assignments, button debouncers, 7-segment display drivers, and a 16-beat ECG test ROM) lives strictly inside `fpga/` so `src/` stays 100% portable:
+
+- **`SW[3:0]`:** Selects one of 16 real ECG heartbeat test vectors stored in the wrapper ROM (mix of Normal and Arrhythmia beats).
+- **`KEY[0]` / `KEY[1]`:** System reset (`KEY[0]`) and debounced one-shot inference trigger (`KEY[1]`).
+- **`HEX5..HEX0`:** Displays the classification label (`Normal` or `Arrhythmia`) and selected sample index.
+- **`LEDR[9:0]`:** Displays `busy`, `done`, active sample index, and an arrhythmia alert indicator.
+
+---
+
+## Prerequisites & Role-Based Setup
+
+Not every team member needs to install every tool. Clone the repository first, then install only the tools required for your role:
+
+```bash
+git clone https://github.com/fxrdhan/ecg-1dcnn-asic.git
+cd ecg-1dcnn-asic
+```
+
+> **Before writing code:** Read [`docs/spec.md`](docs/spec.md) (locked 12-port `ecg_cnn_core` interface, 5 architecture parameters in `ecg_weights_pkg.sv`, and datapath/wrapper contracts) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (branching, PR workflow, and strict `src/` portability rules).
+
+### 1. Dio — Golden Model, Control FSM & Testbench (`T04`, `T06`, `T07`)
+
+Install **Python 3.10+** and open-source RTL simulation tools (**Verilator**, **Icarus Verilog**, **Surfer**). Intel Quartus and Nix/LibreLane are **not** required.
+
+- **Python Environment (MIT-BIH INT8 Golden Model):**
+  ```bash
+  # Linux / macOS / WSL2
+  python3 -m venv .venv && source .venv/bin/activate
+  pip install -r tb/requirements.txt
+
+  # Windows PowerShell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install -r tb/requirements.txt
+  ```
+- **RTL Simulator & Waveform Viewer:**
+  - **Windows (recommended via WSL2 Ubuntu):** `sudo apt update && sudo apt install -y verilator iverilog` (or download the standalone [YosysHQ OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases) for native Windows) and install [Surfer](https://surfer-project.org/) to view `.vcd` waveforms.
+  - **macOS (Homebrew):** `brew install verilator icarus-verilog surfer`
+
+### 2. Mahesa — Intel DE1-SoC FPGA Integration (`T02`, `T03`, `T08`, `T09`)
+
+Install Intel FPGA tools on Windows or Linux. Nix and LibreLane are **not** required.
+
+- **Intel Quartus Prime Lite Edition** with **Cyclone V (`5CSEMA5F31C6`)** device support enabled.
+- **Intel FPGA USB-Blaster II Driver** (bundled with Quartus) for flashing `.sof` bitstreams onto the physical DE1-SoC board.
+- *(Optional for local practice without hardware)* **DESim** or **Icarus Verilog** for wrapper pre-board simulation.
+
+### 3. Firdaus — Core Datapath & LibreLane ASIC Flow (`T05`, `T10`, `T11`)
+
+- **Verilator `5.054`**, **Icarus Verilog `13.0`**, and **Surfer `0.7.0`** for static lint and datapath unit verification.
+- **Determinate Nix** (package manager on macOS/Linux/WSL2, not NixOS) configured with the FOSSi binary cache (`https://nix-cache.fossi-foundation.org`), **LibreLane `v3.0.17`**, and PDK **`sky130A`** (`sky130_fd_sc_hd`). See [`librelane/README.md`](librelane/README.md) for full run and KLayout commands.
+
+### Quick Verification Commands (Run Before Opening a PR)
+
+```bash
+# 1. Static lint on datapath modules (must pass with 0 warnings, 0 errors)
+for m in ecg_mac ecg_input_buf ecg_conv_pool ecg_fc_argmax; do
+  verilator --lint-only -Wall --top-module "$m" "src/${m}.sv"
+done
+
+# 2. Run the datapath unit testbench (target: PASS 755/755 checks)
+iverilog -g2012 -o /tmp/tb_datapath.vvp \
+  src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
+  src/ecg_conv_pool.sv src/ecg_fc_argmax.sv tb/tb_datapath_unit.sv
+vvp /tmp/tb_datapath.vvp
+
+# 3. Full-core lint (once src/ecg_cnn_core.sv is merged in T06)
+# verilator --lint-only -Wall --top-module ecg_cnn_core src/*.sv
+```
+
+---
+
+## Repository Structure
+
+The directory layout follows the course RTL-to-GDSII deliverable structure:
+
+| Directory | Contents | Target Window |
 | :--- | :--- | :--- |
-| `src/` | Kode RTL inti (*portable core*) dalam SystemVerilog tanpa vendor primitive | Hari 1–3 |
-| `tb/` | Golden Model Python (dataset EKG MIT-BIH), *self-checking testbench*, dan waveform `.vcd` | Hari 3–4 |
-| `fpga/` | Wrapper board DE1-SoC (PLL dan I/O), constraint pin dan timing, bitstream `.sof`, laporan Quartus, serta video demo board | Hari 5–6 |
-| `librelane/` | Berkas `config.json` dan hasil run LibreLane terbaru (GDSII serta log Yosys, OpenSTA, OpenROAD) | Hari 7–9 |
-| `docs/` | Laporan akhir (minimal 30 halaman), slide presentasi, analisis log, dan tabel perbandingan FPGA vs ASIC | Hari 10–14 |
+| `src/` | Portable core RTL in SystemVerilog (zero vendor primitives) | Days 1–3 |
+| `tb/` | Python INT8 Golden Model (`tb/golden/`), `requirements.txt`, self-checking testbenches, and `.vcd` waveforms | Days 3–4 |
+| `fpga/` | Intel DE1-SoC wrapper (PLL & I/O), pin/timing constraints, `.sof` bitstream, Quartus reports, and demo video | Days 5–6 |
+| `librelane/` | `config.json`, `constraints.sdc`, and final LibreLane run artifacts (GDSII, Yosys/OpenSTA/OpenROAD logs) | Days 7–9 |
+| `docs/` | Technical specification (`spec.md`), Zotero BibTeX (`references.bib`), screenshots (`images/`), log analysis, and slides | Days 10–14 |
 
 ---
 
-## Anggota Kelompok dan Pembagian Peran
-
-Setiap anggota memegang satu area utama agar alur kerja jelas, sambil tetap saling meninjau pekerjaan satu sama lain (rotasi peran RTL, verifikasi, dan *physical design*):
+## Team Members & Responsibilities
 
 ### 1. Firdaus Arif Ramadhani (`101032300131`)
-**Peran Utama:** Physical Design dan Core Datapath Lead
-- **Teknis:** Merancang datapath MAC serta blok konvolusi-pooling di `src/`, menjalankan alur ASIC LibreLane pada PDK Sky130 (beserta perbandingan Cross-PDK jika waktu memungkinkan), memastikan hasil signoff bebas DRC dan LVS, serta membuka layout GDS di KLayout.
-- **Laporan dan Presentasi:** Bab III (Spesifikasi dan target PPA), Bab V (Implementasi Datapath dan konfigurasi LibreLane), Bab VI (Analisis log Yosys, OpenSTA, OpenROAD serta perbandingan FPGA vs ASIC), dan demo layout GDS saat presentasi.
+**Primary Role:** Physical Design & Core Datapath Lead
+- **Technical Ownership:** Core datapath modules in `src/` (`ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv`), LibreLane Sky130a signoff (`0 DRC`, LVS clean, timing closure), KLayout GDSII inspection, and optional cross-PDK comparison (`IHP SG13G2`).
+- **Report & Demo:** Chapter III (PPA priorities), Chapter V (datapath & LibreLane config), Chapter VI (Yosys/OpenSTA/OpenROAD log analysis & FPGA vs. ASIC comparison), and live KLayout GDSII walkthrough.
 
 ### 2. Dio La Iqbal Framoko (`101032400060`)
-**Peran Utama:** Verification, Golden Model, dan FSM Lead
-- **Teknis:** Menyiapkan dataset EKG MIT-BIH dan Golden Model Python INT8 di `tb/golden/`, mengekspor bobot konstanta ke SystemVerilog, merancang modul Control FSM di `src/`, serta menyusun *self-checking testbench*, pemeriksaan Verilator lint, dan perekaman waveform `.vcd` di `tb/`.
-- **Laporan dan Presentasi:** Bab I (Pendahuluan), Bab IV (State Diagram, tabel transisi FSM, dan Golden Model), Bab VI (Hasil verifikasi testbench dan akurasi model), serta penjelasan simulasi dan waveform saat presentasi.
+**Primary Role:** Verification, Golden Model & FSM Lead
+- **Technical Ownership:** MIT-BIH dataset preprocessing and bit-exact Python INT8 Golden Model in `tb/golden/`, exporting weights to `src/ecg_weights_pkg.sv`, Control FSM and top-level integration (`src/ecg_cnn_core.sv`), self-checking testbench (`tb/tb_ecg_cnn_core.sv`), Verilator lint, and `.vcd` waveforms.
+- **Report & Demo:** Chapter II (SystemVerilog/FSM & 1D-CNN INT8 theory), Chapter IV (FSM diagram, transition table, Golden Model), Chapter VI (testbench verification & accuracy), and waveform presentation.
 
 ### 3. Mahesa Aria Sadiwa (`101032400233`)
-**Peran Utama:** FPGA Integration dan System Documentation Lead
-- **Teknis:** Membuat wrapper board DE1-SoC (PLL, *debouncer*, driver 7-segment, dan ROM sampel uji) di `fpga/`, mengatur pin dan timing constraint, menjalankan kompilasi dan pemrograman bitstream `.sof` di Quartus Prime Lite untuk mengambil laporan resource dan Fmax, melakukan demo live dan perekaman video pada board fisik, serta menyusun diagram blok dan tabel antarmuka modul.
-- **Laporan dan Presentasi:** Bab II (Landasan Teori), Bab IV (Diagram blok sistem dan tabel antarmuka core vs wrapper), Bab V (Implementasi wrapper FPGA), Bab VI (Laporan resource dan Fmax FPGA), Bab VII (Kesimpulan dan saran), serta membawakan demo live board DE1-SoC saat presentasi.
+**Primary Role:** FPGA Integration & System Documentation Lead
+- **Technical Ownership:** System specification (`docs/spec.md`), Intel DE1-SoC wrapper (`fpga/de1_soc_wrapper.sv` with PLL, debouncer, 7-segment driver, 16-beat ROM), pin/timing constraints, Quartus Prime Lite compilation (resource summary, Fmax, `.sof`), live physical board demonstration and video, and system block/hierarchy diagrams.
+- **Report & Demo:** Chapter I–II (digital flow & FPGA architecture), Chapter IV (block diagram & separate Core/Wrapper port tables), Chapter V (DE1-SoC wrapper), Chapter VI (FPGA resource/Fmax report), Chapter VII, and live DE1-SoC hardware demo.
 
 ---
 
-## Rencana Kerja Sprint 2 Minggu (6–20 Desember)
+## Two-Week Sprint Plan (Dec 6–20, 2026)
 
-| Periode | Fokus Utama | Pembagian Kerja |
+| Window | Primary Focus | Parallel Team Execution |
 | :--- | :--- | :--- |
-| **Hari 1–3** *(6–8 Des)* | Setup tools, spesifikasi, Golden Model, dan RTL Core | Firdaus menyiapkan tools dan menyusun datapath RTL; Dio menyiapkan Golden Model Python INT8 dan FSM RTL; Mahesa menyiapkan Quartus, diagram blok, tabel antarmuka, dan kerangka wrapper DE1-SoC. |
-| **Hari 4–6** *(9–11 Des)* | Verifikasi RTL dan demo board FPGA DE1-SoC | Dio menyelesaikan *self-checking testbench*, Verilator lint, dan waveform `.vcd`; Mahesa menjalankan kompilasi Quartus (Fmax, resource, `.sof`) serta uji live pada board fisik DE1-SoC; Firdaus meninjau hasil verifikasi dan menyiapkan `config.json` LibreLane. |
-| **Hari 7–9** *(12–14 Des)* | Alur ASIC LibreLane dan analisis log | Firdaus menyelesaikan signoff LibreLane Sky130 (`0 DRC`, LVS bersih), screenshot KLayout, dan opsional Cross-PDK; Dio memeriksa ulang laporan timing STA dan akurasi; Mahesa menyusun tabel perbandingan FPGA vs ASIC. |
-| **Hari 10–13** *(15–18 Des)* | Penulisan laporan akhir dan slide | Seluruh anggota menulis bab bagiannya masing-masing secara paralel hingga memenuhi standar format (minimal 30 halaman) beserta seluruh diagram dan tabel wajib. |
-| **Hari 14** *(19–20 Des)* | Finalisasi repo dan gladi bersih | Pemeriksaan akhir kelengkapan seluruh folder GitHub, uji ulang demo board DE1-SoC dan KLayout, serta latihan presentasi per anggota. |
+| **Days 1–3** *(Dec 6–8)* | Toolchain setup, spec lock, Golden Model & Core RTL | Firdaus sets up Nix/LibreLane and builds datapath RTL; Dio builds MIT-BIH INT8 Golden Model and Control FSM; Mahesa sets up Quartus, diagrams, interface tables, and DE1-SoC wrapper skeleton. |
+| **Days 4–6** *(Dec 9–11)* | Full RTL verification & physical DE1-SoC demo | Dio completes self-checking testbench, lint, and `.vcd`; Mahesa compiles Quartus bitstream (Fmax, resources, `.sof`) and runs live DE1-SoC demo; Firdaus prepares and validates `librelane/config.json`. |
+| **Days 7–9** *(Dec 12–14)* | LibreLane ASIC signoff & log analysis | Firdaus runs Sky130a signoff (`0 DRC`, LVS clean), captures KLayout GDSII, and optional cross-PDK run; Dio cross-checks STA & accuracy; Mahesa builds side-by-side FPGA vs. ASIC table. |
+| **Days 10–13** *(Dec 15–18)* | Final report & presentation slides | All members write assigned chapters in parallel (target ≥ 30 body pages, IEEE citations via Zotero, all mandatory figures/tables). |
+| **Day 14** *(Dec 19–20)* | Repository freeze & dress rehearsal | Final audit of all GitHub deliverables, DE1-SoC + KLayout live demo check, and Q&A rehearsal. |
 
 ---
 
-## Checklist Target Proyek
+## Project Deliverable Checklist
 
-- [ ] Spesifikasi teknis (target clock, antarmuka I/O, prioritas PPA, diagram blok, dan state diagram)
-- [ ] Kode SystemVerilog *portable core* (`always_ff`, `always_comb`, `enum` FSM, bebas latch, Verilator lint bersih)
-- [ ] Golden Model Python (bit-exact INT8) dan *self-checking testbench* lulus (`PASS`) dengan bukti `.vcd`
-- [ ] Wrapper FPGA DE1-SoC (berisi PLL dan pemetaan pin), laporan resource dan Fmax dari Quartus, serta demo live pada board fisik
-- [ ] Hasil LibreLane Sky130 lulus signoff (`0 DRC`, LVS bersih, timing terpenuhi) dan tampilan GDS di KLayout
-- [ ] Analisis lengkap log Yosys, OpenSTA, OpenROAD, serta tabel perbandingan FPGA vs ASIC
-- [ ] *(Opsional / Nilai Tambah)* Perbandingan lintas PDK (Sky130 dibandingkan dengan IHP SG13G2)
+- [x] Core datapath RTL (`T05`, [PR #1](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/1)): `ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv` — 755/755 unit checks PASS, Yosys Sky130a clean
+- [x] LibreLane v3.0.17 configuration (`T10` prep, [PR #2](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/2)): `librelane/config.json` and `librelane/constraints.sdc` validated
+- [x] In-repo architecture & interface specification (`docs/spec.md`) and Zotero BibTeX (`docs/references.bib`)
+- [ ] Python INT8 Golden Model on MIT-BIH (`T04`) and exported trained weights in `src/ecg_weights_pkg.sv`
+- [ ] Control FSM & top-level `src/ecg_cnn_core.sv` (`T06`) + full-core self-checking testbench & `.vcd` (`T07`)
+- [ ] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and live physical board demo (`T08`–`T09`)
+- [ ] Full-core LibreLane Sky130a signoff (`0 DRC`, LVS clean, timing met), KLayout GDSII, and FPGA vs. ASIC analysis (`T10`–`T11`)
+- [ ] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2 (`T13`)
 
 ---
 
-## Aturan Kontribusi Tim
+## Contribution Rules Summary
 
-Ringkasan aturan kerja sama di repositori ini (detail lengkap ada di [`CONTRIBUTING.md`](CONTRIBUTING.md)):
+Full workflow details are documented in [`CONTRIBUTING.md`](CONTRIBUTING.md):
 
-- **Branch & PR:** kerjakan fitur pada branch terpisah (`feat/<nama>-<topik>`, `fix/<nama>-<topik>`, `docs/<nama>-<topik>`) sebelum di-*merge* ke `main`.
-- **Portabilitas `src/`:** dilarang menaruh PLL, BRAM, SRAM macro, maupun *vendor primitive* di `src/`; wajib `always_ff` (`<=`), `always_comb` (`=`), `enum` FSM, nol *latch*, dan lolos `verilator --lint-only -Wall`.
-- **Log & Bukti:** setiap tahapan selesai wajib dicatat di **Log Progress Harian (Notion)** beserta metrik, tangkapan layar eksekusi (`docs/images/`), dan hash commit.
-- **Sitasi Laporan:** seluruh sitasi dan Daftar Pustaka di Google Docs dikelola otomatis memakai **Zotero (IEEE)** melalui [`docs/references.bib`](docs/references.bib), bukan penomoran manual.
+- **Branch & PR:** Develop on feature branches (`feat/<name>-<topic>`, `fix/<name>-<topic>`, `docs/<name>-<topic>`) and merge to `main` via Pull Request.
+- **Strict `src/` Portability:** Zero PLLs, BRAMs, SRAM macros, or vendor primitives inside `src/`. Use `always_ff` (`<=`), `always_comb` (`=`), `typedef enum` FSMs, zero latches, and clean Verilator lint.
+- **Progress Logs & Evidence:** Record every completed milestone in the **Daily Progress Log (Notion)** with commands, measured metrics, screenshots in `docs/images/`, and GitHub commit/PR URLs.
+- **Report Citations:** Manage all Google Docs citations and Bibliography automatically with **Zotero (IEEE Style)** using [`docs/references.bib`](docs/references.bib).
