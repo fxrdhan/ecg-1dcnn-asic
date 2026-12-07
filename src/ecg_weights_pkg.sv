@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_weights_pkg.sv
-// Project     : Akselerator 1D-CNN INT8 Klasifikasi Detak Jantung EKG
-// Course      : ACK3DAB3 - Aplikasi Sistem Digital (Telkom University)
+// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
+// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
 // Description : Shared architecture parameters, FSM state enum, quantization
 //               constants, and constant weight/bias lookup functions.
 //
