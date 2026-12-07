@@ -1,62 +1,70 @@
-# Panduan Kontribusi Tim (ACK3DAB3 — APSISDIG)
+# Team Contribution Guide (ACK3DAB3 — APSISDIG)
 
-Panduan ini mengatur alur kerja kolaborasi antara **Firdaus**, **Dio**, dan **Mahesa** agar pengembangan *portable RTL core*, verifikasi, integrasi FPGA DE1-SoC, alur ASIC LibreLane, dan penyusunan laporan berjalan paralel tanpa konflik.
-
----
-
-## 1. Alur Branch & Pull Request
-
-- Branch **`main`** harus selalu dalam kondisi bersih (kode RTL lolos *lint*, tidak ada berkas sementara rusak).
-- Kerjakan fitur atau tugas pada branch terpisah dengan pola nama:
-  - `feat/<nama>-<topik>` — fitur atau modul baru (contoh: `feat/firdaus-datapath`, `feat/dio-golden-model`, `feat/mahesa-de1soc-wrapper`)
-  - `fix/<nama>-<topik>` — perbaikan bug RTL, timing, atau *testbench*
-  - `docs/<nama>-<topik>` — pembaruan spesifikasi, analisis log, atau dokumentasi
-- Sebelum membuka *Pull Request* ke `main`, selalu tarik pembaruan terbaru dari `main` (`git pull --rebase origin main`) agar konflik minimal.
-- Gunakan pesan commit yang jelas dengan awalan standar: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, atau `chore:`.
+This guide defines the collaboration workflow for **Firdaus**, **Dio**, and **Mahesa** so that portable RTL development, verification, Intel DE1-SoC FPGA integration, LibreLane ASIC physical design, and report writing proceed in parallel without merge conflicts.
 
 ---
 
-## 2. Aturan Keras Kode RTL (`src/`)
+## 1. Branching & Pull Request Workflow
 
-Seluruh berkas di dalam folder `src/` harus berjalan identik pada **Intel Quartus Prime Lite (DE1-SoC)** maupun **LibreLane (Sky130a)**:
+- Keep **`main`** clean at all times (all RTL passes lint and simulation; no broken scratch artifacts).
+- Always work on a dedicated branch following these naming conventions:
+  - `feat/<name>-<topic>` — new module or feature (e.g., `feat/firdaus-datapath`, `feat/dio-golden-model`, `feat/mahesa-de1soc-wrapper`)
+  - `fix/<name>-<topic>` — RTL, timing, or testbench bug fixes
+  - `docs/<name>-<topic>` — specifications, log analysis, or documentation updates
+- Rebase onto the latest `main` (`git pull --rebase origin main`) before opening a Pull Request to minimize merge conflicts.
+- Use clear Conventional Commit prefixes: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, or `chore:`.
 
-1. **Bebas *Vendor Primitive* & Memori Khusus:** dilarang keras memasukkan Intel PLL, Block RAM (`altsyncram`), SRAM macro, pemetaan pin FPGA, *debouncer*, atau *driver* 7-segment di dalam `src/`. Seluruh kode khusus board DE1-SoC wajib ditempatkan di `fpga/`.
-2. **Gaya SystemVerilog *Synthesizable*:**
-   - Gunakan `always_ff @(posedge clk or negedge rst_n)` dengan *non-blocking assignment* (`<=`) khusus untuk logika sekuensial.
-   - Gunakan `always_comb` dengan *blocking assignment* (`=`) khusus untuk logika kombinasional, dengan nilai *default* lengkap agar **nol *inferred latch***.
-   - Definisikan seluruh state FSM menggunakan `typedef enum logic [...]` (minimal 4 state; rancangan kita 6 state).
-3. **Wajib Lolos Lint Sebelum *Merge*:** setiap perubahan pada `src/` harus bersih tanpa *error* maupun *warning* krusial pada pemeriksaan:
+---
+
+## 2. Strict RTL Rules (`src/`)
+
+Every file in `src/` must compile and synthesize identically in **Intel Quartus Prime Lite (DE1-SoC)** and **LibreLane / Yosys-slang (Sky130a)**:
+
+1. **Zero Vendor Primitives or Memory Macros:** Never place Intel PLLs, Block RAM (`altsyncram`), SRAM macros, FPGA pin mappings, debouncers, or 7-segment drivers inside `src/`. All DE1-SoC board logic belongs strictly in `fpga/`.
+2. **Synthesizable SystemVerilog Style:**
+   - Use `always_ff @(posedge clk or negedge rst_n)` with non-blocking assignments (`<=`) strictly for sequential logic.
+   - Use `always_comb` with blocking assignments (`=`) strictly for combinational logic, providing full defaults to guarantee **zero inferred latches**.
+   - Define FSM states using `typedef enum logic [...]` (`ecg_weights_pkg::ecg_state_t`, 6 states).
+3. **Mandatory Lint & Simulation Before Merge:** Every change in `src/` must pass static lint with zero errors and zero critical warnings:
    ```bash
-   verilator --lint-only -Wall src/*.sv
+   # Datapath leaf lint (before T06 full-core integration)
+   for m in ecg_mac ecg_input_buf ecg_conv_pool ecg_fc_argmax; do
+     verilator --lint-only -Wall --top-module "$m" "src/${m}.sv"
+   done
+
+   # Full-core lint (once src/ecg_cnn_core.sv is added in T06)
+   verilator --lint-only -Wall --top-module ecg_cnn_core src/*.sv
    ```
 
 ---
 
-## 3. Kepemilikan Folder & Kontrak Antarmuka
+## 3. Folder Ownership & Interface Contract
 
-| Area / Folder | PIC Utama | Catatan Koordinasi |
-| --- | --- | --- |
-| `src/` (Datapath: MAC, Conv-Pool, FC, Argmax) | **Firdaus** | Menggunakan parameter dan konstanta dari `src/ecg_weights_pkg.sv` |
-| `src/` (Control FSM & Top-Level `ecg_cnn_core.sv`) | **Dio** | Menggerakkan sinyal kontrol datapath sesuai kontrak antarmuka |
-| `tb/` (Golden Model Python MIT-BIH, TB, `.vcd`) | **Dio** | Skrip Python mengekspor `src/ecg_weights_pkg.sv`, vektor uji, dan 16 sampel ROM |
-| `fpga/` (Wrapper DE1-SoC, `.qsf`, `.sdc`, `.sof`, video) | **Mahesa** | Menginstansiasi `ecg_cnn_core` tanpa mengubah berkas di `src/` |
-| `librelane/` (`config.json`, signoff Sky130, KLayout) | **Firdaus** | Menjalankan alur LibreLane memakai berkas `src/` yang persis sama |
-| `docs/` (`spec.md`, analisis log, `references.bib`, gambar) | **Semua Tim** | Mahesa memimpin `spec.md`, Firdaus memimpin analisis log & perbandingan |
+All shared parameters and top-level port contracts are locked in [`docs/spec.md`](docs/spec.md).
 
-Jika ada perubahan pada **parameter arsitektur** (`INPUT_LEN`, jumlah filter, panjang kernel, skema *bit-shift*) atau **port top-level `ecg_cnn_core.sv`**, wajib disepakati dulu di grup tim lalu diperbarui pada `docs/spec.md` dan dokumen `D04` di Notion.
+| Area / Directory | Primary Owner | Coordination Contract |
+| :--- | :--- | :--- |
+| `src/` (Datapath: MAC, Conv-Pool, FC, Argmax) | **Firdaus** | Consumes parameters and constant weights from `src/ecg_weights_pkg.sv` |
+| `src/` (Control FSM & Top-Level `ecg_cnn_core.sv`) | **Dio** | Drives datapath control ports per `docs/spec.md`; binds `CONV_MULT`/`CONV_SHIFT` directly for constant folding |
+| `tb/` (Python INT8 Golden Model, TB, `.vcd`) | **Dio** | Exports trained weights to `src/ecg_weights_pkg.sv`, verification vectors to `tb/`, and 16 test beats for FPGA ROM |
+| `fpga/` (DE1-SoC Wrapper, `.qsf`, `.sdc`, `.sof`, video) | **Mahesa** | Instantiates `ecg_cnn_core` directly without modifying any file in `src/` |
+| `librelane/` (`config.json`, Sky130a signoff, KLayout) | **Firdaus** | Runs LibreLane on the exact same `src/` files without modification |
+| `docs/` (`spec.md`, log analysis, `references.bib`, images) | **All Members** | Mahesa leads specs/diagrams; Firdaus leads ASIC log & FPGA vs. ASIC analysis |
 
----
-
-## 4. Dokumentasi Progress, Tangkapan Layar, & Sitasi Zotero
-
-- **Log Progress Notion:** setiap menyelesaikan satu tahapan atau eksperimen teknis (simulasi, sintesis Quartus, run LibreLane, atau perbaikan bug), catat satu entri baru pada database **Log Progress Harian dan Eksperimen** di [Notion Project Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c) lengkap dengan perintah, metrik terukur, tangkapan layar eksekusi, dan hash commit GitHub.
-- **Arsip Tangkapan Layar & Grafik:** simpan gambar pendukung laporan (waveform Surfer, grafik Golden Model, laporan Quartus, layout KLayout) di `docs/images/` dengan penamaan rapi `t<nomor>_<urutan>_<deskripsi>.png`.
-- **Sitasi Laporan Google Docs (Zotero IEEE):** seluruh sitasi dalam teks dan Daftar Pustaka pada laporan akhir wajib dikelola otomatis memakai **Zotero (Citation Style: IEEE)** dari berkas [`docs/references.bib`](docs/references.bib). Jangan mengetik nomor `[1]` atau menyusun Daftar Pustaka secara manual.
+Any change to architecture parameters (`INPUT_LEN`, filter count, kernel size, quantization shift) or the 12 top-level ports of `ecg_cnn_core.sv` must be agreed upon by the team first and updated in [`docs/spec.md`](docs/spec.md) and Notion `D04`.
 
 ---
 
-## 5. Kebersihan Repositori Publik
+## 4. Progress Logging, Screenshots & Zotero Citations
 
-Karena repositori ini bersifat **publik**, jangan pernah meng-commit:
-- Kredensial, token API, kunci SSH, konfigurasi jaringan pribadi, atau file `.env`.
-- Berkas kompilasi sementara yang besar (folder `db/`, `incremental_db/`, `output_files/` mentah Quartus, atau seluruh folder run LibreLane gagal). Pastikan pola berkas sementara tercatat di `.gitignore`.
+- **Notion Progress Log:** After completing any milestone or experiment (simulation, Quartus compile, LibreLane run, or bug fix), add an entry to the **Daily Progress Log** database in the [Notion Project Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c) including exact commands, measured metrics, execution screenshots, and clickable GitHub commit/PR URLs.
+- **Screenshot Archive:** Store report figures and screenshots (Surfer waveforms, Golden Model plots, Quartus reports, KLayout GDSII) under `docs/images/` using the naming pattern `t<task>_<seq>_<description>.png`.
+- **Google Docs Citations (Zotero IEEE):** All in-text citations and the final Bibliography must be managed automatically via **Zotero (IEEE Style)** imported from [`docs/references.bib`](docs/references.bib). Do not manually type `[1]` citation numbers or static reference lists.
+
+---
+
+## 5. Public Repository Hygiene
+
+Because this repository is **public**, never commit:
+- API keys, OAuth tokens, SSH keys, private network/host configs, or `.env` files.
+- Large temporary build folders (`db/`, `incremental_db/`, raw Quartus scratch files, failed LibreLane `tmp/` runs, or Python `.venv/`). Keep temporary patterns excluded in `.gitignore`.

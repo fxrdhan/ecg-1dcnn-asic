@@ -1,6 +1,6 @@
 // =============================================================================
 // File        : tb/tb_datapath_unit.sv
-// Project     : Akselerator 1D-CNN INT8 Klasifikasi Detak Jantung EKG
+// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
 // Description : Self-checking unit testbench verifying all T05 datapath blocks
 //               (ecg_weights_pkg, ecg_mac, ecg_input_buf, ecg_conv_pool,
@@ -388,7 +388,7 @@ module tb_datapath_unit;
 
         $display("[INFO] Pipeline '%s': score_normal=%0d, score_arrh=%0d, pred=%0d (%s)",
                  beat_name, fc_score_normal, fc_score_arrh, fc_pred_class,
-                 fc_pred_class ? "ARITMIA" : "NORMAL");
+                 fc_pred_class ? "ARRHYTHMIA" : "NORMAL");
     endtask
 
     // -------------------------------------------------------------------------
