@@ -1,6 +1,6 @@
 // =============================================================================
 // File        : src/ecg_fc_argmax.sv
-// Project     : Akselerator 1D-CNN INT8 Klasifikasi Detak Jantung EKG
+// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
 // Description : Binary class logit register bank (Normal vs Arrhythmia, INT32)
 //               and bit-exact Argmax comparator (matches Python np.argmax tie
