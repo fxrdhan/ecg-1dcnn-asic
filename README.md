@@ -130,7 +130,7 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 - **Technical Ownership:** Core datapath modules in `src/` (`ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv`), LibreLane Sky130a signoff (`0 DRC`, LVS clean, timing closure), KLayout GDSII inspection, and optional cross-PDK comparison (`IHP SG13G2`).
 - **Report & Demo:** Chapter III (PPA priorities), Chapter V (datapath & LibreLane config), Chapter VI (Yosys/OpenSTA/OpenROAD log analysis & FPGA vs. ASIC comparison), and live KLayout GDSII walkthrough.
 
-### 2. Dio La Iqbal Framoko (`101032400060`)
+### 2. Dio Al Iqbal Framoko (`101032400060`)
 **Primary Role:** Verification, Golden Model & FSM Lead
 - **Technical Ownership:** MIT-BIH dataset preprocessing and bit-exact Python INT8 Golden Model in `tb/golden/`, exporting weights to `src/ecg_weights_pkg.sv`, Control FSM and top-level integration (`src/ecg_cnn_core.sv`), self-checking testbench (`tb/tb_ecg_cnn_core.sv`), Verilator lint, and `.vcd` waveforms.
 - **Report & Demo:** Chapter II (SystemVerilog/FSM & 1D-CNN INT8 theory), Chapter IV (FSM diagram, transition table, Golden Model), Chapter VI (testbench verification & accuracy), and waveform presentation.
