@@ -46,6 +46,6 @@ fpga/**/*.summary.bak
 *.str
 .Xil/
 
-# LibreLane Scratch (keep config.json & selected final run artifacts)
-librelane/runs/*/tmp/
+# LibreLane Raw Runs (curated signoff outputs live in librelane/signoff_sky130a/)
+librelane/runs/
 *.tmp
