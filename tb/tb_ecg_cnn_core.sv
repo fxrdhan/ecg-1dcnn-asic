@@ -23,7 +23,7 @@
 //       src/ecg_cnn_core.sv tb/tb_ecg_cnn_core.sv
 //   vvp build/tb_core.vvp +vcd          # writes tb/tb_ecg_cnn_core.vcd (beats 0-2)
 //
-//   verilator --binary --timing -Wall -Wno-UNUSEDSIGNAL --top-module tb_ecg_cnn_core \
+//   $ verilator --binary --timing -Wall --top-module tb_ecg_cnn_core \
 //       src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
 //       src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv \
 //       tb/tb_ecg_cnn_core.sv && ./obj_dir/Vtb_ecg_cnn_core
@@ -44,7 +44,7 @@ module tb_ecg_cnn_core;
     // -------------------------------------------------------------------------
     // DUT
     // -------------------------------------------------------------------------
-    logic               clk = 1'b0;
+    logic               clk;
     logic               rst_n;
     logic               start;
     logic signed [7:0]  sample_in;
@@ -57,6 +57,7 @@ module tb_ecg_cnn_core;
     logic signed [31:0] score_arrhythmia;
     logic [15:0]        cycle_count;
 
+    initial clk = 1'b0;
     always #10 clk = ~clk;   // 50 MHz
 
     ecg_cnn_core dut (.*);
@@ -88,15 +89,23 @@ module tb_ecg_cnn_core;
     // -------------------------------------------------------------------------
     // Protocol monitors (checked every cycle)
     // -------------------------------------------------------------------------
-    int errors   = 0;
-    int checks   = 0;
-    int accepted = 0;
+    int errors;
+    int checks;
+    int accepted;
+
+    initial begin
+        errors   = 0;
+        checks   = 0;
+        accepted = 0;
+    end
 
     task automatic fail(input string msg);
         errors++;
         if (errors <= 25) $display("[FAIL] t=%0t %s", $time, msg);
     endtask
 
+    /* verilator lint_off BLKSEQ */
+    /* verilator lint_off SYNCASYNCNET */
     always @(posedge clk) if (rst_n) begin
         checks++;
         if (sample_ready !== (dut.state_q == ST_LOAD))
@@ -111,6 +120,8 @@ module tb_ecg_cnn_core;
         if (sample_valid && sample_ready)
             accepted++;
     end
+    /* verilator lint_on SYNCASYNCNET */
+    /* verilator lint_on BLKSEQ */
 
     // -------------------------------------------------------------------------
     // Helpers

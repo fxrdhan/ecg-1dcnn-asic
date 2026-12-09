@@ -47,6 +47,7 @@ module ecg_cnn_core
     localparam int POS_W  = $clog2(CONV_OUT_LEN);   // 5 bits (0..27)
     localparam int PJ_W   = $clog2(POOL_SIZE);      // 3 bits (0..6)
     localparam int PB_W   = $clog2(POOL_OUT_LEN);   // 2 bits (0..3)
+    localparam int CLS_W  = $clog2(NUM_CLASSES);    // 1 bit  (0..1)
 
     // -------------------------------------------------------------------------
     // State & counters
@@ -219,8 +220,8 @@ module ecg_cnn_core
             if (fc_issue) begin
                 if (feat_q == FC_ADDR_W'(FC_IN_LEN - 1)) begin
                     feat_q <= '0;
-                    if (cls_q) fc_last_q <= 1'b1;
-                    else       cls_q     <= 1'b1;
+                    if (cls_q == CLS_W'(NUM_CLASSES - 1)) fc_last_q <= 1'b1;
+                    else                                  cls_q     <= 1'b1;
                 end else begin
                     feat_q <= feat_q + FC_ADDR_W'(1);
                 end
