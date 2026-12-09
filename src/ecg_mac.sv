@@ -89,7 +89,7 @@ module ecg_mac #(
     logic signed [SCAL_W-1:0]   shifted_val;
 
     localparam logic signed [SCAL_W-1:0] MAX_INT8 =  SCAL_W'(127);
-    localparam logic signed [SCAL_W-1:0] MIN_INT8 = -SCAL_W'(128);
+    localparam logic signed [SCAL_W-1:0] MIN_INT8 = -(SCAL_W'(128));
     localparam logic signed [SCAL_W-1:0] ZERO_VAL = '0;
     localparam logic signed [SCAL_W-1:0] ONE_VAL  =  SCAL_W'(1);
 
