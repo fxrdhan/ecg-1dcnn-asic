@@ -90,9 +90,10 @@ def main() -> None:
         expected.append(f"{pred:02x}{sn & 0xFFFFFFFF:08x}{sa & 0xFFFFFFFF:08x}")
         meta.append(f"{desc} | pred={pred} score_normal={sn} score_arrhythmia={sa}")
 
-    (OUT / "core_inputs.hex").write_text("\n".join(inputs) + "\n")
-    (OUT / "core_expected.hex").write_text("\n".join(expected) + "\n")
-    (OUT / "core_meta.txt").write_text("\n".join(meta) + "\n")
+    # newline="\n": keep LF on Windows so regenerated vectors diff cleanly
+    (OUT / "core_inputs.hex").write_text("\n".join(inputs) + "\n", newline="\n")
+    (OUT / "core_expected.hex").write_text("\n".join(expected) + "\n", newline="\n")
+    (OUT / "core_meta.txt").write_text("\n".join(meta) + "\n", newline="\n")
     print(f"wrote {len(beats)} beats ({n_arr} predicted Arrhythmia) to {OUT}")
 
 
