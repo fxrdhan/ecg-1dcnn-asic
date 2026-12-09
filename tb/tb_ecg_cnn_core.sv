@@ -1,0 +1,262 @@
+// =============================================================================
+// File        : tb/tb_ecg_cnn_core.sv
+// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
+// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Author      : Dio Al Iqbal Framoko (101032400060) - T07 Verification Lead
+// Description : Self-checking full-core testbench for src/ecg_cnn_core.sv.
+//
+//   Bit-exact check of pred_class, score_normal and score_arrhythmia against
+//   the Python golden model (tb/golden/ecg_ref_model.py -> tb/vectors/) for
+//   every beat, plus protocol checks from docs/spec.md §3-4:
+//     - sample_ready only in ST_LOAD, busy in LOAD..ARGMAX, done only in DONE
+//     - exactly 32 samples accepted; valid outside ST_LOAD is ignored
+//     - cycle_count == 628 for an uninterrupted stream, 628 + bubbles otherwise
+//     - start while busy is ignored; restart from ST_DONE works
+//     - results hold stable in ST_DONE; async reset mid-run returns to IDLE
+//
+//   Every third beat streams samples with random valid bubbles.
+//
+// Run (repository root):
+//   python tb/golden/gen_core_vectors.py
+//   iverilog -g2012 -o build/tb_core.vvp src/ecg_weights_pkg.sv src/ecg_mac.sv \
+//       src/ecg_input_buf.sv src/ecg_conv_pool.sv src/ecg_fc_argmax.sv \
+//       src/ecg_cnn_core.sv tb/tb_ecg_cnn_core.sv
+//   vvp build/tb_core.vvp +vcd          # writes tb/tb_ecg_cnn_core.vcd (beats 0-2)
+//
+//   verilator --binary --timing -Wall -Wno-UNUSEDSIGNAL --top-module tb_ecg_cnn_core \
+//       src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
+//       src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv \
+//       tb/tb_ecg_cnn_core.sv && ./obj_dir/Vtb_ecg_cnn_core
+// =============================================================================
+
+`timescale 1ns/1ps
+
+module tb_ecg_cnn_core;
+
+    import ecg_weights_pkg::*;
+
+    localparam int    MAX_BEATS     = 1024;
+    localparam int    NOMINAL_CYCLES = 628;
+    localparam string IN_FILE       = "tb/vectors/core_inputs.hex";
+    localparam string EXP_FILE      = "tb/vectors/core_expected.hex";
+    localparam string META_FILE     = "tb/vectors/core_meta.txt";
+
+    // -------------------------------------------------------------------------
+    // DUT
+    // -------------------------------------------------------------------------
+    logic               clk = 1'b0;
+    logic               rst_n;
+    logic               start;
+    logic signed [7:0]  sample_in;
+    logic               sample_valid;
+    logic               sample_ready;
+    logic               busy;
+    logic               done;
+    logic               pred_class;
+    logic signed [31:0] score_normal;
+    logic signed [31:0] score_arrhythmia;
+    logic [15:0]        cycle_count;
+
+    always #10 clk = ~clk;   // 50 MHz
+
+    ecg_cnn_core dut (.*);
+
+    // -------------------------------------------------------------------------
+    // Vectors
+    // -------------------------------------------------------------------------
+    logic [7:0]  vin  [0:MAX_BEATS*INPUT_LEN-1];
+    logic [71:0] vexp [0:MAX_BEATS-1];
+    int          n_beats;
+
+    initial begin
+        int fd, rc;
+        fd = $fopen(META_FILE, "r");
+        if (fd == 0) begin
+            $display("[FATAL] %s missing: run python tb/golden/gen_core_vectors.py", META_FILE);
+            $finish;
+        end
+        rc = $fscanf(fd, "%d", n_beats);
+        $fclose(fd);
+        if (rc != 1 || n_beats < 1 || n_beats > MAX_BEATS) begin
+            $display("[FATAL] bad beat count in %s", META_FILE);
+            $finish;
+        end
+        $readmemh(IN_FILE, vin, 0, n_beats*INPUT_LEN-1);
+        $readmemh(EXP_FILE, vexp, 0, n_beats-1);
+    end
+
+    // -------------------------------------------------------------------------
+    // Protocol monitors (checked every cycle)
+    // -------------------------------------------------------------------------
+    int errors   = 0;
+    int checks   = 0;
+    int accepted = 0;
+
+    task automatic fail(input string msg);
+        errors++;
+        if (errors <= 25) $display("[FAIL] t=%0t %s", $time, msg);
+    endtask
+
+    always @(posedge clk) if (rst_n) begin
+        checks++;
+        if (sample_ready !== (dut.state_q == ST_LOAD))
+            fail("sample_ready does not match ST_LOAD");
+        if (busy !== (dut.state_q == ST_LOAD || dut.state_q == ST_CONV_POOL ||
+                      dut.state_q == ST_FC   || dut.state_q == ST_ARGMAX))
+            fail("busy does not match LOAD..ARGMAX");
+        if (done !== (dut.state_q == ST_DONE))
+            fail("done does not match ST_DONE");
+        if (busy && done)
+            fail("busy and done both high");
+        if (sample_valid && sample_ready)
+            accepted++;
+    end
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+    task automatic pulse_start();
+        @(negedge clk) start = 1'b1;
+        @(negedge clk) start = 1'b0;
+    endtask
+
+    // Raises start for one cycle; stream_beat drops it on the next negedge
+    // together with the first sample, so the stream has no leading bubble.
+    task automatic raise_start();
+        @(negedge clk) start = 1'b1;
+    endtask
+
+    // Streams beat b; returns the number of bubble cycles inserted.
+    task automatic stream_beat(input int b, input bit bubbles, output int n_bubbles);
+        int i;
+        n_bubbles = 0;
+        i = 0;
+        while (i < INPUT_LEN) begin
+            @(negedge clk);
+            start = 1'b0;
+            if (bubbles && ($urandom_range(0, 3) == 0)) begin
+                sample_valid = 1'b0;
+                sample_in    = 8'($urandom);      // garbage while not valid
+                n_bubbles++;
+            end else begin
+                sample_valid = 1'b1;
+                sample_in    = $signed(vin[b*INPUT_LEN + i]);
+                i++;
+            end
+        end
+        @(negedge clk);
+        sample_valid = 1'b0;
+        sample_in    = 8'($urandom);
+    endtask
+
+    task automatic check_result(input int b, input int exp_cycles);
+        logic               e_pred;
+        logic signed [31:0] e_sn, e_sa;
+        e_pred = vexp[b][64];
+        e_sn   = $signed(vexp[b][63:32]);
+        e_sa   = $signed(vexp[b][31:0]);
+        if (pred_class !== e_pred || score_normal !== e_sn || score_arrhythmia !== e_sa)
+            fail($sformatf("beat %0d: got pred=%0b sn=%0d sa=%0d, expected pred=%0b sn=%0d sa=%0d",
+                           b, pred_class, score_normal, score_arrhythmia, e_pred, e_sn, e_sa));
+        if (cycle_count !== 16'(exp_cycles))
+            fail($sformatf("beat %0d: cycle_count=%0d expected %0d", b, cycle_count, exp_cycles));
+    endtask
+
+    // -------------------------------------------------------------------------
+    // Stimulus
+    // -------------------------------------------------------------------------
+    initial begin
+        int bub, n_arr;
+        logic               hold_pred;
+        logic signed [31:0] hold_sn, hold_sa;
+        logic [15:0]        hold_cc;
+
+        if ($test$plusargs("vcd")) begin
+            $dumpfile("tb/tb_ecg_cnn_core.vcd");
+            $dumpvars(0, tb_ecg_cnn_core);
+        end
+
+        rst_n        = 1'b0;
+        start        = 1'b0;
+        sample_valid = 1'b1;            // valid while IDLE must be ignored
+        sample_in    = 8'sd55;
+        repeat (4) @(negedge clk);
+        rst_n = 1'b1;
+        repeat (4) @(negedge clk);
+
+        if (dut.state_q !== ST_IDLE || busy || done || sample_ready)
+            fail("core not idle after reset");
+        if (accepted != 0)
+            fail("samples accepted while IDLE");
+        sample_valid = 1'b0;
+
+        n_arr = 0;
+        for (int b = 0; b < n_beats; b++) begin
+            accepted = 0;
+            raise_start();
+            stream_beat(b, (b % 3) == 2, bub);
+
+            // Start while busy (in ST_CONV_POOL) must be ignored
+            if (b == 1) begin
+                repeat (100) @(negedge clk);
+                if (dut.state_q !== ST_CONV_POOL) fail("beat 1: expected ST_CONV_POOL");
+                pulse_start();
+            end
+
+            wait (done === 1'b1);
+            @(negedge clk);
+            if (accepted != INPUT_LEN)
+                fail($sformatf("beat %0d: %0d samples accepted (expected %0d)", b, accepted, INPUT_LEN));
+            check_result(b, NOMINAL_CYCLES + bub);
+            n_arr += pred_class;
+
+            // Results must hold in ST_DONE
+            hold_pred = pred_class; hold_sn = score_normal; hold_sa = score_arrhythmia; hold_cc = cycle_count;
+            sample_valid = 1'b1;                 // ignored in ST_DONE
+            repeat (5) @(negedge clk);
+            sample_valid = 1'b0;
+            if (!done || pred_class !== hold_pred || score_normal !== hold_sn ||
+                score_arrhythmia !== hold_sa || cycle_count !== hold_cc)
+                fail($sformatf("beat %0d: outputs changed while in ST_DONE", b));
+
+            // Keep the waveform small: beats 0-2 cover continuous streaming,
+            // a start pulse while busy (beat 1) and valid bubbles (beat 2).
+            if (b == 2) $dumpoff;
+        end
+
+        // Asynchronous reset in the middle of an inference
+        raise_start();
+        stream_beat(0, 1'b0, bub);
+        repeat (50) @(negedge clk);
+        rst_n = 1'b0;
+        #3;
+        if (dut.state_q !== ST_IDLE || busy || done) fail("async reset did not return to IDLE");
+        @(negedge clk) rst_n = 1'b1;
+        repeat (2) @(negedge clk);
+
+        // ... and the core works again afterwards
+        accepted = 0;
+        raise_start();
+        stream_beat(0, 1'b0, bub);
+        wait (done === 1'b1);
+        @(negedge clk);
+        check_result(0, NOMINAL_CYCLES);
+
+        $display("============================================================");
+        $display("Beats: %0d (%0d Arrhythmia, %0d Normal), protocol checks: %0d cycles",
+                 n_beats, n_arr, n_beats - n_arr, checks);
+        if (errors == 0)
+            $display("PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.");
+        else
+            $display("FAIL: ecg_cnn_core, %0d errors.", errors);
+        $display("============================================================");
+        $finish;
+    end
+
+    initial begin
+        #50ms;
+        $display("[FAIL] timeout");
+        $finish;
+    end
+
+endmodule
