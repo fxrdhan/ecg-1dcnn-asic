@@ -1,170 +1,290 @@
-169
-zeros | pred=1 score_normal=-22 score_arrhythmia=35
-all +127 | pred=0 score_normal=2173 score_arrhythmia=-1662
-all -128 | pred=1 score_normal=-2272 score_arrhythmia=2910
-alternating +127/-128 | pred=1 score_normal=-130 score_arrhythmia=1272
-ramp up | pred=1 score_normal=-119 score_arrhythmia=943
-ramp down | pred=0 score_normal=630 score_arrhythmia=61
-single spike | pred=0 score_normal=1469 score_arrhythmia=-411
-synthetic normal 0 | pred=0 score_normal=2101 score_arrhythmia=-1000
-synthetic PVC 0 | pred=0 score_normal=1556 score_arrhythmia=-594
-synthetic normal 1 | pred=0 score_normal=2093 score_arrhythmia=-989
-synthetic PVC 1 | pred=1 score_normal=-1018 score_arrhythmia=1872
-synthetic normal 2 | pred=0 score_normal=1244 score_arrhythmia=-237
-synthetic PVC 2 | pred=0 score_normal=2108 score_arrhythmia=-1146
-synthetic normal 3 | pred=0 score_normal=2052 score_arrhythmia=-939
-synthetic PVC 3 | pred=1 score_normal=-765 score_arrhythmia=1805
-synthetic normal 4 | pred=0 score_normal=2043 score_arrhythmia=-927
-synthetic PVC 4 | pred=0 score_normal=1987 score_arrhythmia=-975
-synthetic normal 5 | pred=0 score_normal=1204 score_arrhythmia=-189
-synthetic PVC 5 | pred=1 score_normal=-1245 score_arrhythmia=2068
-random 0 | pred=0 score_normal=1724 score_arrhythmia=-22
-random 1 | pred=0 score_normal=1045 score_arrhythmia=806
-random 2 | pred=0 score_normal=1153 score_arrhythmia=752
-random 3 | pred=0 score_normal=1077 score_arrhythmia=790
-random 4 | pred=0 score_normal=1011 score_arrhythmia=894
-random 5 | pred=0 score_normal=1909 score_arrhythmia=-233
-random 6 | pred=1 score_normal=374 score_arrhythmia=1334
-random 7 | pred=0 score_normal=987 score_arrhythmia=798
-random 8 | pred=0 score_normal=997 score_arrhythmia=834
-random 9 | pred=0 score_normal=1039 score_arrhythmia=866
-random 10 | pred=0 score_normal=1495 score_arrhythmia=200
-random 11 | pred=0 score_normal=1037 score_arrhythmia=765
-random 12 | pred=0 score_normal=1165 score_arrhythmia=728
-random 13 | pred=0 score_normal=1344 score_arrhythmia=515
-random 14 | pred=0 score_normal=1009 score_arrhythmia=752
-random 15 | pred=1 score_normal=738 score_arrhythmia=1078
-random 16 | pred=0 score_normal=1234 score_arrhythmia=644
-random 17 | pred=0 score_normal=1161 score_arrhythmia=640
-random 18 | pred=1 score_normal=868 score_arrhythmia=980
-random 19 | pred=0 score_normal=1473 score_arrhythmia=305
-random 20 | pred=0 score_normal=1041 score_arrhythmia=808
-random 21 | pred=1 score_normal=432 score_arrhythmia=1065
-random 22 | pred=0 score_normal=1167 score_arrhythmia=616
-random 23 | pred=1 score_normal=343 score_arrhythmia=1319
-random 24 | pred=0 score_normal=1153 score_arrhythmia=752
-random 25 | pred=0 score_normal=1128 score_arrhythmia=777
-random 26 | pred=0 score_normal=1052 score_arrhythmia=758
-random 27 | pred=0 score_normal=908 score_arrhythmia=834
-random 28 | pred=0 score_normal=1450 score_arrhythmia=349
-random 29 | pred=0 score_normal=1026 score_arrhythmia=879
-random 30 | pred=0 score_normal=1085 score_arrhythmia=803
-random 31 | pred=1 score_normal=334 score_arrhythmia=1337
-random 32 | pred=0 score_normal=1153 score_arrhythmia=752
-random 33 | pred=1 score_normal=649 score_arrhythmia=1004
-random 34 | pred=0 score_normal=933 score_arrhythmia=864
-random 35 | pred=1 score_normal=397 score_arrhythmia=1299
-random 36 | pred=0 score_normal=1153 score_arrhythmia=752
-random 37 | pred=0 score_normal=1141 score_arrhythmia=761
-random 38 | pred=0 score_normal=1153 score_arrhythmia=752
-random 39 | pred=0 score_normal=1600 score_arrhythmia=172
-random 40 | pred=0 score_normal=1468 score_arrhythmia=249
-random 41 | pred=1 score_normal=598 score_arrhythmia=1196
-random 42 | pred=0 score_normal=899 score_arrhythmia=879
-random 43 | pred=0 score_normal=1465 score_arrhythmia=336
-random 44 | pred=0 score_normal=1145 score_arrhythmia=731
-random 45 | pred=1 score_normal=800 score_arrhythmia=1002
-random 46 | pred=1 score_normal=722 score_arrhythmia=931
-random 47 | pred=0 score_normal=1153 score_arrhythmia=752
-random 48 | pred=0 score_normal=891 score_arrhythmia=762
-random 49 | pred=1 score_normal=-102 score_arrhythmia=1695
-random 50 | pred=0 score_normal=1153 score_arrhythmia=752
-random 51 | pred=0 score_normal=1153 score_arrhythmia=752
-random 52 | pred=0 score_normal=1307 score_arrhythmia=529
-random 53 | pred=0 score_normal=972 score_arrhythmia=895
-random 54 | pred=0 score_normal=1153 score_arrhythmia=752
-random 55 | pred=0 score_normal=1029 score_arrhythmia=812
-random 56 | pred=0 score_normal=1345 score_arrhythmia=377
-random 57 | pred=0 score_normal=1085 score_arrhythmia=820
-random 58 | pred=1 score_normal=615 score_arrhythmia=1163
-random 59 | pred=0 score_normal=1191 score_arrhythmia=682
-random 60 | pred=0 score_normal=1009 score_arrhythmia=760
-random 61 | pred=0 score_normal=1141 score_arrhythmia=758
-random 62 | pred=0 score_normal=1667 score_arrhythmia=28
-random 63 | pred=0 score_normal=1477 score_arrhythmia=347
-random 64 | pred=0 score_normal=1184 score_arrhythmia=505
-random 65 | pred=0 score_normal=1078 score_arrhythmia=826
-random 66 | pred=0 score_normal=1058 score_arrhythmia=828
-random 67 | pred=1 score_normal=748 score_arrhythmia=1076
-random 68 | pred=1 score_normal=622 score_arrhythmia=1036
-random 69 | pred=0 score_normal=1077 score_arrhythmia=790
-random 70 | pred=0 score_normal=1111 score_arrhythmia=655
-random 71 | pred=1 score_normal=98 score_arrhythmia=1470
-random 72 | pred=0 score_normal=1781 score_arrhythmia=-13
-random 73 | pred=0 score_normal=1093 score_arrhythmia=798
-random 74 | pred=1 score_normal=701 score_arrhythmia=1083
-random 75 | pred=0 score_normal=1854 score_arrhythmia=-297
-random 76 | pred=0 score_normal=1059 score_arrhythmia=846
-random 77 | pred=0 score_normal=1153 score_arrhythmia=752
-random 78 | pred=1 score_normal=706 score_arrhythmia=932
-random 79 | pred=0 score_normal=1638 score_arrhythmia=-37
-random 80 | pred=1 score_normal=72 score_arrhythmia=1531
-random 81 | pred=1 score_normal=518 score_arrhythmia=1260
-random 82 | pred=1 score_normal=923 score_arrhythmia=936
-random 83 | pred=1 score_normal=551 score_arrhythmia=1212
-random 84 | pred=0 score_normal=1127 score_arrhythmia=765
-random 85 | pred=1 score_normal=806 score_arrhythmia=1017
-random 86 | pred=0 score_normal=1293 score_arrhythmia=584
-random 87 | pred=0 score_normal=1090 score_arrhythmia=815
-random 88 | pred=1 score_normal=842 score_arrhythmia=1049
-random 89 | pred=0 score_normal=1029 score_arrhythmia=845
-random 90 | pred=1 score_normal=659 score_arrhythmia=1164
-random 91 | pred=0 score_normal=1280 score_arrhythmia=498
-random 92 | pred=0 score_normal=1153 score_arrhythmia=752
-random 93 | pred=1 score_normal=634 score_arrhythmia=1112
-random 94 | pred=1 score_normal=693 score_arrhythmia=1000
-random 95 | pred=1 score_normal=874 score_arrhythmia=987
-random 96 | pred=1 score_normal=635 score_arrhythmia=1102
-random 97 | pred=0 score_normal=1255 score_arrhythmia=569
-random 98 | pred=1 score_normal=698 score_arrhythmia=1077
-random 99 | pred=0 score_normal=1204 score_arrhythmia=650
-random 100 | pred=0 score_normal=1131 score_arrhythmia=774
-random 101 | pred=0 score_normal=1265 score_arrhythmia=514
-random 102 | pred=1 score_normal=549 score_arrhythmia=1135
-random 103 | pred=0 score_normal=1081 score_arrhythmia=788
-random 104 | pred=0 score_normal=1105 score_arrhythmia=663
-random 105 | pred=1 score_normal=517 score_arrhythmia=1295
-random 106 | pred=0 score_normal=1153 score_arrhythmia=752
-random 107 | pred=0 score_normal=1319 score_arrhythmia=380
-random 108 | pred=1 score_normal=264 score_arrhythmia=1387
-random 109 | pred=1 score_normal=311 score_arrhythmia=1365
-random 110 | pred=0 score_normal=1153 score_arrhythmia=752
-random 111 | pred=0 score_normal=1185 score_arrhythmia=230
-random 112 | pred=0 score_normal=1206 score_arrhythmia=481
-random 113 | pred=0 score_normal=1032 score_arrhythmia=817
-random 114 | pred=0 score_normal=1153 score_arrhythmia=752
-random 115 | pred=1 score_normal=565 score_arrhythmia=1116
-random 116 | pred=0 score_normal=1153 score_arrhythmia=752
-random 117 | pred=0 score_normal=1093 score_arrhythmia=697
-random 118 | pred=1 score_normal=572 score_arrhythmia=1167
-random 119 | pred=1 score_normal=384 score_arrhythmia=1187
-random 120 | pred=1 score_normal=132 score_arrhythmia=1453
-random 121 | pred=0 score_normal=1311 score_arrhythmia=323
-random 122 | pred=0 score_normal=1350 score_arrhythmia=338
-random 123 | pred=0 score_normal=1119 score_arrhythmia=656
-random 124 | pred=1 score_normal=698 score_arrhythmia=1091
-random 125 | pred=0 score_normal=1169 score_arrhythmia=536
-random 126 | pred=0 score_normal=1131 score_arrhythmia=763
-random 127 | pred=1 score_normal=272 score_arrhythmia=1321
-random 128 | pred=0 score_normal=1141 score_arrhythmia=758
-random 129 | pred=0 score_normal=1360 score_arrhythmia=486
-random 130 | pred=1 score_normal=623 score_arrhythmia=993
-random 131 | pred=0 score_normal=963 score_arrhythmia=828
-random 132 | pred=0 score_normal=1085 score_arrhythmia=786
-random 133 | pred=0 score_normal=951 score_arrhythmia=796
-random 134 | pred=1 score_normal=809 score_arrhythmia=1080
-random 135 | pred=0 score_normal=1013 score_arrhythmia=827
-random 136 | pred=0 score_normal=1017 score_arrhythmia=650
-random 137 | pred=0 score_normal=1008 score_arrhythmia=868
-random 138 | pred=0 score_normal=1152 score_arrhythmia=529
-random 139 | pred=0 score_normal=1329 score_arrhythmia=426
-random 140 | pred=1 score_normal=125 score_arrhythmia=1427
-random 141 | pred=0 score_normal=1397 score_arrhythmia=447
-random 142 | pred=1 score_normal=792 score_arrhythmia=1075
-random 143 | pred=0 score_normal=1062 score_arrhythmia=836
-random 144 | pred=1 score_normal=820 score_arrhythmia=914
-random 145 | pred=0 score_normal=1235 score_arrhythmia=629
-random 146 | pred=0 score_normal=1153 score_arrhythmia=752
-random 147 | pred=0 score_normal=1105 score_arrhythmia=800
-random 148 | pred=0 score_normal=1026 score_arrhythmia=879
-random 149 | pred=1 score_normal=930 score_arrhythmia=975
+289
+zeros | pred=1 score_normal=-3942 score_arrhythmia=4074
+all +127 | pred=1 score_normal=-18586 score_arrhythmia=18196
+all -128 | pred=1 score_normal=-19434 score_arrhythmia=18168
+alternating +127/-128 | pred=1 score_normal=-13597 score_arrhythmia=12461
+ramp up | pred=1 score_normal=-16240 score_arrhythmia=14608
+ramp down | pred=1 score_normal=-15626 score_arrhythmia=19756
+single spike | pred=1 score_normal=-8846 score_arrhythmia=7007
+synthetic normal 0 | pred=1 score_normal=-5765 score_arrhythmia=5205
+synthetic PVC 0 | pred=1 score_normal=-9227 score_arrhythmia=9018
+synthetic normal 1 | pred=1 score_normal=-8184 score_arrhythmia=6587
+synthetic PVC 1 | pred=1 score_normal=-10231 score_arrhythmia=7837
+synthetic normal 2 | pred=1 score_normal=-10568 score_arrhythmia=8588
+synthetic PVC 2 | pred=1 score_normal=-10164 score_arrhythmia=8503
+synthetic normal 3 | pred=1 score_normal=-5860 score_arrhythmia=5056
+synthetic PVC 3 | pred=1 score_normal=-10465 score_arrhythmia=6746
+synthetic normal 4 | pred=1 score_normal=-8760 score_arrhythmia=6728
+synthetic PVC 4 | pred=1 score_normal=-10513 score_arrhythmia=9153
+synthetic normal 5 | pred=1 score_normal=-11725 score_arrhythmia=9219
+synthetic PVC 5 | pred=1 score_normal=-9385 score_arrhythmia=7218
+random 0 | pred=1 score_normal=-18384 score_arrhythmia=14588
+random 1 | pred=1 score_normal=-20306 score_arrhythmia=17088
+random 2 | pred=1 score_normal=-10668 score_arrhythmia=10422
+random 3 | pred=1 score_normal=-18523 score_arrhythmia=13558
+random 4 | pred=1 score_normal=-14828 score_arrhythmia=14152
+random 5 | pred=1 score_normal=-13653 score_arrhythmia=12417
+random 6 | pred=1 score_normal=-16685 score_arrhythmia=17823
+random 7 | pred=1 score_normal=-13610 score_arrhythmia=9989
+random 8 | pred=1 score_normal=-15852 score_arrhythmia=15875
+random 9 | pred=1 score_normal=-10598 score_arrhythmia=10798
+random 10 | pred=1 score_normal=-19334 score_arrhythmia=18469
+random 11 | pred=1 score_normal=-28683 score_arrhythmia=26546
+random 12 | pred=1 score_normal=-20748 score_arrhythmia=16905
+random 13 | pred=1 score_normal=-12704 score_arrhythmia=12397
+random 14 | pred=1 score_normal=-14724 score_arrhythmia=16915
+random 15 | pred=1 score_normal=-23227 score_arrhythmia=23234
+random 16 | pred=1 score_normal=-12954 score_arrhythmia=14656
+random 17 | pred=1 score_normal=-28836 score_arrhythmia=28297
+random 18 | pred=1 score_normal=-16533 score_arrhythmia=17327
+random 19 | pred=1 score_normal=-14179 score_arrhythmia=15735
+random 20 | pred=1 score_normal=-21595 score_arrhythmia=18897
+random 21 | pred=1 score_normal=-18938 score_arrhythmia=14993
+random 22 | pred=1 score_normal=-13254 score_arrhythmia=11750
+random 23 | pred=1 score_normal=-20920 score_arrhythmia=16771
+random 24 | pred=1 score_normal=-10542 score_arrhythmia=6668
+random 25 | pred=1 score_normal=-15487 score_arrhythmia=12429
+random 26 | pred=1 score_normal=-21827 score_arrhythmia=19372
+random 27 | pred=1 score_normal=-14064 score_arrhythmia=12769
+random 28 | pred=1 score_normal=-22352 score_arrhythmia=21586
+random 29 | pred=1 score_normal=-23273 score_arrhythmia=22401
+random 30 | pred=1 score_normal=-15506 score_arrhythmia=8770
+random 31 | pred=1 score_normal=-16005 score_arrhythmia=15343
+random 32 | pred=1 score_normal=-15633 score_arrhythmia=14531
+random 33 | pred=1 score_normal=-17411 score_arrhythmia=16797
+random 34 | pred=1 score_normal=-29713 score_arrhythmia=26295
+random 35 | pred=1 score_normal=-9605 score_arrhythmia=6854
+random 36 | pred=1 score_normal=-18567 score_arrhythmia=15272
+random 37 | pred=1 score_normal=-24520 score_arrhythmia=20934
+random 38 | pred=1 score_normal=-8619 score_arrhythmia=6119
+random 39 | pred=1 score_normal=-13729 score_arrhythmia=11936
+random 40 | pred=1 score_normal=-16536 score_arrhythmia=17698
+random 41 | pred=1 score_normal=-15154 score_arrhythmia=14839
+random 42 | pred=1 score_normal=-15990 score_arrhythmia=15609
+random 43 | pred=1 score_normal=-14066 score_arrhythmia=17009
+random 44 | pred=1 score_normal=-22217 score_arrhythmia=18200
+random 45 | pred=1 score_normal=-20635 score_arrhythmia=23094
+random 46 | pred=1 score_normal=-20528 score_arrhythmia=18674
+random 47 | pred=1 score_normal=-20588 score_arrhythmia=17208
+random 48 | pred=1 score_normal=-21601 score_arrhythmia=21152
+random 49 | pred=1 score_normal=-14635 score_arrhythmia=14579
+random 50 | pred=1 score_normal=-19790 score_arrhythmia=18892
+random 51 | pred=1 score_normal=-9799 score_arrhythmia=7849
+random 52 | pred=1 score_normal=-17378 score_arrhythmia=14037
+random 53 | pred=1 score_normal=-11268 score_arrhythmia=7799
+random 54 | pred=1 score_normal=-15458 score_arrhythmia=16233
+random 55 | pred=1 score_normal=-24296 score_arrhythmia=23301
+random 56 | pred=1 score_normal=-22777 score_arrhythmia=18626
+random 57 | pred=1 score_normal=-9294 score_arrhythmia=9819
+random 58 | pred=1 score_normal=-14570 score_arrhythmia=8483
+random 59 | pred=1 score_normal=-22775 score_arrhythmia=23794
+random 60 | pred=1 score_normal=-18194 score_arrhythmia=15063
+random 61 | pred=1 score_normal=-13817 score_arrhythmia=13142
+random 62 | pred=1 score_normal=-25197 score_arrhythmia=24955
+random 63 | pred=1 score_normal=-25500 score_arrhythmia=23043
+random 64 | pred=1 score_normal=-5536 score_arrhythmia=6723
+random 65 | pred=1 score_normal=-13621 score_arrhythmia=15022
+random 66 | pred=1 score_normal=-18447 score_arrhythmia=19303
+random 67 | pred=1 score_normal=-17105 score_arrhythmia=16567
+random 68 | pred=1 score_normal=-18606 score_arrhythmia=12965
+random 69 | pred=1 score_normal=-17838 score_arrhythmia=14446
+random 70 | pred=1 score_normal=-17612 score_arrhythmia=11659
+random 71 | pred=1 score_normal=-21963 score_arrhythmia=16160
+random 72 | pred=1 score_normal=-16871 score_arrhythmia=12954
+random 73 | pred=1 score_normal=-17320 score_arrhythmia=15627
+random 74 | pred=1 score_normal=-25366 score_arrhythmia=21667
+random 75 | pred=1 score_normal=-14515 score_arrhythmia=12836
+random 76 | pred=1 score_normal=-12139 score_arrhythmia=16005
+random 77 | pred=1 score_normal=-14866 score_arrhythmia=14868
+random 78 | pred=1 score_normal=-5823 score_arrhythmia=5043
+random 79 | pred=1 score_normal=-12487 score_arrhythmia=11489
+random 80 | pred=1 score_normal=-33951 score_arrhythmia=28477
+random 81 | pred=1 score_normal=-17109 score_arrhythmia=17134
+random 82 | pred=1 score_normal=-12670 score_arrhythmia=13991
+random 83 | pred=1 score_normal=-22436 score_arrhythmia=20296
+random 84 | pred=1 score_normal=-20594 score_arrhythmia=17665
+random 85 | pred=1 score_normal=-18372 score_arrhythmia=14539
+random 86 | pred=1 score_normal=-16146 score_arrhythmia=10684
+random 87 | pred=1 score_normal=-21713 score_arrhythmia=18940
+random 88 | pred=1 score_normal=-12100 score_arrhythmia=9230
+random 89 | pred=1 score_normal=-2937 score_arrhythmia=1660
+random 90 | pred=1 score_normal=-15890 score_arrhythmia=12576
+random 91 | pred=1 score_normal=-15283 score_arrhythmia=13685
+random 92 | pred=1 score_normal=-12226 score_arrhythmia=12816
+random 93 | pred=1 score_normal=-23973 score_arrhythmia=25085
+random 94 | pred=1 score_normal=-12197 score_arrhythmia=8900
+random 95 | pred=1 score_normal=-19645 score_arrhythmia=15587
+random 96 | pred=1 score_normal=-11373 score_arrhythmia=12281
+random 97 | pred=1 score_normal=-18776 score_arrhythmia=16570
+random 98 | pred=1 score_normal=-24228 score_arrhythmia=20203
+random 99 | pred=1 score_normal=-19814 score_arrhythmia=19159
+random 100 | pred=1 score_normal=-22851 score_arrhythmia=21138
+random 101 | pred=1 score_normal=-24221 score_arrhythmia=21881
+random 102 | pred=1 score_normal=-17851 score_arrhythmia=19889
+random 103 | pred=1 score_normal=-16660 score_arrhythmia=10763
+random 104 | pred=1 score_normal=-20058 score_arrhythmia=16319
+random 105 | pred=1 score_normal=-18132 score_arrhythmia=15121
+random 106 | pred=1 score_normal=-15404 score_arrhythmia=13463
+random 107 | pred=1 score_normal=-17474 score_arrhythmia=14886
+random 108 | pred=1 score_normal=-21728 score_arrhythmia=19285
+random 109 | pred=1 score_normal=-14501 score_arrhythmia=12083
+random 110 | pred=1 score_normal=-15352 score_arrhythmia=10143
+random 111 | pred=1 score_normal=-16012 score_arrhythmia=18720
+random 112 | pred=1 score_normal=-14026 score_arrhythmia=10203
+random 113 | pred=1 score_normal=-6089 score_arrhythmia=5848
+random 114 | pred=1 score_normal=-12649 score_arrhythmia=12352
+random 115 | pred=1 score_normal=-8791 score_arrhythmia=8760
+random 116 | pred=1 score_normal=-27702 score_arrhythmia=25783
+random 117 | pred=1 score_normal=-14152 score_arrhythmia=16727
+random 118 | pred=1 score_normal=-17409 score_arrhythmia=14182
+random 119 | pred=1 score_normal=-20516 score_arrhythmia=18381
+random 120 | pred=1 score_normal=-19190 score_arrhythmia=16873
+random 121 | pred=1 score_normal=-15605 score_arrhythmia=14765
+random 122 | pred=1 score_normal=-14714 score_arrhythmia=13628
+random 123 | pred=1 score_normal=-24237 score_arrhythmia=24562
+random 124 | pred=1 score_normal=-13813 score_arrhythmia=14018
+random 125 | pred=1 score_normal=-20137 score_arrhythmia=20001
+random 126 | pred=1 score_normal=-27362 score_arrhythmia=22535
+random 127 | pred=1 score_normal=-24500 score_arrhythmia=17696
+random 128 | pred=1 score_normal=-18172 score_arrhythmia=14642
+random 129 | pred=1 score_normal=-18081 score_arrhythmia=14991
+random 130 | pred=1 score_normal=-18943 score_arrhythmia=18487
+random 131 | pred=1 score_normal=-18711 score_arrhythmia=15994
+random 132 | pred=1 score_normal=-6384 score_arrhythmia=4989
+random 133 | pred=1 score_normal=-25018 score_arrhythmia=23179
+random 134 | pred=1 score_normal=-15142 score_arrhythmia=12744
+random 135 | pred=1 score_normal=-11254 score_arrhythmia=7807
+random 136 | pred=1 score_normal=-19006 score_arrhythmia=15963
+random 137 | pred=1 score_normal=-18513 score_arrhythmia=20382
+random 138 | pred=1 score_normal=-12117 score_arrhythmia=11867
+random 139 | pred=1 score_normal=-22627 score_arrhythmia=19536
+random 140 | pred=1 score_normal=-17061 score_arrhythmia=15491
+random 141 | pred=1 score_normal=-14767 score_arrhythmia=14797
+random 142 | pred=1 score_normal=-24061 score_arrhythmia=19968
+random 143 | pred=1 score_normal=-19582 score_arrhythmia=19802
+random 144 | pred=1 score_normal=-21731 score_arrhythmia=21512
+random 145 | pred=1 score_normal=-18876 score_arrhythmia=21030
+random 146 | pred=1 score_normal=-16841 score_arrhythmia=16003
+random 147 | pred=1 score_normal=-16008 score_arrhythmia=15970
+random 148 | pred=1 score_normal=-22140 score_arrhythmia=20415
+random 149 | pred=1 score_normal=-25448 score_arrhythmia=23111
+MIT-BIH rec 111 label 0 | pred=1 score_normal=-515 score_arrhythmia=2186
+MIT-BIH rec 214 label 0 | pred=1 score_normal=283 score_arrhythmia=716
+MIT-BIH rec 117 label 0 | pred=0 score_normal=4276 score_arrhythmia=-4849
+MIT-BIH rec 111 label 0 | pred=0 score_normal=3368 score_arrhythmia=-1833
+MIT-BIH rec 123 label 0 | pred=0 score_normal=5840 score_arrhythmia=-5265
+MIT-BIH rec 121 label 0 | pred=0 score_normal=4625 score_arrhythmia=-2925
+MIT-BIH rec 121 label 0 | pred=0 score_normal=5024 score_arrhythmia=-3048
+MIT-BIH rec 214 label 0 | pred=1 score_normal=-119 score_arrhythmia=908
+MIT-BIH rec 219 label 0 | pred=0 score_normal=3870 score_arrhythmia=-2551
+MIT-BIH rec 234 label 0 | pred=0 score_normal=4268 score_arrhythmia=-2583
+MIT-BIH rec 210 label 0 | pred=0 score_normal=3883 score_arrhythmia=-2032
+MIT-BIH rec 103 label 0 | pred=0 score_normal=3306 score_arrhythmia=-1941
+MIT-BIH rec 213 label 0 | pred=0 score_normal=2085 score_arrhythmia=-529
+MIT-BIH rec 200 label 0 | pred=0 score_normal=4161 score_arrhythmia=-2722
+MIT-BIH rec 221 label 0 | pred=0 score_normal=4425 score_arrhythmia=-3054
+MIT-BIH rec 210 label 0 | pred=0 score_normal=3577 score_arrhythmia=-1784
+MIT-BIH rec 103 label 0 | pred=0 score_normal=3813 score_arrhythmia=-2799
+MIT-BIH rec 212 label 0 | pred=1 score_normal=-1682 score_arrhythmia=1984
+MIT-BIH rec 111 label 0 | pred=0 score_normal=870 score_arrhythmia=-358
+MIT-BIH rec 210 label 0 | pred=0 score_normal=3634 score_arrhythmia=-1928
+MIT-BIH rec 111 label 0 | pred=0 score_normal=2017 score_arrhythmia=212
+MIT-BIH rec 234 label 0 | pred=0 score_normal=4067 score_arrhythmia=-2371
+MIT-BIH rec 214 label 0 | pred=0 score_normal=436 score_arrhythmia=431
+MIT-BIH rec 210 label 0 | pred=0 score_normal=3132 score_arrhythmia=-1460
+MIT-BIH rec 200 label 0 | pred=0 score_normal=5525 score_arrhythmia=-4337
+MIT-BIH rec 212 label 0 | pred=0 score_normal=1040 score_arrhythmia=107
+MIT-BIH rec 121 label 0 | pred=0 score_normal=4277 score_arrhythmia=-2783
+MIT-BIH rec 228 label 0 | pred=0 score_normal=2479 score_arrhythmia=-1255
+MIT-BIH rec 221 label 0 | pred=0 score_normal=4713 score_arrhythmia=-3282
+MIT-BIH rec 113 label 0 | pred=0 score_normal=3708 score_arrhythmia=-2440
+MIT-BIH rec 200 label 0 | pred=0 score_normal=5514 score_arrhythmia=-4178
+MIT-BIH rec 231 label 0 | pred=0 score_normal=3740 score_arrhythmia=-2441
+MIT-BIH rec 123 label 0 | pred=0 score_normal=5423 score_arrhythmia=-4972
+MIT-BIH rec 214 label 0 | pred=1 score_normal=-463 score_arrhythmia=1299
+MIT-BIH rec 200 label 0 | pred=0 score_normal=4884 score_arrhythmia=-3364
+MIT-BIH rec 100 label 0 | pred=0 score_normal=4213 score_arrhythmia=-2972
+MIT-BIH rec 222 label 0 | pred=1 score_normal=392 score_arrhythmia=826
+MIT-BIH rec 111 label 0 | pred=0 score_normal=1212 score_arrhythmia=292
+MIT-BIH rec 219 label 0 | pred=0 score_normal=4319 score_arrhythmia=-2976
+MIT-BIH rec 231 label 0 | pred=0 score_normal=2207 score_arrhythmia=-2747
+MIT-BIH rec 233 label 0 | pred=0 score_normal=1570 score_arrhythmia=-279
+MIT-BIH rec 231 label 0 | pred=0 score_normal=2780 score_arrhythmia=-3320
+MIT-BIH rec 100 label 0 | pred=0 score_normal=4071 score_arrhythmia=-2807
+MIT-BIH rec 105 label 0 | pred=0 score_normal=4505 score_arrhythmia=-2788
+MIT-BIH rec 121 label 0 | pred=0 score_normal=4939 score_arrhythmia=-3070
+MIT-BIH rec 221 label 0 | pred=0 score_normal=4749 score_arrhythmia=-3411
+MIT-BIH rec 213 label 0 | pred=0 score_normal=1805 score_arrhythmia=-960
+MIT-BIH rec 105 label 0 | pred=0 score_normal=4410 score_arrhythmia=-2777
+MIT-BIH rec 228 label 0 | pred=0 score_normal=4734 score_arrhythmia=-3182
+MIT-BIH rec 233 label 0 | pred=0 score_normal=2625 score_arrhythmia=-707
+MIT-BIH rec 214 label 0 | pred=0 score_normal=1447 score_arrhythmia=-208
+MIT-BIH rec 228 label 0 | pred=0 score_normal=4138 score_arrhythmia=-2641
+MIT-BIH rec 214 label 0 | pred=1 score_normal=359 score_arrhythmia=784
+MIT-BIH rec 105 label 0 | pred=0 score_normal=3980 score_arrhythmia=-2217
+MIT-BIH rec 202 label 0 | pred=0 score_normal=3359 score_arrhythmia=-1637
+MIT-BIH rec 111 label 0 | pred=0 score_normal=1775 score_arrhythmia=5
+MIT-BIH rec 210 label 0 | pred=0 score_normal=3263 score_arrhythmia=-1519
+MIT-BIH rec 210 label 0 | pred=0 score_normal=4222 score_arrhythmia=-2308
+MIT-BIH rec 219 label 0 | pred=0 score_normal=3426 score_arrhythmia=-2119
+MIT-BIH rec 202 label 0 | pred=0 score_normal=4032 score_arrhythmia=-2439
+MIT-BIH rec 221 label 1 | pred=1 score_normal=-11490 score_arrhythmia=7208
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-7822 score_arrhythmia=1538
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-9713 score_arrhythmia=4859
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-7313 score_arrhythmia=2267
+MIT-BIH rec 213 label 1 | pred=0 score_normal=2785 score_arrhythmia=-453
+MIT-BIH rec 232 label 1 | pred=0 score_normal=1004 score_arrhythmia=-1182
+MIT-BIH rec 214 label 1 | pred=0 score_normal=-7 score_arrhythmia=-425
+MIT-BIH rec 232 label 1 | pred=0 score_normal=2806 score_arrhythmia=-3085
+MIT-BIH rec 222 label 1 | pred=0 score_normal=558 score_arrhythmia=-103
+MIT-BIH rec 228 label 1 | pred=0 score_normal=2117 score_arrhythmia=373
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-6147 score_arrhythmia=1853
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-7432 score_arrhythmia=10214
+MIT-BIH rec 214 label 1 | pred=1 score_normal=-2493 score_arrhythmia=5085
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-6143 score_arrhythmia=1137
+MIT-BIH rec 221 label 1 | pred=1 score_normal=-6815 score_arrhythmia=8907
+MIT-BIH rec 232 label 1 | pred=1 score_normal=-403 score_arrhythmia=511
+MIT-BIH rec 228 label 1 | pred=1 score_normal=-1418 score_arrhythmia=3611
+MIT-BIH rec 221 label 1 | pred=1 score_normal=-8520 score_arrhythmia=10427
+MIT-BIH rec 232 label 1 | pred=0 score_normal=2630 score_arrhythmia=-2493
+MIT-BIH rec 222 label 1 | pred=0 score_normal=597 score_arrhythmia=183
+MIT-BIH rec 232 label 1 | pred=0 score_normal=2611 score_arrhythmia=-2613
+MIT-BIH rec 214 label 1 | pred=1 score_normal=-4829 score_arrhythmia=4565
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-6546 score_arrhythmia=1238
+MIT-BIH rec 213 label 1 | pred=1 score_normal=-20274 score_arrhythmia=16726
+MIT-BIH rec 222 label 1 | pred=0 score_normal=3619 score_arrhythmia=-1305
+MIT-BIH rec 213 label 1 | pred=0 score_normal=1984 score_arrhythmia=-472
+MIT-BIH rec 213 label 1 | pred=0 score_normal=2537 score_arrhythmia=-212
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-4891 score_arrhythmia=3355
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-9555 score_arrhythmia=4377
+MIT-BIH rec 228 label 1 | pred=1 score_normal=-858 score_arrhythmia=3229
+MIT-BIH rec 232 label 1 | pred=0 score_normal=287 score_arrhythmia=-431
+MIT-BIH rec 232 label 1 | pred=1 score_normal=-1244 score_arrhythmia=568
+MIT-BIH rec 232 label 1 | pred=0 score_normal=2381 score_arrhythmia=-2040
+MIT-BIH rec 213 label 1 | pred=1 score_normal=-3129 score_arrhythmia=6457
+MIT-BIH rec 228 label 1 | pred=1 score_normal=-539 score_arrhythmia=3229
+MIT-BIH rec 213 label 1 | pred=1 score_normal=-10568 score_arrhythmia=4652
+MIT-BIH rec 228 label 1 | pred=1 score_normal=-787 score_arrhythmia=3620
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-6288 score_arrhythmia=4255
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-9179 score_arrhythmia=4311
+MIT-BIH rec 232 label 1 | pred=0 score_normal=-44 score_arrhythmia=-793
+MIT-BIH rec 200 label 1 | pred=0 score_normal=4112 score_arrhythmia=-2585
+MIT-BIH rec 232 label 1 | pred=0 score_normal=694 score_arrhythmia=-1129
+MIT-BIH rec 213 label 1 | pred=1 score_normal=-4274 score_arrhythmia=7872
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-8498 score_arrhythmia=3310
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-5159 score_arrhythmia=263
+MIT-BIH rec 210 label 1 | pred=1 score_normal=-1205 score_arrhythmia=4119
+MIT-BIH rec 234 label 1 | pred=0 score_normal=3141 score_arrhythmia=-1598
+MIT-BIH rec 214 label 1 | pred=0 score_normal=3946 score_arrhythmia=-2175
+MIT-BIH rec 232 label 1 | pred=0 score_normal=2737 score_arrhythmia=-2651
+MIT-BIH rec 233 label 1 | pred=0 score_normal=3543 score_arrhythmia=-4230
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-6554 score_arrhythmia=4970
+MIT-BIH rec 213 label 1 | pred=1 score_normal=-13218 score_arrhythmia=14564
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-8186 score_arrhythmia=2295
+MIT-BIH rec 105 label 1 | pred=0 score_normal=3127 score_arrhythmia=-1275
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-6608 score_arrhythmia=2409
+MIT-BIH rec 233 label 1 | pred=1 score_normal=-8247 score_arrhythmia=2516
+MIT-BIH rec 200 label 1 | pred=1 score_normal=-7164 score_arrhythmia=1998
+MIT-BIH rec 228 label 1 | pred=1 score_normal=-29 score_arrhythmia=2883
+MIT-BIH rec 232 label 1 | pred=0 score_normal=3581 score_arrhythmia=-3437
+MIT-BIH rec 233 label 1 | pred=0 score_normal=6326 score_arrhythmia=-6375
