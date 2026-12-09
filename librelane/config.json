@@ -5,13 +5,18 @@
     "DESIGN_NAME": "ecg_cnn_core",
     "USE_SLANG": true,
     "VERILOG_FILES": [
-        "dir::../src/*.sv"
+        "dir::../src/ecg_weights_pkg.sv",
+        "dir::../src/ecg_mac.sv",
+        "dir::../src/ecg_input_buf.sv",
+        "dir::../src/ecg_conv_pool.sv",
+        "dir::../src/ecg_fc_argmax.sv",
+        "dir::../src/ecg_cnn_core.sv"
     ],
     "CLOCK_PORT": "clk",
     "CLOCK_PERIOD": 20.0,
     "PNR_SDC_FILE": "dir::constraints.sdc",
     "SIGNOFF_SDC_FILE": "dir::constraints.sdc",
-    "SYNTH_STRATEGY": "AREA 0",
+    "SYNTH_STRATEGY": "DELAY 4",
     "FP_SIZING": "relative",
     "FP_CORE_UTIL": 45,
     "FP_ASPECT_RATIO": 1.0,
@@ -27,7 +32,15 @@
         "CLOCK_PERIOD": 20.0,
         "FP_CORE_UTIL": 45,
         "PL_TARGET_DENSITY_PCT": 55,
-        "MAX_FANOUT_CONSTRAINT": 10
+        "MAX_FANOUT_CONSTRAINT": 10,
+        "RUN_POST_GRT_RESIZER_TIMING": true,
+        "RSZ_CORNERS": [
+            "nom_tt_025C_1v80",
+            "nom_ss_100C_1v60",
+            "max_ss_100C_1v60",
+            "nom_ff_n40C_1v95",
+            "min_ff_n40C_1v95"
+        ]
     },
     "pdk::ihp-sg13g2*": {
         "CLOCK_PERIOD": 20.0,
