@@ -156,13 +156,13 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 
 ## Project Deliverable Checklist
 
-- [x] Core datapath RTL (`T05`, [PR #1](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/1)): `ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv` — 755/755 unit checks PASS, Yosys Sky130a clean
+- [x] Core datapath RTL (`T05`, [PR #1](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/1), [PR #5](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/5)): `ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv` — 755/755 unit checks PASS, Quartus 25.1 & Yosys Sky130a clean
 - [x] LibreLane v3.0.17 configuration (`T10` prep, [PR #2](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/2)): `librelane/config.json` and `librelane/constraints.sdc` validated
 - [x] In-repo architecture & interface specification (`docs/spec.md`) and Zotero BibTeX (`docs/references.bib`)
-- [ ] Python INT8 Golden Model on MIT-BIH (`T04`) and exported trained weights in `src/ecg_weights_pkg.sv`
-- [ ] Control FSM & top-level `src/ecg_cnn_core.sv` (`T06`) + full-core self-checking testbench & `.vcd` (`T07`)
+- [x] Python INT8 Golden Model on MIT-BIH (`T04`, [PR #7](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/7)): De Chazal DS1→DS2 (`86.4%` INT8 DS2, `99.57%` Float/INT8 agreement), trained weights exported to `src/ecg_weights_pkg.sv` + `demo16.csv`
+- [x] Control FSM & top-level `src/ecg_cnn_core.sv` (`T06`, [PR #6](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/6)) + full-core self-checking testbench & `.vcd` (`T07`, [PR #8](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/8)): 289/289 beats PASS (Icarus & Verilator), strict Verilator `-Wall` 0 warnings
 - [ ] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and live physical board demo (`T08`–`T09`)
-- [ ] Full-core LibreLane Sky130a signoff (`0 DRC`, LVS clean, timing met), KLayout GDSII, and FPGA vs. ASIC analysis (`T10`–`T11`)
+- [x] Full-core LibreLane Sky130a signoff (`T10`, [PR #9](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/9)): `0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `87.32 MHz` typical (`4.54 mW`, `0.159 mm²` die), KLayout GDSII render + [`docs/log_analysis.md`](docs/log_analysis.md) (`T11`)
 - [ ] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2 (`T13`)
 
 ---
