@@ -42,6 +42,16 @@ fpga/**/*.done
 fpga/**/*.jdi
 fpga/**/*.smsg
 fpga/**/*.summary.bak
+fpga/**/simulation/
+fpga/**/tmp-clearbox/
+fpga/**/c5_pin_model_dump.txt
+fpga/**/*.qarlog
+# Quartus outputs: only the bitstream is kept; curated reports live in fpga/reports/
+fpga/**/output_files/*
+!fpga/**/output_files/*.sof
+
+# Archives: never commit zips (upload sources as plain files)
+*.zip
 *.jou
 *.str
 .Xil/
