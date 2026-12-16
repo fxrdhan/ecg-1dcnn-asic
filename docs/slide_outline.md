@@ -74,11 +74,11 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 - **Visual:** Diagram pemetaan board DE1-SoC + hierarki modul (`Gambar 4.3`).
 
 ### Slide 9 — Hasil Kompilasi Quartus & Pengujian Board (`T09`) *(~1 mnt | Mahesa | Rubrik: FPGA 15%)*
-- **Ringkasan Quartus Prime Lite 25.1:** *(konfirmasi angka final setelah PR T09 masuk)*
-  - ALM: `403 / 32.070` (`1,26%`) | Register: `611` | DSP: `3` | BRAM core: `0` bit
-  - Fmax (Slow 1100 mV 85°C): **`58,80 MHz`** (setup slack `+2,869 ns`, hold `+0,153 ns`)
-- **Hasil Uji 16 Sampel Fisik:** `[TBD — isi X/16 cocok setelah T09]`.
-- **Visual:** Screenshot *Compilation Summary* (`Gambar 6.2`) + 2 foto board DE1-SoC (Normal & Aritmia, `Gambar 6.3`).
+- **Ringkasan Quartus Prime Lite 25.1 (`PR #11`, `0` error):**
+  - ALM: **`419 / 32.070`** (`1,31%`; core `343,5` + wrapper `75,0`) | Register: **`634`** | DSP: **`3`** | BRAM: `4.096 bit` (`1 M10K` khusus ROM; **core `0` bit**) | PLL: `1` | Pin: `65`
+  - Fmax (Slow 1100 mV 85°C): **`60,96 MHz`** (setup slack **`+3,596 ns`**, hold **`+0,321 ns`**; worst hold `+0,172 ns` Fast 0°C, `TNS = 0,000 ns`)
+- **Hasil Uji 16 Sampel Fisik DE1-SoC:** **`16/16 PASS` (100%: 8/8 Normal + 8/8 Aritmia)** + `5/5` uji kontrol lulus (`SW[9]` tampil `0274` hex = `628` siklus).
+- **Visual:** `docs/images/t09_01_quartus_summary.png` + foto board `t09_02_de1soc_normal.jpg` (`00 nor`) & `t09_03_de1soc_arrhythmia.jpg` (`15 Arr`).
 
 ### Slide 10 — Alur LibreLane Sky130a & Optimasi Sintesis (`T10`) *(~1,5 mnt | Firdaus | Rubrik: LibreLane 25%)*
 - **Toolchain & Run:** LibreLane `v3.0.17` Classic Flow (Nix deterministik), Yosys `0.62 + slang`, OpenROAD, OpenSTA `2.7.0`, Magic `8.3.623`, Netgen `1.5.316`, KLayout `0.30.7`, PDK `sky130A` (`sky130_fd_sc_hd`) — **80/80 tahap PASS** (`5m 39s`).
@@ -100,12 +100,12 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 - **Tabel 3-Target (100% RTL `src/` Identik — 0 Baris Diubah):**
   | Metrik | FPGA DE1-SoC (28 nm) | ASIC Sky130a (130 nm) | ASIC IHP SG13G2 (130 nm, Bonus) |
   | :--- | :--- | :--- | :--- |
-  | Fmax (Typ / Slow) | `58,80 MHz` (Slow 85°C) | `87,32` / `45,54 MHz` | **`91,88` / `58,26 MHz`** (125°C, 0 vio!) |
-  | Luas / Resource | `403 ALM` (1,26%), `611` FF, `3` DSP | **`0,159 mm²`**, `6.021` sel (`546` FF) | `0,238 mm²`, `7.049` sel (`546` FF) |
+  | Fmax (Typ / Slow) | **`60,96 MHz`** (Slow 85°C) | `87,32` / `45,54 MHz` | **`91,88` / `58,26 MHz`** (125°C, 0 vio!) |
+  | Luas / Resource | **`419 ALM`** (1,31%), `634` FF, `3` DSP, `1` M10K ROM | **`0,159 mm²`**, `6.021` sel (`546` FF) | `0,238 mm²`, `7.049` sel (`546` FF) |
   | Daya @ 50 MHz | Overhead >98% chip + SRAM | **`4,54 mW`** (`75,8 nW` leakage) | `6,71 mW` (`5,46 µW` leakage) |
   | Energi / Beat | — | **`56,97 nJ/beat`** | `84,26 nJ/beat` |
   | Signoff DRC/LVS/Ant | Quartus clean | **`0 / Match / 0`** | **`0 / Match / 0`** (80/80 PASS) |
-- **Insight Utama:** Meski node **130 nm** lebih tua dari **28 nm**, kedua ASIC **>1,48× lebih cepat** (tipikal) berkat *dedicated metal routing*. Antar-PDK 130 nm: **Sky130a** unggul untuk *wearable* (die `33%` lebih kecil, *leakage* `~72×` lebih rendah), sedangkan **IHP SG13G2** unggul di *timing closure* ekstrem (menutup 50 MHz di `125°C/1,08 V` tanpa 1 pun pelanggaran).
+- **Insight Utama:** Meski node **130 nm** lebih tua dari **28 nm**, kedua ASIC **≥1,43× lebih cepat** (tipikal) berkat *dedicated metal routing* (di FPGA, `49%` / `7,93 ns` *critical path* habis di interkoneksi terprogram). Antar-PDK 130 nm: **Sky130a** unggul untuk *wearable* (die `33%` lebih kecil, *leakage* `~72×` lebih rendah), sedangkan **IHP SG13G2** unggul di *timing closure* ekstrem (menutup 50 MHz di `125°C/1,08 V` tanpa 1 pun pelanggaran).
 - **Visual:** Thumbnail `docs/images/t10_01_klayout_gdsii_sky130.png` vs `docs/images/t13_01_klayout_gdsii_ihp_sg13g2.png`.
 
 ### Slide 13 — Skenario Demo Live *(~2 mnt | Mahesa + Firdaus | Rubrik: Demo 15%)*
