@@ -18,6 +18,7 @@ All core inference logic is written as a **single portable SystemVerilog RTL cor
 - **LibreLane ASIC Flow Guide:** [`librelane/README.md`](librelane/README.md)
 - **Notion Project Hub** (Task Tracker, Daily Progress Logs, Technical Docs `D01`–`D06`): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
 - **Final Report Draft (Google Docs):** [ACK3DAB3 Final Report — 1D-CNN INT8 ECG](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit)
+- **Presentation Deck (Google Slides):** [ACK3DAB3 Final Presentation — 1D-CNN INT8 ECG](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes)*
 - **Project Google Drive** (Course Materials W1–W7 & Primary References): [APSISDIG — 1D-CNN INT8 EKG](https://drive.google.com/drive/folders/1bXI-NkoI0pWcTzwH4HNJrBrhzp0XqYd0)
 - **Mind Map & Curriculum Mapping (Figma):** [APSISDIG — Figma Mind Map](https://www.figma.com/design/YNjErnFLzXUMuzdYVesD94)
 - **Zotero Bibliography (IEEE BibTeX):** [`docs/references.bib`](docs/references.bib)
@@ -164,7 +165,7 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 - [x] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and physical board test (`T08`–`T09`, [PR #11](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/11)): `419` ALMs (`1.31%`), `634` registers, `4,096` bit ROM (`1` M10K; core `0` bit), `3` DSP, `60.96 MHz` Slow 85°C (`+3.596 ns` setup, `+0.321 ns` hold), `16/16` beats PASS + `5/5` control checks (`0` lines changed in `src/`; [demo video](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view))
 - [x] Full-core LibreLane Sky130a signoff (`T10`, [PR #9](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/9)): `0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `87.32 MHz` typical (`4.54 mW`, `0.159 mm²` die), KLayout GDSII render + [`docs/log_analysis.md`](docs/log_analysis.md) (`T11`)
 - [x] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2 (`T13`): `80/80` LibreLane stages PASS (`0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `0` setup/hold/cap/slew violations across all 3 corners including `125°C/1.08 V` at `58.26 MHz`, `91.88 MHz` typical, `6.71 mW`, `0.238 mm²` die) — artifacts in [`librelane/signoff_ihp_sg13g2/`](librelane/signoff_ihp_sg13g2/) & analysis in [`docs/log_analysis.md`](docs/log_analysis.md#7-cross-pdk-asic-comparison-skywater-sky130a-vs-ihp-sg13g2-t13-bonus)
-- [ ] Final report completion, presentation deck ([`docs/slide_outline.md`](docs/slide_outline.md) drafted), and live demo rehearsal (`T12`)
+- [ ] Final report completion (62 pages / 36 body pages audited, 0 split tables/code, 3/3 TOCs refreshed, 96/96 Zotero links; awaiting Dio's sections), [presentation deck](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) ([`docs/slide_outline.md`](docs/slide_outline.md), 14 slides built; awaiting Dio's 2 figures), and live demo rehearsal (`T12`)
 
 ---
 

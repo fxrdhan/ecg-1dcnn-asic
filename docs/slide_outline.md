@@ -2,6 +2,7 @@
 
 Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A) for **ACK3DAB3 — Aplikasi Sistem Digital** (*Telkom University*), mapped directly to all 6 grading rubric components.
 
+- **Live Google Slides Deck:** [Presentasi Akhir ACK3DAB3 — Akselerator 1D-CNN INT8 EKG (FPGA & ASIC)](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes; only Dio's `Gambar 4.2` on Slide 6 & `Gambar 6.1` waveform on Slide 7 remain as placeholders)*
 - **Deck Language:** Bahasa Indonesia (slide copy & speaker cues ready to paste into Google Slides / Canva / Figma).
 - **Recommended Theme:** Clean academic dark-navy/slate (`#0F172A`) + Telkom crimson accent (`#B91C1C`) + high-contrast white/light-gray content slides so HDL diagrams, waveforms, and KLayout GDSII renders stay crisp on a projector.
 - **Speaker Rotation (balanced ~4–5 min each):**
@@ -17,7 +18,7 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 - **Judul:** Perancangan dan Implementasi Akselerator 1D-CNN INT8 Berdaya Rendah untuk Klasifikasi Detak Jantung EKG pada FPGA Intel DE1-SoC dan ASIC Sky130
 - **Subjudul:** ACK3DAB3 — Aplikasi Sistem Digital | Tema 08: AI Accelerator & CNN
 - **Anggota:** Firdaus Arif Ramadhani (`101032300131`), Dio Al Iqbal Framoko (`101032400060`), Mahesa Aria Sadiwa (`101032400233`) — S1 Teknik Komputer, Universitas Telkom
-- **Visual:** Logo Telkom University + thumbnail `docs/images/t10_01_klayout_gdsii_sky130.png` + foto board DE1-SoC *(isi setelah T09)*.
+- **Visual:** Logo Telkom University + thumbnail `docs/images/t10_01_klayout_gdsii_sky130.png` + foto board DE1-SoC (`docs/images/t09_02_de1soc_normal.jpg` & `docs/images/t09_03_de1soc_arrhythmia.jpg`).
 
 ### Slide 2 — Latar Belakang & Rumusan Masalah *(~1 mnt | Mahesa)*
 - **Poin Utama (maks. 4 bullet):**
@@ -31,7 +32,7 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
   - Input: `32 × INT8` sampel EKG (`[-128, 127]`) | Output: Biner `Normal (0)` vs `Aritmia (1)` + skor logit `INT32`
   - Clock Target: `50 MHz` (`20,0 ns`, seragam FPGA & ASIC) | Antarmuka Core: `12 port` (`96 bit`)
   - **Prioritas PPA:** `1. Low Power` → `2. Small Area` → `3. Performance` (margin waktu nyata > `20.000×` terhadap interval detak `300 ms` @ 200 BPM).
-- **Visual:** Diagram alur *1 Portable Core → 2 Target* (Figma/Draw.io dari `T03`) + mini-tabel prioritas PPA.
+- **Visual:** Diagram alur *1 Portable Core → 2 Target* (`docs/images/fig_2_1_rtl_to_gdsii.png`) + mini-tabel prioritas PPA.
 
 ### Slide 4 — Golden Model Python & Kuantisasi INT8 (`T04`) *(~1,5 mnt | Dio | Rubrik: Verification 15%)*
 - **Poin Utama:**
@@ -47,7 +48,7 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
   - `ecg_mac.sv`: 1× MAC sekuensial + requantizer 49-bit ber-**operand isolation** (`req_en`) → tekan aktivitas switching ($\alpha$).
   - `ecg_conv_pool.sv`: **Fused Conv-ReLU-MaxPool1D** *on-the-fly* → hemat register peta fitur **7×** (`128` DFF vs `896` DFF).
   - `ecg_input_buf.sv` (`256` DFF) & `ecg_fc_argmax.sv` (tie-break `>` identik `np.argmax`).
-- **Visual:** Diagram blok datapath (`Gambar 4.1`) + highlight `7× hemat DFF` & `0 BRAM/SRAM`.
+- **Visual:** Diagram blok datapath (`docs/images/fig_4_1_block_diagram.png`) + highlight `7× hemat DFF` & `0 BRAM/SRAM`.
 
 ### Slide 6 — Control FSM & Integrasi `ecg_cnn_core` (`T06`) *(~1 mnt | Dio | Rubrik: Spec & RTL 20%)*
 - **Poin Utama:**
@@ -69,9 +70,9 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
   - Seluruh logika vendor terisolasi di `fpga/de1_soc_wrapper.sv` (`src/` **0 baris diubah**).
   - Pemetaan periferal DE1-SoC (`Cyclone V 5CSEMA5F31C6`):
     - `CLOCK_50` → clock 50 MHz | `KEY[0]` reset, `KEY[1]` trigger *start* (debounced)
-    - `SW[3:0]` → pilih 1 dari 16 beat EKG real (`demo16.csv`)
-    - `HEX5..HEX0` & `LEDR[9:0]` → tampilkan hasil klasifikasi & indikator `busy`/`done`/alert.
-- **Visual:** Diagram pemetaan board DE1-SoC + hierarki modul (`Gambar 4.3`).
+    - `SW[3:0]` → pilih 1 dari 16 beat EKG real (`demo16.csv`); `SW[9]` → toggle tampilan `cycle_count` (`0274` hex = `628` siklus)
+    - `HEX5..HEX0` & `LEDR[9:0]` → tampilkan hasil (`nor`/`Arr`), indeks sampel, `LEDR[6]` PLL lock, `LEDR[5]` match label, `LEDR[8]` done, `LEDR[9]` alert aritmia.
+- **Visual:** Hierarki modul (`docs/images/fig_4_3_module_hierarchy.png`) + pemetaan periferal DE1-SoC.
 
 ### Slide 9 — Hasil Kompilasi Quartus & Pengujian Board (`T09`) *(~1 mnt | Mahesa | Rubrik: FPGA 15%)*
 - **Ringkasan Quartus Prime Lite 25.1 (`PR #11`, `0` error):**
