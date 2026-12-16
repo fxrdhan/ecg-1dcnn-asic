@@ -59,7 +59,7 @@ The result is shown only while `SW[3:0]` still selects the beat that was classif
 
 ## Demo ROM
 
-The ROM holds the 16-beat demo set exported by the T04 golden model: `tb/golden/out/demo16.csv`, with labels, MIT-BIH records and golden scores in `tb/golden/out/demo16_info.csv`. It contains 8 Normal and 8 Arrhythmia beats, each from a different record and each classified correctly by the INT8 model. Each beat in `ecg_demo_rom.hex` is preceded by a comment naming its record and golden scores. To regenerate it:
+The ROM holds the 16-beat demo set exported by the T04 golden model: `tb/golden/out/demo16.csv`, with labels, MIT-BIH records and golden scores in `tb/golden/out/demo16_info.csv`. It contains 8 Normal and 8 Arrhythmia beats from 14 MIT-BIH records (records 213 and 221 each contribute one Normal and one Arrhythmia beat), each classified correctly by the INT8 model. Each beat in `ecg_demo_rom.hex` is preceded by a comment naming its record and golden scores. To regenerate it:
 
 ```bash
 python fpga/scripts/gen_demo_rom.py --csv tb/golden/out/demo16.csv --info tb/golden/out/demo16_info.csv
