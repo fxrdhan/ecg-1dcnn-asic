@@ -44,7 +44,7 @@ SW[3:0] is shown as `SW3 SW2 SW1 SW0` (1 = up). Expected values come from `tb/go
 | 3 | 0011 | 221 (#1569) | Normal | 4943 / −3491 | `nor` | off | `nor` | off | on | ✅ |
 | 4 | 0100 | 219 (#1832) | Normal | 4788 / −3466 | `nor` | off | `nor` | off | on | ✅ |
 | 5 | 0101 | 213 (#2669) | Normal | 1925 / −31 | `nor` | off | `nor` | off | on | ✅ |
-| 6 | 0110 | 103 (#326) | Normal | 2510 / −1256 | `nor` | off | | | | |
+| 6 | 0110 | 103 (#326) | Normal | 2510 / −1256 | `nor` | off | `nor` | off | on | ✅ |
 | 7 | 0111 | 113 (#905) | Normal | 3223 / −1983 | `nor` | off | `nor` | off | on | ✅ |
 | 8 | 1000 | 213 (#2501) | Arrhythmia | −4149 / 7926 | `Arr` | on | `Arr` | on | on | ✅ |
 | 9 | 1001 | 221 (#1721) | Arrhythmia | −7213 / 9473 | `Arr` | on | `Arr` | on | on | ✅ |
@@ -55,7 +55,7 @@ SW[3:0] is shown as `SW3 SW2 SW1 SW0` (1 = up). Expected values come from `tb/go
 | 14 | 1110 | 210 (#1379) | Arrhythmia | −1567 / 652 | `Arr` | on | `Arr` | on | on | ✅ |
 | 15 | 1111 | 232 (#1745) | Arrhythmia | −211 / 105 | `Arr` | on | `Arr` | on | on | ✅ |
 
-**Board result:** _in progress_ (15/16 beats verified correct; beat 6 pending, `cycle_count` on `SW[9]` = ____).
+**Board result:** **16/16 beats verified correct (100%, 8/8 Normal + 8/8 Arrhythmia)**; `cycle_count` on `SW[9]` = _pending_.
 
 Additional checks:
 
