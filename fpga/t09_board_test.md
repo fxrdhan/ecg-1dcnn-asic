@@ -74,4 +74,4 @@ Additional checks:
 | `docs/images/t09_01_quartus_summary.png` | Quartus Compilation Summary and Timing Analyzer (Fmax / slack) |
 | `docs/images/t09_02_de1soc_normal.jpg` | Board photo with a Normal result (`nor`, `LEDR[9]` off), HEX and LEDR readable |
 | `docs/images/t09_03_de1soc_arrhythmia.jpg` | Board photo with an Arrhythmia result (`Arr`, `LEDR[9]` on), HEX and LEDR readable |
-| Demo video (10–30 s) | _link pending_ |
+| Demo video (10–30 s) | [Video Demo Alat Tubes Apsisdig (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
