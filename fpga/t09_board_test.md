@@ -38,24 +38,24 @@ SW[3:0] is shown as `SW3 SW2 SW1 SW0` (1 = up). Expected values come from `tb/go
 
 | Beat | SW[3:0] | MIT-BIH record (beat #) | Label | Golden score N / A | Expected HEX3..0 | Expected LEDR[9] | Board HEX3..0 | Board LEDR[9] | Board LEDR[5] | Pass |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 0 | 0000 | 100 (#1112) | Normal | 3701 / −2509 | `nor` | off | | | | |
-| 1 | 0001 | 214 (#477) | Normal | 596 / 572 | `nor` | off | | | | |
-| 2 | 0010 | 123 (#901) | Normal | 5658 / −4959 | `nor` | off | | | | |
-| 3 | 0011 | 221 (#1569) | Normal | 4943 / −3491 | `nor` | off | | | | |
-| 4 | 0100 | 219 (#1832) | Normal | 4788 / −3466 | `nor` | off | | | | |
-| 5 | 0101 | 213 (#2669) | Normal | 1925 / −31 | `nor` | off | | | | |
+| 0 | 0000 | 100 (#1112) | Normal | 3701 / −2509 | `nor` | off | `nor` | off | on | ✅ |
+| 1 | 0001 | 214 (#477) | Normal | 596 / 572 | `nor` | off | `nor` | off | on | ✅ |
+| 2 | 0010 | 123 (#901) | Normal | 5658 / −4959 | `nor` | off | `nor` | off | on | ✅ |
+| 3 | 0011 | 221 (#1569) | Normal | 4943 / −3491 | `nor` | off | `nor` | off | on | ✅ |
+| 4 | 0100 | 219 (#1832) | Normal | 4788 / −3466 | `nor` | off | `nor` | off | on | ✅ |
+| 5 | 0101 | 213 (#2669) | Normal | 1925 / −31 | `nor` | off | `nor` | off | on | ✅ |
 | 6 | 0110 | 103 (#326) | Normal | 2510 / −1256 | `nor` | off | | | | |
-| 7 | 0111 | 113 (#905) | Normal | 3223 / −1983 | `nor` | off | | | | |
-| 8 | 1000 | 213 (#2501) | Arrhythmia | −4149 / 7926 | `Arr` | on | | | | |
-| 9 | 1001 | 221 (#1721) | Arrhythmia | −7213 / 9473 | `Arr` | on | | | | |
-| 10 | 1010 | 200 (#2427) | Arrhythmia | −7151 / 2017 | `Arr` | on | | | | |
-| 11 | 1011 | 233 (#2184) | Arrhythmia | −9328 / 4473 | `Arr` | on | | | | |
-| 12 | 1100 | 222 (#1666) | Arrhythmia | 568 / 1169 | `Arr` | on | | | | |
-| 13 | 1101 | 228 (#1759) | Arrhythmia | −8656 / 6952 | `Arr` | on | | | | |
-| 14 | 1110 | 210 (#1379) | Arrhythmia | −1567 / 652 | `Arr` | on | | | | |
-| 15 | 1111 | 232 (#1745) | Arrhythmia | −211 / 105 | `Arr` | on | | | | |
+| 7 | 0111 | 113 (#905) | Normal | 3223 / −1983 | `nor` | off | `nor` | off | on | ✅ |
+| 8 | 1000 | 213 (#2501) | Arrhythmia | −4149 / 7926 | `Arr` | on | `Arr` | on | on | ✅ |
+| 9 | 1001 | 221 (#1721) | Arrhythmia | −7213 / 9473 | `Arr` | on | `Arr` | on | on | ✅ |
+| 10 | 1010 | 200 (#2427) | Arrhythmia | −7151 / 2017 | `Arr` | on | `Arr` | on | on | ✅ |
+| 11 | 1011 | 233 (#2184) | Arrhythmia | −9328 / 4473 | `Arr` | on | `Arr` | on | on | ✅ |
+| 12 | 1100 | 222 (#1666) | Arrhythmia | 568 / 1169 | `Arr` | on | `Arr` | on | on | ✅ |
+| 13 | 1101 | 228 (#1759) | Arrhythmia | −8656 / 6952 | `Arr` | on | `Arr` | on | on | ✅ |
+| 14 | 1110 | 210 (#1379) | Arrhythmia | −1567 / 652 | `Arr` | on | `Arr` | on | on | ✅ |
+| 15 | 1111 | 232 (#1745) | Arrhythmia | −211 / 105 | `Arr` | on | `Arr` | on | on | ✅ |
 
-**Board result:** _pending the physical test_ (X/16 beats correct, `cycle_count` on `SW[9]` = ____).
+**Board result:** _in progress_ (15/16 beats verified correct; beat 6 pending, `cycle_count` on `SW[9]` = ____).
 
 Additional checks:
 
