@@ -96,16 +96,17 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
   - **Manufacturability:** **0 DRT DRC | 0 Magic DRC | 0 KLayout DRC (257 rules) | 0 XOR | LVS `Circuits match uniquely` (7.261 dev, 6.701 net) | 0 Antenna (`4.105` dioda)**.
 - **Visual:** `docs/images/t10_01_klayout_gdsii_sky130.png` (besar, jelas di sisi kanan slide).
 
-### Slide 12 — Perbandingan FPGA vs. ASIC (`T11`) *(~1,5 mnt | Firdaus | Rubrik: Compare 10%)*
-- **Tabel Berdampingan (100% RTL `src/` Identik):**
-  | Metrik | FPGA DE1-SoC (28 nm) | ASIC Sky130a (130 nm) |
-  | :--- | :--- | :--- |
-  | Fmax | `58,80 MHz` (Slow 85°C) | **`87,32 MHz`** (tt) / `45,54 MHz` (max_ss 100°C) |
-  | Luas / Resource | `403 ALM` (1,26% chip), `611` FF, `3` DSP | **`0,159 mm²` die**, `6.021` sel synth (`546` FF) |
-  | Daya / Energi | Overhead statis >98% chip + SRAM | **`4,54 mW`** @ 50 MHz (`75,8 nW` leakage), **`56,97 nJ/beat`** |
-  | Iterasi & Biaya | ~1–3 mnt, NRE Rp 0 (rekonfigurasi) | ~6 mnt/run, biaya mask/NRE tinggi |
-- **Insight Utama:** Meski node **130 nm** lebih tua dari **28 nm**, ASIC Sky130a **1,48× lebih cepat** (tipikal) karena *dedicated metal routing* bebas *switch matrix* FPGA.
-- *(Opsional — jika `T13` IHP SG13G2 selesai: tambahkan kolom ke-3 `ASIC IHP SG13G2 (130 nm)`!)*
+### Slide 12 — Perbandingan FPGA vs. ASIC & Lintas PDK (`T11` + Bonus `T13`) *(~1,5 mnt | Firdaus | Rubrik: Compare 10% + Extra Credit)*
+- **Tabel 3-Target (100% RTL `src/` Identik — 0 Baris Diubah):**
+  | Metrik | FPGA DE1-SoC (28 nm) | ASIC Sky130a (130 nm) | ASIC IHP SG13G2 (130 nm, Bonus) |
+  | :--- | :--- | :--- | :--- |
+  | Fmax (Typ / Slow) | `58,80 MHz` (Slow 85°C) | `87,32` / `45,54 MHz` | **`91,88` / `58,26 MHz`** (125°C, 0 vio!) |
+  | Luas / Resource | `403 ALM` (1,26%), `611` FF, `3` DSP | **`0,159 mm²`**, `6.021` sel (`546` FF) | `0,238 mm²`, `7.049` sel (`546` FF) |
+  | Daya @ 50 MHz | Overhead >98% chip + SRAM | **`4,54 mW`** (`75,8 nW` leakage) | `6,71 mW` (`5,46 µW` leakage) |
+  | Energi / Beat | — | **`56,97 nJ/beat`** | `84,26 nJ/beat` |
+  | Signoff DRC/LVS/Ant | Quartus clean | **`0 / Match / 0`** | **`0 / Match / 0`** (80/80 PASS) |
+- **Insight Utama:** Meski node **130 nm** lebih tua dari **28 nm**, kedua ASIC **>1,48× lebih cepat** (tipikal) berkat *dedicated metal routing*. Antar-PDK 130 nm: **Sky130a** unggul untuk *wearable* (die `33%` lebih kecil, *leakage* `~72×` lebih rendah), sedangkan **IHP SG13G2** unggul di *timing closure* ekstrem (menutup 50 MHz di `125°C/1,08 V` tanpa 1 pun pelanggaran).
+- **Visual:** Thumbnail `docs/images/t10_01_klayout_gdsii_sky130.png` vs `docs/images/t13_01_klayout_gdsii_ihp_sg13g2.png`.
 
 ### Slide 13 — Skenario Demo Live *(~2 mnt | Mahesa + Firdaus | Rubrik: Demo 15%)*
 1. **Board DE1-SoC (Mahesa):**
@@ -118,12 +119,12 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 
 ### Slide 14 — Kesimpulan, Tantangan & Pengembangan *(~1 mnt | Firdaus)*
 - **Kesimpulan:**
-  - Satu inti SystemVerilog portabel berhasil diverifikasi bit-exact (**289/289 beat**), dikompilasi ke **DE1-SoC**, dan lulus **80/80 tahap** LibreLane Sky130a (**0 DRC, LVS bersih, `0,159 mm²`, `56,97 nJ/beat`**).
+  - Satu inti SystemVerilog portabel berhasil diverifikasi bit-exact (**289/289 beat**), dikompilasi ke **DE1-SoC**, dan lulus **80/80 tahap** LibreLane pada **dua PDK terbuka** sekaligus: **Sky130a** (**0 DRC, LVS bersih, `0,159 mm²`, `56,97 nJ/beat`**) dan bonus **IHP SG13G2** (**0 DRC, LVS bersih, `0,238 mm²`, 0 pelanggaran timing di semua sudut termasuk `125°C`**).
 - **Kendala & Solusi:**
   - Cast parser Quartus 25.1 (`PR #5`), strict Verilator `-Wall` (`PR #8`), urutan package `VERILOG_FILES`, dan ledakan daya `AREA 0` pada `CONV_MULT = 47827` (tuntas via `DELAY 4`).
 - **Saran Pengembangan:**
   - Tambah *pipeline register* 1 tahap pada jalur requantizer `×47827` untuk menutup slack `max_ss_100C_1v60` (`-1,96 ns` → `≥ 0 ns`) di 50 MHz.
-  - Ekspansi ke klasifikasi 5 kelas AAMI & perbandingan lintas PDK (`IHP SG13G2`).
+  - Ekspansi ke klasifikasi 5 kelas AAMI & integrasi *front-end* ADC/SPI + *clock gating* untuk *duty-cycle* nyata di silikon.
 - **Terima Kasih & Q&A** — QR/tautan repo `github.com/fxrdhan/ecg-1dcnn-asic`.
 
 ---
@@ -134,3 +135,4 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 2. **Kenapa `max_ss_100C_1v60` masih `-1,96 ns` (`45,54 MHz`)?** → Jalur kritis ada di *constant-folded multiplier* requantizer `×47827` (`tap_q[1]` → `rq_fire` → `ecg_mac` → `fmap_mem[16]`, `10,95 ns` kombinasional di `tt`). Untuk EKG (periode `≥ 300 ms`), menurunkan clock ASIC ke `40 MHz` atau menambah 1 tahap register *pipeline* sebelum saturasi langsung menutup *worst-case corner* tanpa dampak nyata ke *real-time*.
 3. **Kenapa daya bisa `0,13 µW` di wearable?** → Bukan saat aktif terus-terusan: saat aktif `50 MHz`, daya `4,54 mW` selama `12,56 µs` per detak (`56,97 nJ`). Pada 60 BPM (1 detak/detik), 99,9987% waktu chip bisa *clock-gated/idle* (`leakage 75,8 nW`), sehingga rata-rata `56,97 nJ/s + 75,8 nW ≈ 0,133 µW`.
 4. **Apa bukti kode FPGA dan ASIC 100% identik?** → `librelane/config.json` menunjuk langsung ke 6 berkas `src/*.sv` yang sama dengan project Quartus di `fpga/`; seluruh PLL, debouncer, ROM 16 sampel, dan driver 7-segment berada di `fpga/de1_soc_wrapper.sv`.
+5. **Kenapa daya IHP SG13G2 (1,20 V) justru lebih besar daripada Sky130a (1,80 V)?** → Pustaka `sg13g2_stdcell` lebih besar (*cell pitch* lebih lebar, `7.049` sel / `311.904 µm` kawat vs `6.021` sel / `226.815 µm` di `sky130_fd_sc_hd`) sehingga kapasitansi total ($C_L$) dan *internal switching* lebih tinggi, ditambah *leakage* statis `~72×` lebih besar (`5,46 µW` vs `75,8 nW`) sebagai *trade-off* agar *delay* transistor lebih cepat (menutup 50 MHz di `125°C/1,08 V`).

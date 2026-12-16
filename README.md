@@ -163,7 +163,8 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 - [x] Control FSM & top-level `src/ecg_cnn_core.sv` (`T06`, [PR #6](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/6)) + full-core self-checking testbench & `.vcd` (`T07`, [PR #8](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/8)): 289/289 beats PASS (Icarus & Verilator), strict Verilator `-Wall` 0 warnings
 - [ ] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and live physical board demo (`T08`–`T09`)
 - [x] Full-core LibreLane Sky130a signoff (`T10`, [PR #9](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/9)): `0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `87.32 MHz` typical (`4.54 mW`, `0.159 mm²` die), KLayout GDSII render + [`docs/log_analysis.md`](docs/log_analysis.md) (`T11`)
-- [ ] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2 (`T13`)
+- [x] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2 (`T13`): `80/80` LibreLane stages PASS (`0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `0` setup/hold/cap/slew violations across all 3 corners including `125°C/1.08 V` at `58.26 MHz`, `91.88 MHz` typical, `6.71 mW`, `0.238 mm²` die) — artifacts in [`librelane/signoff_ihp_sg13g2/`](librelane/signoff_ihp_sg13g2/) & analysis in [`docs/log_analysis.md`](docs/log_analysis.md#7-cross-pdk-asic-comparison-skywater-sky130a-vs-ihp-sg13g2-t13-bonus)
+- [ ] Final report completion, presentation deck ([`docs/slide_outline.md`](docs/slide_outline.md) drafted), and live demo rehearsal (`T12`)
 
 ---
 

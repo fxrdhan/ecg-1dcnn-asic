@@ -167,3 +167,44 @@ Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/
 | **Silicon Area / Footprint** | Fixed Cyclone V SoC die (`5CSEMA5F31C6`, `< 2%` logic utilized; massive unused silicon) | **`393.1 × 403.82 µm` (`0.159 mm²` die)**; `0.145 mm²` core at `58.40%` utilization | ASIC uses only the exact `0.159 mm²` required by `ecg_cnn_core`—orders of magnitude smaller than a discrete FPGA package, enabling miniature wearable ECG patches. |
 | **Power & Energy per Beat** | Board/chip static + dynamic FPGA overhead *(Quartus Power Analyzer optional in `T09`; Cyclone V static power typically hundreds of mW)* | **`4.54 mW` typical (`5.34 mW` worst `ff` corner)** @ 50 MHz; **`75.8 nW` leakage**; **`56.97 nJ/beat`** | ASIC eliminates FPGA configuration SRAM and unused routing-switch leakage, cutting static leakage to `75.8 nW`—making coin-cell wearable operation feasible. |
 | **Design Iteration & Cost** | **~1–3 min** compile to `.sof`; zero NRE; ideal for rapid prototyping and live board verification (`T09`) | **~6 min** local PnR/signoff per iteration; high tapeout NRE & months of fabrication lead time; lowest unit cost & power at volume | Classic FPGA-to-ASIC progression: prototype and validate live ECG classification on DE1-SoC first, then freeze RTL for Sky130a GDSII tapeout. |
+
+---
+
+## 7. Cross-PDK ASIC Comparison: SkyWater Sky130a vs. IHP SG13G2 (`T13` Bonus)
+
+To validate that `src/` and `librelane/` are truly PDK-agnostic (not only vendor-agnostic between FPGA and ASIC), the **exact same 6 RTL files (`src/*.sv`), `librelane/config.json`, and `librelane/constraints.sdc`** were executed end-to-end on the open-source **IHP SG13G2** `130 nm` BiCMOS PDK (`sg13g2_stdcell`, nominal `1.20 V`, PDK revision `c4b8b4e5`) using LibreLane `v3.0.17`:
+
+```bash
+nix develop ~/.cache/librelane-devshell --command \
+  librelane --pdk ihp-sg13g2 --run-tag t13_ihp_sg13g2_v1 librelane/config.json
+```
+
+- **Run Result:** **`80 / 80` stages PASS** on the first try (`13m 13s`), curated artifacts in [`librelane/signoff_ihp_sg13g2/`](../librelane/signoff_ihp_sg13g2/), KLayout GDSII render in [`docs/images/t13_01_klayout_gdsii_ihp_sg13g2.png`](images/t13_01_klayout_gdsii_ihp_sg13g2.png). *(The `106` Verilator lint warnings reported inside the flow are solely `%Warning-TIMESCALEMOD` on auto-generated IHP `.bb.v` blackbox stdcell wrappers lacking `` `timescale ``; `src/` remains `0` warnings.)*
+
+### Side-by-Side 130 nm Cross-PDK Signoff Table (`50 MHz` / `20.0 ns` Target)
+
+| Metric | SkyWater Sky130a (`sky130_fd_sc_hd`) | IHP SG13G2 (`sg13g2_stdcell`) | Delta / Engineering Takeaway |
+| :--- | :---: | :---: | :--- |
+| **Nominal $V_{DD}$ / Node** | `1.80 V` / `130 nm` CMOS | `1.20 V` / `130 nm` BiCMOS | Lower core supply on SG13G2, paired with faster standard cells |
+| **Yosys Synth Cells / Area** | `6,021` / **`65,686.75 µm²`** | `7,049` / `98,215.32 µm²` | Sky130a HD library is **1.50× denser** post-synthesis |
+| **Sequential Flip-Flops** | `546` (`21.84%` area) | `546` (`27.23%` area) | Identical architectural register count (`0` latches, `0` macros) |
+| **Die Area / Core Area** | **`0.159 mm²`** / `0.145 mm²` | `0.238 mm²` / `0.217 mm²` | Sky130a die is **33.3% smaller** (`393×404` vs. `479×497 µm`) |
+| **Post-PnR Stdcells / Util** | `12,851` / `58.40%` | `13,490` / `65.19%` | Both comfortably below congestion thresholds |
+| **Total Wirelength** | **`226,815 µm`** | `311,904 µm` | Proportional to die perimeter and standard-cell pitch |
+| **Typical Setup WNS ($F_{\max}$)** | `+8.548 ns` (`87.32 MHz`) | **`+9.116 ns` (`91.88 MHz`)** | IHP SG13G2 is **+5.2% faster** at typical corner |
+| **Worst Slow Setup WNS ($F_{\max}$)** | `-1.961 ns` (`45.54 MHz`, `max_ss` 100°C/1.60 V) | **`+2.835 ns` (`58.26 MHz`, `nom_slow` 125°C/1.08 V)** | **IHP closes 50 MHz across 100% of corners** (`0` setup/hold/cap/slew violations even at 125°C) |
+| **Fast Corner ($F_{\max}$)** | `143.38 MHz` (`min_ff`) | `140.13 MHz` (`nom_fast`) | Comparable peak speed |
+| **Worst Hold WNS / Violations** | `+0.104 ns` / `0` (9 corners) | `+0.112 ns` / `0` (3 corners) | Clean hold closure on both PDKs |
+| **Typical Power @ 50 MHz** | **`4.536 mW`** (`5.339 mW` worst `ff`) | `6.708 mW` (`8.389 mW` worst `ff`) | Sky130a HD consumes **32.4% less active power** |
+| **Typical Static Leakage** | **`75.8 nW`** (`< 0.01%`) | `5,459 nW` (`5.46 µW`, `0.1%`) | Sky130a HD has **~72× lower leakage** (ideal for low-duty-cycle wearables) |
+| **Energy per Beat (`12.56 µs`)** | **`56.97 nJ/beat`** | `84.26 nJ/beat` | Sky130a wins on wearable energy efficiency |
+| **Worst-Case IR Drop** | **`0.288 mV` (`0.02%`)** | `3.94 mV` (`0.33%`) | Both well inside standard `< 5%` IR-drop margin |
+| **DRC (DRT / Magic / KLayout)** | `0 / 0 / 0` (257 rules) | `0 / 0 / 0` (174 rules) | Both tapeout-clean |
+| **XOR / Antenna / LVS** | `0` / `0` (`4,105` diodes) / **Unique match** | `0` / `0` (`5,247` diodes) / **Unique match** (`13,494` dev, `8,257` net) | **100% clean signoff on both PDKs** |
+
+### Key Cross-PDK Conclusion
+
+This experiment directly demonstrates the classic **PPA standard-cell library trade-off** within the same `130 nm` node:
+- **SkyWater Sky130a (`sky130_fd_sc_hd`)** is the superior match for our primary **wearable ECG** priority (**Low Power & Small Area**): `33%` smaller die (`0.159 mm²`), `32%` lower active power (`4.54 mW`), and `~72×` lower static leakage (`75.8 nW` vs. `5.46 µW`), giving `~0.13 µW` average power at 60 BPM duty-cycling.
+- **IHP SG13G2 (`sg13g2_stdcell`)** is the superior match when **strict worst-case timing closure** dominates: it closes `50 MHz` with **`+2.835 ns` slack (`58.26 MHz`)** even at `125°C / 1.08 V` with `0` setup, hold, max-cap, or max-slew violations across all corners—at the cost of larger cell pitch and higher leakage/dynamic power.
+
