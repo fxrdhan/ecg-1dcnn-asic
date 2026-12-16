@@ -1,0 +1,59 @@
+156. Printing statistics.
+
+=== ecg_cnn_core ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     6977        - wires
+     7061        - wire bits
+      474        - public wires
+      558        - public wire bits
+       12        - ports
+       96        - port bits
+     7049 9.82E+04 cells
+      188  2387.75   sg13g2_a21o_1
+        2    29.03   sg13g2_a21o_2
+      520  4717.44   sg13g2_a21oi_1
+        9  130.637   sg13g2_a21oi_2
+      169 2.45E+03   sg13g2_a221oi_1
+      143  1551.35   sg13g2_a22oi_1
+      196 1.78E+03   sg13g2_and2_1
+        1   10.886   sg13g2_and2_2
+       60  762.048   sg13g2_and3_1
+        2   25.402   sg13g2_and3_2
+       29  420.941   sg13g2_and4_1
+      563 4.09E+03   sg13g2_buf_1
+        3   136.08   sg13g2_buf_16
+      191 1.73E+03   sg13g2_buf_2
+      123  1785.37   sg13g2_buf_4
+       85    2E+03   sg13g2_buf_8
+      546 2.67E+04   sg13g2_dfrbpq_1
+      134  729.389   sg13g2_inv_1
+        7   50.803   sg13g2_inv_2
+      562 1.02E+04   sg13g2_mux2_1
+        1   19.958   sg13g2_mux2_2
+       77 2.93E+03   sg13g2_mux4_1
+      643 4.67E+03   sg13g2_nand2_1
+        2   21.773   sg13g2_nand2_2
+      153 1.39E+03   sg13g2_nand2b_1
+      213 1.93E+03   sg13g2_nand3_1
+       54  685.843   sg13g2_nand3b_1
+      104 1.13E+03   sg13g2_nand4_1
+      522 3.79E+03   sg13g2_nor2_1
+        4   43.546   sg13g2_nor2_2
+      133 1.21E+03   sg13g2_nor2b_1
+      178 1.61E+03   sg13g2_nor3_1
+        9  146.966   sg13g2_nor3_2
+       58  631.411   sg13g2_nor4_1
+        4   87.091   sg13g2_nor4_2
+      538 4.88E+03   sg13g2_o21ai_1
+      100    907.2   sg13g2_or2_1
+       57  723.946   sg13g2_or3_1
+       23   333.85   sg13g2_or4_1
+      491 7.13E+03   sg13g2_xnor2_1
+      152  2206.31   sg13g2_xor2_1
+
+   Chip area for module '\ecg_cnn_core': 98215.324200
+     of which used for sequential elements: 26747.884800 (27.23%)
+
