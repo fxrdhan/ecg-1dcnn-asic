@@ -155,15 +155,56 @@ During `T10` bring-up, two real physical-design issues were encountered and reso
 
 ## 6. Side-by-Side Comparison: FPGA (Intel DE1-SoC) vs. ASIC (Sky130a)
 
-Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/`** with zero vendor primitives and zero RTL modifications. FPGA figures below are from Intel Quartus Prime Lite `25.1` on Cyclone V `5CSEMA5F31C6` with the DE1-SoC wrapper (reported in PR #7); ASIC figures are from LibreLane `v3.0.17` `t10_sky130a_final` on Sky130a (`sky130_fd_sc_hd`).
+Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/`** with zero vendor primitives and zero RTL modifications. FPGA figures below are from Intel Quartus Prime Lite `25.1std.0 Build 1129` on Cyclone V `5CSEMA5F31C6` with the final DE1-SoC wrapper (`PR #11`, `fpga/reports/`, **16/16** physical board beats verified); ASIC figures are from LibreLane `v3.0.17` `t10_sky130a_final` on Sky130a (`sky130_fd_sc_hd`).
 
 | Comparison Aspect | FPGA — Intel DE1-SoC (Cyclone V, 28 nm) | ASIC — LibreLane (Sky130a, 130 nm) | Engineering Trade-Off & Root Cause |
 | :--- | :--- | :--- | :--- |
 | **Logic Mapping Architecture** | Reconfigurable 6-input ALMs/LUTs, dedicated flip-flops, and hard 18×18/27×27 DSP blocks | Custom-placed CMOS standard cells (`sky130_fd_sc_hd`: `dfrtp_2`, `mux2`, `xor2`/`xnor2`, AOI/OAI) | FPGA maps `ecg_mac` multipliers into hard DSP slices; ASIC folds `CONV_MULT = 47827` directly into dedicated standard-cell logic with zero general-purpose routing fabric overhead. |
-| **Resource / Cell Footprint** | **`403` ALMs** (`1.26%` of 32,070), **`611` registers**, **`3` DSP blocks** (core + DE1-SoC wrapper) | **`6,021` synth cells** (`546` DFFs, `0` macros) → **`12,851` post-PnR stdcells** (`31,232` total incl. fill/decap/tap) | Cyclone V absorbs wrapper + 16-beat ROM into 65 extra registers (`611` vs. `546` core DFFs); ASIC requires zero BRAM/SRAM and uses `546` pure `dfrtp`/`dfstp` flip-flops. |
+| **Resource / Cell Footprint** | **`419` ALMs** (`1.31%` of 32,070; `418.5` needed: core `343.5` + wrapper `75.0`), **`634` registers** (core `552` + wrapper `82`), **`4,096` bit BRAM (`1` M10K for demo ROM; core `0` bit)**, **`3` DSP blocks**, `1` PLL | **`6,021` synth cells** (`546` DFFs, `0` macros) → **`12,851` post-PnR stdcells** (`31,232` total incl. fill/decap/tap) | Cyclone V absorbs wrapper + 20 ms debouncers + reset sync into 82 extra registers and places the 16-beat demo ROM into 1 M10K block (`u_core` uses `0` BRAM bits); ASIC uses `546` pure `dfrtp`/`dfstp` flip-flops. |
 | **Uniform Target Clock** | `50.0 MHz` (`20.0 ns` via `CLOCK_50` + PLL) | `50.0 MHz` (`20.0 ns` via `constraints.sdc`) | Identical timing target ensures apples-to-apples latency (`628` cycles = `12.56 µs` per heartbeat). |
-| **Maximum Frequency ($F_{\max}$)** | **`58.80 MHz`** (Slow 85°C model; setup slack `+2.869 ns`, hold `+0.153 ns`) | **`87.32 MHz`** (`nom_tt_025C_1v80`, `+8.548 ns` slack) / **`45.54 MHz`** (`max_ss_100C_1v60` 100°C/1.60 V) | Despite using an older `130 nm` node vs. `28 nm` Cyclone V, the ASIC achieves **1.48× higher typical $F_{\max}$** because direct metal interconnects avoid FPGA programmable switch-matrix routing delays; at worst-case `100°C/1.60 V`, `130 nm` transistor delay makes `ss` slightly slower than `28 nm` Cyclone V Slow 85°C. |
-| **Critical Path Structure** | Requantizer / MAC datapath + programmable interconnect between ALM clusters & DSP block *(exact path screenshot to be attached in `T09`)* | `tap_q[1]` (`dfrtp_2`) → `rq_fire` buffer tree → constant-folded `×47827` requantizer (`xor2`/`xnor2`/AOI/OAI) → `u_conv_pool.fmap_mem[16]` (`dfrtp_2`), `10.95 ns` combinational delay (`nom_tt`) | ASIC critical path is dominated by `mac_req_en` high-fanout distribution and the 49-bit constant multiplier/adder tree; FPGA hides multiplication inside hard DSP silicon but pays programmable routing delay between DSP and ALMs. |
+| **Maximum Frequency ($F_{\max}$)** | **`60.96 MHz`** (Slow 1100 mV 85°C `divclk`; setup slack `+3.596 ns`, hold `+0.321 ns`; Slow 0°C `60.61 MHz` / `+3.502 ns`; worst hold `+0.172 ns` Fast 0°C) | **`87.32 MHz`** (`nom_tt_025C_1v80`, `+8.548 ns` slack) / **`45.54 MHz`** (`max_ss_100C_1v60` 100°C/1.60 V) | Despite using an older `130 nm` node vs. `28 nm` Cyclone V, the ASIC achieves **1.43× higher typical $F_{\max}$** because direct metal interconnects avoid FPGA programmable switch-matrix routing delays; at worst-case `100°C/1.60 V`, `130 nm` transistor delay makes `ss` slower than `28 nm` Cyclone V Slow 85°C. |
+| **Critical Path Structure** | `u_core\|tap_q[2]` → `mac_req_en` → cascaded 2-DSP requantizer → round/ReLU/sat → MaxPool → `u_conv_pool\|fmap_mem[10][6]`, `16.203 ns` data delay (`51%` cell / `49%` IC, 10 logic levels, `fpga/reports/de1_soc_ecg.critical_path_slow85c.rpt`) | `tap_q[1]` (`dfrtp_2`) → `rq_fire` buffer tree → constant-folded `×47827` requantizer (`xor2`/`xnor2`/AOI/OAI) → `u_conv_pool.fmap_mem[16]` (`dfrtp_2`), `10.95 ns` combinational delay (`nom_tt`) | Both flows hit the exact same architectural bottleneck (`mac_req_en` → requantizer → MaxPool); FPGA hides multiplication inside 2 cascaded DSP blocks yet pays `49%` (`7.93 ns`) in programmable interconnect delay. |
 | **Silicon Area / Footprint** | Fixed Cyclone V SoC die (`5CSEMA5F31C6`, `< 2%` logic utilized; massive unused silicon) | **`393.1 × 403.82 µm` (`0.159 mm²` die)**; `0.145 mm²` core at `58.40%` utilization | ASIC uses only the exact `0.159 mm²` required by `ecg_cnn_core`—orders of magnitude smaller than a discrete FPGA package, enabling miniature wearable ECG patches. |
 | **Power & Energy per Beat** | Board/chip static + dynamic FPGA overhead *(Quartus Power Analyzer optional in `T09`; Cyclone V static power typically hundreds of mW)* | **`4.54 mW` typical (`5.34 mW` worst `ff` corner)** @ 50 MHz; **`75.8 nW` leakage**; **`56.97 nJ/beat`** | ASIC eliminates FPGA configuration SRAM and unused routing-switch leakage, cutting static leakage to `75.8 nW`—making coin-cell wearable operation feasible. |
 | **Design Iteration & Cost** | **~1–3 min** compile to `.sof`; zero NRE; ideal for rapid prototyping and live board verification (`T09`) | **~6 min** local PnR/signoff per iteration; high tapeout NRE & months of fabrication lead time; lowest unit cost & power at volume | Classic FPGA-to-ASIC progression: prototype and validate live ECG classification on DE1-SoC first, then freeze RTL for Sky130a GDSII tapeout. |
+
+---
+
+## 7. Cross-PDK ASIC Comparison: SkyWater Sky130a vs. IHP SG13G2 (`T13` Bonus)
+
+To validate that `src/` and `librelane/` are truly PDK-agnostic (not only vendor-agnostic between FPGA and ASIC), the **exact same 6 RTL files (`src/*.sv`), `librelane/config.json`, and `librelane/constraints.sdc`** were executed end-to-end on the open-source **IHP SG13G2** `130 nm` BiCMOS PDK (`sg13g2_stdcell`, nominal `1.20 V`, PDK revision `c4b8b4e5`) using LibreLane `v3.0.17`:
+
+```bash
+nix develop ~/.cache/librelane-devshell --command \
+  librelane --pdk ihp-sg13g2 --run-tag t13_ihp_sg13g2_v1 librelane/config.json
+```
+
+- **Run Result:** **`80 / 80` stages PASS** on the first try (`13m 13s`), curated artifacts in [`librelane/signoff_ihp_sg13g2/`](../librelane/signoff_ihp_sg13g2/), KLayout GDSII render in [`docs/images/t13_01_klayout_gdsii_ihp_sg13g2.png`](images/t13_01_klayout_gdsii_ihp_sg13g2.png). *(The `106` Verilator lint warnings reported inside the flow are solely `%Warning-TIMESCALEMOD` on auto-generated IHP `.bb.v` blackbox stdcell wrappers lacking `` `timescale ``; `src/` remains `0` warnings.)*
+
+### Side-by-Side 130 nm Cross-PDK Signoff Table (`50 MHz` / `20.0 ns` Target)
+
+| Metric | SkyWater Sky130a (`sky130_fd_sc_hd`) | IHP SG13G2 (`sg13g2_stdcell`) | Delta / Engineering Takeaway |
+| :--- | :---: | :---: | :--- |
+| **Nominal $V_{DD}$ / Node** | `1.80 V` / `130 nm` CMOS | `1.20 V` / `130 nm` BiCMOS | Lower core supply on SG13G2, paired with faster standard cells |
+| **Yosys Synth Cells / Area** | `6,021` / **`65,686.75 µm²`** | `7,049` / `98,215.32 µm²` | Sky130a HD library is **1.50× denser** post-synthesis |
+| **Sequential Flip-Flops** | `546` (`21.84%` area) | `546` (`27.23%` area) | Identical architectural register count (`0` latches, `0` macros) |
+| **Die Area / Core Area** | **`0.159 mm²`** / `0.145 mm²` | `0.238 mm²` / `0.217 mm²` | Sky130a die is **33.3% smaller** (`393×404` vs. `479×497 µm`) |
+| **Post-PnR Stdcells / Util** | `12,851` / `58.40%` | `13,490` / `65.19%` | Both comfortably below congestion thresholds |
+| **Total Wirelength** | **`226,815 µm`** | `311,904 µm` | Proportional to die perimeter and standard-cell pitch |
+| **Typical Setup WNS ($F_{\max}$)** | `+8.548 ns` (`87.32 MHz`) | **`+9.116 ns` (`91.88 MHz`)** | IHP SG13G2 is **+5.2% faster** at typical corner |
+| **Worst Slow Setup WNS ($F_{\max}$)** | `-1.961 ns` (`45.54 MHz`, `max_ss` 100°C/1.60 V) | **`+2.835 ns` (`58.26 MHz`, `nom_slow` 125°C/1.08 V)** | **IHP closes 50 MHz across 100% of corners** (`0` setup/hold/cap/slew violations even at 125°C) |
+| **Fast Corner ($F_{\max}$)** | `143.38 MHz` (`min_ff`) | `140.13 MHz` (`nom_fast`) | Comparable peak speed |
+| **Worst Hold WNS / Violations** | `+0.104 ns` / `0` (9 corners) | `+0.112 ns` / `0` (3 corners) | Clean hold closure on both PDKs |
+| **Typical Power @ 50 MHz** | **`4.536 mW`** (`5.339 mW` worst `ff`) | `6.708 mW` (`8.389 mW` worst `ff`) | Sky130a HD consumes **32.4% less active power** |
+| **Typical Static Leakage** | **`75.8 nW`** (`< 0.01%`) | `5,459 nW` (`5.46 µW`, `0.1%`) | Sky130a HD has **~72× lower leakage** (ideal for low-duty-cycle wearables) |
+| **Energy per Beat (`12.56 µs`)** | **`56.97 nJ/beat`** | `84.26 nJ/beat` | Sky130a wins on wearable energy efficiency |
+| **Worst-Case IR Drop** | **`0.288 mV` (`0.02%`)** | `3.94 mV` (`0.33%`) | Both well inside standard `< 5%` IR-drop margin |
+| **DRC (DRT / Magic / KLayout)** | `0 / 0 / 0` (257 rules) | `0 / 0 / 0` (174 rules) | Both tapeout-clean |
+| **XOR / Antenna / LVS** | `0` / `0` (`4,105` diodes) / **Unique match** | `0` / `0` (`5,247` diodes) / **Unique match** (`13,494` dev, `8,257` net) | **100% clean signoff on both PDKs** |
+
+### Key Cross-PDK Conclusion
+
+This experiment directly demonstrates the classic **PPA standard-cell library trade-off** within the same `130 nm` node:
+- **SkyWater Sky130a (`sky130_fd_sc_hd`)** is the superior match for our primary **wearable ECG** priority (**Low Power & Small Area**): `33%` smaller die (`0.159 mm²`), `32%` lower active power (`4.54 mW`), and `~72×` lower static leakage (`75.8 nW` vs. `5.46 µW`), giving `~0.13 µW` average power at 60 BPM duty-cycling.
+- **IHP SG13G2 (`sg13g2_stdcell`)** is the superior match when **strict worst-case timing closure** dominates: it closes `50 MHz` with **`+2.835 ns` slack (`58.26 MHz`)** even at `125°C / 1.08 V` with `0` setup, hold, max-cap, or max-slew violations across all corners—at the cost of larger cell pitch and higher leakage/dynamic power.
+
