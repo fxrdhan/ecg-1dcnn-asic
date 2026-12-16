@@ -1,0 +1,28 @@
+# Simulation scratch (keep .vcd deliverables)
+*.vvp
+*.log
+*.o
+obj_dir/
+
+# Quartus scratch (keep .qpf, .qsf, .sdc, and curated reports/)
+fpga/db/
+fpga/incremental_db/
+fpga/greybox_tmp/
+fpga/simulation/
+fpga/output_files/
+fpga/*.qws
+fpga/*.done
+fpga/*.jdi
+fpga/*.smsg
+fpga/*.summary.bak
+fpga/c5_pin_model_dump.txt
+fpga/*.qarlog
+fpga/tmp-clearbox/
+
+# LibreLane / OpenLane raw runs (keep curated signoff_sky130a/)
+librelane/runs/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
