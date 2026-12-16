@@ -55,17 +55,17 @@ SW[3:0] is shown as `SW3 SW2 SW1 SW0` (1 = up). Expected values come from `tb/go
 | 14 | 1110 | 210 (#1379) | Arrhythmia | −1567 / 652 | `Arr` | on | `Arr` | on | on | ✅ |
 | 15 | 1111 | 232 (#1745) | Arrhythmia | −211 / 105 | `Arr` | on | `Arr` | on | on | ✅ |
 
-**Board result:** **16/16 beats verified correct (100%, 8/8 Normal + 8/8 Arrhythmia)**; `cycle_count` on `SW[9]` = _pending_.
+**Board result:** **16/16 beats verified correct (100%, 8/8 Normal + 8/8 Arrhythmia)**; `cycle_count` on `SW[9]` = `0274` (628 cycles, 12.56 µs at 50 MHz).
 
 Additional checks:
 
 | Check | Expected | Board |
 | :--- | :--- | :--- |
-| `LEDR[6]` after power-up / reset | on (PLL locked) | |
-| `SW[9]` view after any beat | `0274` | |
-| Change `SW[3:0]` after a result | `----` (stale result hidden) | |
-| Press `KEY[1]` repeatedly / quickly | one result per press, no glitches | |
-| Press `KEY[0]` | `----`, all status LEDs off except `LEDR[6]` | |
+| `LEDR[6]` after power-up / reset | on (PLL locked) | on ✅ |
+| `SW[9]` view after any beat | `0274` | `0274` ✅ |
+| Change `SW[3:0]` after a result | `----` (stale result hidden) | `01 ----` (LEDs retained from beat 0) ✅ |
+| Press `KEY[1]` repeatedly / quickly | one result per press, no glitches | stable, no glitches ✅ |
+| Press `KEY[0]` | `----`, all status LEDs off except `LEDR[6]` | `----`, only `LEDR[6]` on ✅ |
 
 ## 4. Evidence
 
