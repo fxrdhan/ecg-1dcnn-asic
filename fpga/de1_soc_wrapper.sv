@@ -8,7 +8,8 @@
 //               here; nothing in `src/` is modified.
 //
 //   CLOCK_50 --> PLL (50 MHz) --> core clock
-//   KEY[0]   --> active-low reset (synchronised, gated by PLL lock)
+//   KEY[0]   --> debouncer --> PLL reset + active-low core reset
+//                (gated by PLL lock, synchronised to the core clock)
 //   KEY[1]   --> debouncer --> 1-cycle start pulse (ignored while running)
 //   SW[3:0]  --> selects 1 of 16 ECG beats in the demo ROM (latched on start)
 //   SW[9]    --> HEX3..HEX0 show cycle_count (hex) instead of the result
@@ -55,20 +56,34 @@ module de1_soc_wrapper
     // -------------------------------------------------------------------------
     logic clk;
     logic pll_locked;
+    logic key0_pressed;
+
+    // KEY[0] is debounced on CLOCK_50, which keeps running while the PLL is
+    // held in reset. The debouncer starts from its power-up values, so it
+    // needs no reset of its own.
+    de1_soc_debounce #(
+        .STABLE_CYCLES (DEBOUNCE_CYCLES)
+    ) u_key0 (
+        .clk     (CLOCK_50),
+        .rst_n   (1'b1),
+        .btn_n   (KEY[0]),
+        .level   (key0_pressed),
+        .press   ()
+    );
 
     de1_soc_pll u_pll (
         .refclk (CLOCK_50),
-        .rst    (~KEY[0]),
+        .rst    (key0_pressed),
         .outclk (clk),
         .locked (pll_locked)
     );
 
-    // Asynchronous assert, synchronous de-assert.
+    // Asynchronous assert, synchronous de-assert (into the PLL clock domain).
     logic rst_raw_n;
     logic [1:0] rst_sync;
     logic rst_n;
 
-    assign rst_raw_n = KEY[0] & pll_locked;
+    assign rst_raw_n = ~key0_pressed & pll_locked;
 
     always_ff @(posedge clk or negedge rst_raw_n) begin
         if (!rst_raw_n) rst_sync <= 2'b00;
@@ -87,6 +102,7 @@ module de1_soc_wrapper
         .clk     (clk),
         .rst_n   (rst_n),
         .btn_n   (KEY[1]),
+        .level   (),
         .press   (start_press)
     );
 

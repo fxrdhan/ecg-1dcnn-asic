@@ -12,14 +12,25 @@
 //                 - LEDR and HEX0..HEX5 show the expected result, the beat
 //                   number, the cycle-count view (SW[9]) and "----" once SW
 //                   no longer matches the classified beat.
+//                 - with the real core: pred_class, score_normal and
+//                   score_arrhythmia equal the golden model
+//                   (fpga/sim/ecg_demo_expected.hex) and every prediction
+//                   matches the ground-truth label
+//               Then KEY[0]: a glitch shorter than the debounce window must
+//               not reset a running inference; a real bouncy press must
+//               return everything to idle, and the next inference must work.
 //               With +define+STUB_CORE the core is fpga/sim/ecg_cnn_core_stub.sv
-//               and the prediction itself is also checked.
+//               (long compute phase, used to test a second press while busy).
 //
 // Run from the repository root (see fpga/README.md):
-//   iverilog -g2012 -DSIMULATION -DSTUB_CORE -o build/tb_wrap.vvp \
-//       src/ecg_weights_pkg.sv fpga/sim/ecg_cnn_core_stub.sv \
+//   Real core:
+//   iverilog -g2012 -DSIMULATION -o build/tb_wrap.vvp \
+//       src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
+//       src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv \
 //       fpga/de1_soc_seg7_pkg.sv fpga/de1_soc_pll.sv fpga/de1_soc_debounce.sv \
 //       fpga/ecg_demo_rom.sv fpga/de1_soc_wrapper.sv fpga/sim/tb_de1_soc_wrapper.sv
+//   Stub core: add -DSTUB_CORE and replace the six src/ files with
+//       src/ecg_weights_pkg.sv fpga/sim/ecg_cnn_core_stub.sv
 //   vvp build/tb_wrap.vvp [+vcd]
 // =============================================================================
 
@@ -30,6 +41,7 @@ module tb_de1_soc_wrapper;
     localparam int    DEBOUNCE   = 8;
     localparam ROM_FILE   = "fpga/ecg_demo_rom.hex";
     localparam LABEL_FILE = "fpga/ecg_demo_labels.mem";
+    localparam EXP_FILE   = "fpga/sim/ecg_demo_expected.hex";
 
     // Active-low 7-segment patterns ({g,f,e,d,c,b,a}, 0 = lit)
     localparam logic [6:0] P_DASH = ~7'b1000000;
@@ -75,9 +87,13 @@ module tb_de1_soc_wrapper;
     // -------------------------------------------------------------------------
     logic [7:0] rom    [0:511];
     logic       labels [0:15];
+    logic [71:0] expected [0:15];   // {pred[7:0], score_normal, score_arrhythmia}
     initial begin
         $readmemh(ROM_FILE, rom);
         $readmemb(LABEL_FILE, labels);
+`ifndef STUB_CORE
+        $readmemh(EXP_FILE, expected);
+`endif
     end
 
     // -------------------------------------------------------------------------
@@ -113,19 +129,30 @@ module tb_de1_soc_wrapper;
         repeat (n) @(posedge CLOCK_50);
     endtask
 
-    // Bouncy press: a few glitches shorter than the debounce window, a solid
-    // hold, then a bouncy release.
-    task automatic press_key1();
+    // Bouncy press of KEY[k]: a few glitches shorter than the debounce
+    // window, a solid hold, then a bouncy release.
+    task automatic press_key(input int k);
         repeat (3) begin
-            KEY[1] = 1'b0; wait_cycles(2);
-            KEY[1] = 1'b1; wait_cycles(2);
+            KEY[k] = 1'b0; wait_cycles(2);
+            KEY[k] = 1'b1; wait_cycles(2);
         end
-        KEY[1] = 1'b0; wait_cycles(DEBOUNCE + 6);
+        KEY[k] = 1'b0; wait_cycles(DEBOUNCE + 6);
         repeat (2) begin
-            KEY[1] = 1'b1; wait_cycles(2);
-            KEY[1] = 1'b0; wait_cycles(2);
+            KEY[k] = 1'b1; wait_cycles(2);
+            KEY[k] = 1'b0; wait_cycles(2);
         end
-        KEY[1] = 1'b1; wait_cycles(DEBOUNCE + 6);
+        KEY[k] = 1'b1; wait_cycles(DEBOUNCE + 6);
+    endtask
+
+    task automatic press_key1();
+        press_key(1);
+    endtask
+
+    // After a KEY[0] press the PLL re-locks (16 cycles in the simulation
+    // model), then the 2-stage reset synchroniser releases the core.
+    task automatic wait_reset_release();
+        wait (LEDR[6] === 1'b1);
+        wait_cycles(4);
     endtask
 
     // -------------------------------------------------------------------------
@@ -137,14 +164,12 @@ module tb_de1_soc_wrapper;
             $dumpvars(0, tb_de1_soc_wrapper);
         end
 
-        // Reset held on KEY[0]
+        // Power-on: KEY[0] held long enough to pass the debouncer, released.
         KEY = 2'b10;
-        wait_cycles(30);
+        wait_cycles(DEBOUNCE + 20);
+        check(LEDR[6] === 1'b0, "PLL not held in reset while KEY[0] is pressed");
         KEY[0] = 1'b1;
-        // KEY[0] also resets the PLL, so wait for it to re-lock (16 cycles in
-        // the simulation model) plus the 2-stage reset synchroniser.
-        wait (LEDR[6] === 1'b1);
-        wait_cycles(4);
+        wait_reset_release();
 
         check(LEDR[6] === 1'b1, "PLL lock LED not on");
         check(dut.rst_n === 1'b1, "reset not released");
@@ -166,11 +191,9 @@ module tb_de1_soc_wrapper;
             check(HEX4 === hex_digit[b % 10], $sformatf("beat %0d: HEX4 units digit", b));
 
             press_key1();
-`ifdef STUB_CORE
             // Second press while the core is still computing: must be ignored.
             check(LEDR[7] === 1'b1, $sformatf("beat %0d: core not busy during second press", b));
             press_key1();
-`endif
             wait (LEDR[8] === 1'b1);
             wait_cycles(2);
 
@@ -196,7 +219,17 @@ module tb_de1_soc_wrapper;
             check(dut.pred_class === exp_pred,
                   $sformatf("beat %0d: stub pred_class %0b expected %0b", b, dut.pred_class, exp_pred));
 `else
-            exp_pred = dut.pred_class;
+            exp_pred = expected[b][64];
+            check(dut.pred_class === exp_pred,
+                  $sformatf("beat %0d: pred_class %0b, golden model %0b", b, dut.pred_class, exp_pred));
+            check(dut.score_normal === $signed(expected[b][63:32]),
+                  $sformatf("beat %0d: score_normal %0d, golden model %0d",
+                            b, dut.score_normal, $signed(expected[b][63:32])));
+            check(dut.score_arrhythmia === $signed(expected[b][31:0]),
+                  $sformatf("beat %0d: score_arrhythmia %0d, golden model %0d",
+                            b, dut.score_arrhythmia, $signed(expected[b][31:0])));
+            check(exp_pred == labels[b],
+                  $sformatf("beat %0d: demo beat is misclassified (label %0d)", b, labels[b]));
 `endif
             check(LEDR[9] === exp_pred, $sformatf("beat %0d: arrhythmia LED", b));
             check(LEDR[5] === (exp_pred == labels[b]), $sformatf("beat %0d: label-match LED", b));
@@ -223,20 +256,38 @@ module tb_de1_soc_wrapper;
             check({HEX3, HEX2, HEX1, HEX0} === {4{P_DASH}},
                   $sformatf("beat %0d: stale result shown for another beat", b));
 
-            $display("[INFO] beat %2d label=%0d pred=%0d %s cycle_count=%0d",
-                     b, labels[b], exp_pred, (exp_pred == labels[b]) ? "match   " : "MISMATCH", cc);
+            $display("[INFO] beat %2d label=%0d pred=%0d %s score_normal=%0d score_arrhythmia=%0d cycle_count=%0d",
+                     b, labels[b], exp_pred, (exp_pred == labels[b]) ? "match   " : "MISMATCH",
+                     dut.score_normal, dut.score_arrhythmia, cc);
         end
 
-        // Reset in the middle of operation returns everything to idle.
+        // KEY[0] during an inference: a short glitch is filtered, a real
+        // (bouncy) press resets everything back to idle.
         SW = '0;
         wait_cycles(2);
-        KEY[0] = 1'b0;
-        wait_cycles(5);
-        KEY[0] = 1'b1;
-        wait (LEDR[6] === 1'b1);
-        wait_cycles(4);
+        press_key1();
+        check(LEDR[7] === 1'b1, "core not busy before the KEY[0] glitch test");
+        KEY[0] = 1'b0; wait_cycles(DEBOUNCE - 4);
+        KEY[0] = 1'b1; wait_cycles(DEBOUNCE + 4);
+        check(dut.rst_n === 1'b1 && LEDR[6] === 1'b1 && LEDR[7] === 1'b1,
+              "KEY[0] glitch shorter than the debounce window reset the design");
+
+        press_key(0);
+        wait_reset_release();
         check(LEDR[9:7] === 3'b000 && {HEX3, HEX2, HEX1, HEX0} === {4{P_DASH}} && dut.rst_n === 1'b1,
               "KEY[0] reset did not return to idle");
+
+        // And the design still classifies correctly after that reset.
+        start_pulses = 0;
+        n_samples    = 0;
+        press_key1();
+        wait (LEDR[8] === 1'b1);
+        wait_cycles(2);
+        check(start_pulses == 1 && n_samples == 32, "inference after KEY[0] reset did not run");
+`ifndef STUB_CORE
+        check(dut.pred_class === expected[0][64] && dut.score_normal === $signed(expected[0][63:32]),
+              "inference after KEY[0] reset differs from the golden model");
+`endif
 
         $display("============================================================");
         if (errors == 0)
