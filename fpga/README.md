@@ -174,6 +174,6 @@ Verified on the physical DE1-SoC board (`de1_soc_ecg.sof` programmed over USB-Bl
 - **Classification accuracy:** **16/16 (100%)** — 8/8 Normal (`nor`, `LEDR[9]` off) and 8/8 Arrhythmia (`Arr`, `LEDR[9]` on), matching the T04 INT8 golden model and ROM labels (`LEDR[5]` on for all 16 beats).
 - **Latency on hardware:** `SW[9]` reads `0274` hex (**628 cycles**, **12.56 µs** at 50 MHz).
 - **Control checks:** PLL lock (`LEDR[6]` on after reset), stale-result hiding (`HEX3..HEX0` shows `----` when `SW[3:0]` changes before `KEY[1]`), debounced `KEY[1]` under rapid presses (no glitches), and `KEY[0]` reset (`----`, only `LEDR[6]` on) all passed.
-- **Evidence:** [`docs/images/t09_01_quartus_summary.png`](../docs/images/t09_01_quartus_summary.png), [`docs/images/t09_02_de1soc_normal.jpg`](../docs/images/t09_02_de1soc_normal.jpg), [`docs/images/t09_03_de1soc_arrhythmia.jpg`](../docs/images/t09_03_de1soc_arrhythmia.jpg); demo video link _pending_.
+- **Evidence:** [`docs/images/t09_01_quartus_summary.png`](../docs/images/t09_01_quartus_summary.png), [`docs/images/t09_02_de1soc_normal.jpg`](../docs/images/t09_02_de1soc_normal.jpg), [`docs/images/t09_03_de1soc_arrhythmia.jpg`](../docs/images/t09_03_de1soc_arrhythmia.jpg), and [demo video (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view).
 
 The full 16-beat table and check log are in [`t09_board_test.md`](t09_board_test.md).

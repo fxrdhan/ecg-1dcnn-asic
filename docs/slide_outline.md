@@ -112,7 +112,7 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 1. **Board DE1-SoC (Mahesa):**
    - Tunjukkan `KEY[0]` reset → pilih sampel **Normal** di `SW[3:0]` → tekan `KEY[1]` → `HEX`/`LEDR` tampilkan **Normal**.
    - Ganti `SW[3:0]` ke sampel **Aritmia** → tekan `KEY[1]` → `HEX`/`LEDR` tampilkan **Aritmia**.
-   - *(Cadangan jika koneksi proyektor/board bermasalah: putar video demo rekaman `T09`.)*
+   - *(Cadangan jika koneksi proyektor/board bermasalah: putar [video demo rekaman `T09` (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view).)*
 2. **GDSII Layout KLayout (Firdaus):**
    - Buka `librelane/signoff_sky130a/ecg_cnn_core.gds` di KLayout (zoom *die* penuh → zoom ke baris sel standar `sky130_fd_sc_hd`, pin I/O, dan grid daya `met4`/`met5`).
    - Tunjukkan bukti `0 DRC` & `LVS match` di terminal (`manufacturability.rpt`).
