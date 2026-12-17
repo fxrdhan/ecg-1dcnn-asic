@@ -20,7 +20,6 @@ All core inference logic is written as a **single portable SystemVerilog RTL cor
 - **Final Report Draft (Google Docs):** [ACK3DAB3 Final Report — 1D-CNN INT8 ECG](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit)
 - **Presentation Deck (Google Slides):** [ACK3DAB3 Final Presentation — 1D-CNN INT8 ECG](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes)*
 - **Project Google Drive** (Course Materials W1–W7 & Primary References): [APSISDIG — 1D-CNN INT8 EKG](https://drive.google.com/drive/folders/1bXI-NkoI0pWcTzwH4HNJrBrhzp0XqYd0)
-- **Mind Map & Curriculum Mapping (Figma):** [APSISDIG — Figma Mind Map](https://www.figma.com/design/YNjErnFLzXUMuzdYVesD94)
 - **Zotero Bibliography (IEEE BibTeX):** [`docs/references.bib`](docs/references.bib)
 
 ---
