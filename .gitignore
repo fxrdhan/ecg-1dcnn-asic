@@ -59,3 +59,9 @@ fpga/**/output_files/*
 # LibreLane Raw Runs (curated signoff outputs live in librelane/signoff_sky130a/)
 librelane/runs/
 *.tmp
+
+# Individual Task Draft Reports & Local Docs (keep private outside public repo)
+tugas/*/docs/
+*.html
+*.pdf
+*.docx
