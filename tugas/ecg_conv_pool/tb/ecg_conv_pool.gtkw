@@ -1,0 +1,40 @@
+[*]
+[*] GTKWave signal preset - ecg_conv_pool (portable, no user path)
+[*] Usage (from tugas/ecg_conv_pool/tb): gtkwave tb_ecg_conv_pool.vcd ecg_conv_pool.gtkw
+[*]
+[dumpfile] "tb_ecg_conv_pool.vcd"
+[timestart] 0
+[treeopen] tb_ecg_conv_pool.
+[sst_width] 220
+[signals_width] 230
+[sst_expanded] 1
+[sst_vpaned_height] 240
+@200
+-DUT: ecg_conv_pool (16x8 INT8, signed dec)
+@28
+tb_ecg_conv_pool.clk
+tb_ecg_conv_pool.rst_n
+tb_ecg_conv_pool.clr_en
+tb_ecg_conv_pool.pool_init
+tb_ecg_conv_pool.pool_update
+tb_ecg_conv_pool.pool_commit
+@24
+tb_ecg_conv_pool.wr_idx[3:0]
+@424
+tb_ecg_conv_pool.conv_val_in[7:0]
+tb_ecg_conv_pool.pool_max_dbg[7:0]
+@24
+tb_ecg_conv_pool.rd_idx[3:0]
+@424
+tb_ecg_conv_pool.rd_data[7:0]
+@200
+-DUT_BOUNDS (FC_IN_LEN=12)
+@28
+tb_ecg_conv_pool.b_commit
+@24
+tb_ecg_conv_pool.b_wr_idx[3:0]
+tb_ecg_conv_pool.b_rd_idx[3:0]
+@424
+tb_ecg_conv_pool.b_rd_data[7:0]
+[pattern_trace] 1
+[pattern_trace] 0
