@@ -10,14 +10,14 @@
 cd tb
 iverilog -g2001 -Wall -o tb_ecg_input_buf.vvp ..\src\ecg_input_buf.v tb_ecg_input_buf.v
 vvp tb_ecg_input_buf.vvp
-gtkwave tb_ecg_input_buf.vcd
+gtkwave tb_ecg_input_buf.vcd ecg_input_buf.gtkw
 ```
 Hasil terverifikasi: **`PASS: tb_ecg_input_buf (228/228 checks, 0 errors)`** (0 warning `-g2001 -Wall`).
 
 ## 2. Sintesis & Timing FPGA (Quartus Prime Lite 25.1 — Cyclone V `5CSEMA5F31C6`)
 ```powershell
 cd fpga
-D:\altera_lite\25.1std\quartus\bin64\quartus_sh.exe --flow compile ecg_input_buf
+quartus_sh --flow compile ecg_input_buf
 ```
 Hasil di `fpga/reports/` (target `50 MHz` / `20.0 ns`, `VERILOG_2001`):
 - **ALMs:** `148 / 32,070 (< 1%)` | **Registers:** `256` | **Pins:** `30` | **DSP / RAM / PLL:** `0`
@@ -32,8 +32,13 @@ nix develop ~/librelane --command librelane --pdk sky130A librelane/config.json
 
 # Via KLayout (setelah .gds dihasilkan)
 nix develop ~/librelane --command librelane --pdk sky130A --last-run --flow OpenInKLayout librelane/config.json
+# Via Docker Compose (Windows/macOS/Linux, dari folder tugas/ecg_input_buf/)
+docker compose run --rm lint
+docker compose run --rm sim
+docker compose run --rm librelane
 ```
-Untuk eksekusi via Docker di Windows, lihat `tugas/README.md`.
+
+Panduan langkah demi langkah verifikasi mandiri, pengambilan screenshot, dan pembuatan repo GitHub individu tersedia di [`CHECKLIST_VERIFIKASI.md`](CHECKLIST_VERIFIKASI.md) (beserta skrip [`scripts/verify.ps1`](scripts/verify.ps1) untuk Windows dan [`scripts/verify.sh`](scripts/verify.sh) untuk Linux/macOS/WSL2).
 
 Hasil signoff terverifikasi di `librelane/signoff_sky130a/` (`LibreLane v3.0.17`, `sky130A` / `sky130_fd_sc_hd`, `CLOCK_PERIOD = 20.0 ns`):
 - **Die / Core:** `189.04 × 199.76 µm` (`37,762.6 µm²`) / `31,392.6 µm²` | **Util:** `64.56%`
