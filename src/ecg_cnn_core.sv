@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_cnn_core.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Dio Al Iqbal Framoko (101032400060) - T06 Control FSM Lead
 // Description : Portable top-level core: 6-state control FSM (ecg_state_t)
 //               sequencing the T05 datapath (ecg_input_buf, ecg_mac,

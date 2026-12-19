@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_input_buf.v
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Dio Al Iqbal Framoko (101032400060)
 // Description : Standalone Verilog-2001 (IEEE 1364-2001) register-based 1D ECG
 //               sample buffer (INPUT_LEN x DATA_W), derived from

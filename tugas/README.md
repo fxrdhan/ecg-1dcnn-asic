@@ -1,6 +1,6 @@
 # Tugas Subsistem RTL-to-GDSII (Opsi A — 3 Anggota)
 
-Folder ini berisi 3 subsistem fungsional standalone dari proyek **Akselerator 1D-CNN INT8 Klasifikasi Detak Jantung EKG** (`ACK3DAB3 — Aplikasi Sistem Digital`), sudah dikonversi ke **Verilog-2001 (IEEE 1364-2001)** murni dan sepenuhnya terpisah dari branch `feat/mahesa-t08-t09-fpga` maupun `main`.
+Folder ini berisi 3 subsistem fungsional standalone dari proyek **Akselerator 1D-CNN INT8 Klasifikasi Detak Jantung EKG** (`Aplikasi Sistem Digital`), sudah dikonversi ke **Verilog-2001 (IEEE 1364-2001)** murni dan sepenuhnya terpisah dari branch `feat/mahesa-t08-t09-fpga` maupun `main`.
 
 Setiap subfolder bersifat **self-contained** (memiliki `src/`, `tb/`, `fpga/`, `librelane/`, `.gitignore`, dan `README.md`), sehingga bisa langsung di-push sebagai repo GitHub terpisah jika diminta per individu.
 

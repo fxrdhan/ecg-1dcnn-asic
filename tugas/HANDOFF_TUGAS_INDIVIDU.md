@@ -1,6 +1,6 @@
-# Handoff — Tugas Individu RTL-to-GDSII (ACK3DAB3)
+# Handoff — Tugas Individu RTL-to-GDSII (Aplikasi Sistem Digital)
 
-Dokumen ini merangkum seluruh konteks, keputusan, hasil terverifikasi, lingkungan lokal, artefak, dan sisa langkah untuk **tugas individu subsistem RTL-to-GDSII** yang terhubung dengan proyek tugas besar **Low-Power INT8 1D-CNN Hardware Accelerator for ECG Heartbeat Classification** (`ACK3DAB3 — Aplikasi Sistem Digital`, S1 Teknik Komputer, Telkom University).
+Dokumen ini merangkum seluruh konteks, keputusan, hasil terverifikasi, lingkungan lokal, artefak, dan sisa langkah untuk **tugas individu subsistem RTL-to-GDSII** yang terhubung dengan proyek tugas besar **Low-Power INT8 1D-CNN Hardware Accelerator for ECG Heartbeat Classification** (`Aplikasi Sistem Digital`, S1 Teknik Komputer, Telkom University).
 
 - **Tanggal handoff:** 17 Desember 2026 (WIB)
 - **Host pengerjaan:** `Mahesa@LAPTOP-QJ419RK9` (Windows 11 Home Single Language `10.0.26300`)

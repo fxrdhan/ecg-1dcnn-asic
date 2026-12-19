@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : tb/tb_de1_soc_debounce.v
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Mahesa Aria Sadiwa (101032400233)
 // Description : Self-checking Verilog-2001 testbench for de1_soc_debounce.v.
 //               Validates async reset, idle stability, glitch rejection,

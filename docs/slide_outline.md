@@ -1,8 +1,8 @@
 # Presentation Slide Outline & Demo Script (`T12`)
 
-Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A) for **ACK3DAB3 — Aplikasi Sistem Digital** (*Telkom University*), mapped directly to all 6 grading rubric components.
+Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A) for **Aplikasi Sistem Digital** (*Telkom University*), mapped directly to all 6 grading rubric components.
 
-- **Live Google Slides Deck:** [Presentasi Akhir ACK3DAB3 — Akselerator 1D-CNN INT8 EKG (FPGA & ASIC)](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes; only Dio's `Gambar 4.2` on Slide 6 & `Gambar 6.1` waveform on Slide 7 remain as placeholders)*
+- **Live Google Slides Deck:** [Presentasi Akhir Aplikasi Sistem Digital — Akselerator 1D-CNN INT8 EKG (FPGA & ASIC)](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes; only Dio's `Gambar 4.2` on Slide 6 & `Gambar 6.1` waveform on Slide 7 remain as placeholders)*
 - **Deck Language:** Bahasa Indonesia (slide copy & speaker cues ready to paste into Google Slides / Canva / Figma).
 - **Recommended Theme:** Clean academic dark-navy/slate (`#0F172A`) + Telkom crimson accent (`#B91C1C`) + high-contrast white/light-gray content slides so HDL diagrams, waveforms, and KLayout GDSII renders stay crisp on a projector.
 - **Speaker Rotation (balanced ~4–5 min each):**
@@ -16,7 +16,7 @@ Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A
 
 ### Slide 1 — Judul *(~30 dtk | Mahesa)*
 - **Judul:** Perancangan dan Implementasi Akselerator 1D-CNN INT8 Berdaya Rendah untuk Klasifikasi Detak Jantung EKG pada FPGA Intel DE1-SoC dan ASIC Sky130
-- **Subjudul:** ACK3DAB3 — Aplikasi Sistem Digital | Tema 08: AI Accelerator & CNN
+- **Subjudul:** Aplikasi Sistem Digital | Tema 08: AI Accelerator & CNN
 - **Anggota:** Firdaus Arif Ramadhani (`101032300131`), Dio Al Iqbal Framoko (`101032400060`), Mahesa Aria Sadiwa (`101032400233`) — S1 Teknik Komputer, Universitas Telkom
 - **Visual:** Logo Telkom University + thumbnail `docs/images/t10_01_klayout_gdsii_sky130.png` + foto board DE1-SoC (`docs/images/t09_02_de1soc_normal.jpg` & `docs/images/t09_03_de1soc_arrhythmia.jpg`).
 

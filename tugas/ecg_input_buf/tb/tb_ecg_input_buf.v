@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : tb/tb_ecg_input_buf.v
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Dio Al Iqbal Framoko (101032400060)
 // Description : Self-checking Verilog-2001 testbench for ecg_input_buf.v.
 //               Validates async reset, write-enable gating, full 32-entry

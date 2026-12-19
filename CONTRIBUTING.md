@@ -1,4 +1,4 @@
-# Team Contribution Guide (ACK3DAB3 — APSISDIG)
+# Team Contribution Guide (Aplikasi Sistem Digital)
 
 This guide defines the collaboration workflow for **Firdaus**, **Dio**, and **Mahesa** so that portable RTL development, verification, Intel DE1-SoC FPGA integration, LibreLane ASIC physical design, and report writing proceed in parallel without merge conflicts.
 

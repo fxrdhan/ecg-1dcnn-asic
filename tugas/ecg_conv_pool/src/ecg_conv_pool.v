@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_conv_pool.v
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Firdaus Arif Ramadhani (101032300131)
 // Description : Standalone Verilog-2001 (IEEE 1364-2001) fused MaxPool1D
 //               running comparator and pooled feature-map register file

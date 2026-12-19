@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : fpga/de1_soc_wrapper.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
 // Description : Intel DE1-SoC (Cyclone V 5CSEMA5F31C6) board wrapper for the
 //               portable `ecg_cnn_core` (T08). All board-specific logic lives
