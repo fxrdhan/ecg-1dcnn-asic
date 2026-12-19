@@ -1,0 +1,8 @@
+fpga/
+docs/
+librelane/runs/
+librelane/signoff_sky130a/
+*.vvp
+*.vcd
+*.log
+.git*

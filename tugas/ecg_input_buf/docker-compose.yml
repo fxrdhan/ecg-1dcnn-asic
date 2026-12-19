@@ -1,0 +1,60 @@
+# Reproducible Docker Compose setup for ecg_input_buf (Verilog-2001)
+# Usage (from tugas/ecg_input_buf/):
+#   docker compose run --rm sim         # Compile & run Verilog-2001 testbench (writes tb/*.vcd)
+#   docker compose run --rm lint        # Run strict Verilator -Wall lint
+#   docker compose run --rm librelane   # Run full LibreLane v3.0.17 Sky130a RTL-to-GDSII flow
+#   RUN_TAG=my_run docker compose run --rm librelane
+
+services:
+  sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ecg-input-buf:local
+    platform: linux/amd64
+    working_dir: /work
+    volumes:
+      - .:/work
+    command:
+      - sh
+      - -c
+      - "iverilog -g2001 -Wall -o /tmp/tb_ecg_input_buf.vvp src/ecg_input_buf.v tb/tb_ecg_input_buf.v && cd tb && vvp /tmp/tb_ecg_input_buf.vvp"
+
+  lint:
+    image: ecg-input-buf:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    working_dir: /work
+    volumes:
+      - .:/work
+    command:
+      - verilator
+      - --lint-only
+      - -Wall
+      - --top-module
+      - ecg_input_buf
+      - src/ecg_input_buf.v
+
+  librelane:
+    image: ecg-input-buf:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    working_dir: /work/librelane
+    environment:
+      PDK_ROOT: /ciel
+      RUN_TAG: ${RUN_TAG:-sky130a_docker}
+    volumes:
+      - .:/work
+      - librelane-ciel:/ciel
+    command:
+      - sh
+      - -c
+      - 'librelane --pdk sky130A --run-tag "$$RUN_TAG" config.json'
+
+volumes:
+  librelane-ciel:
+    name: librelane-ciel
