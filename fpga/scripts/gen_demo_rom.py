@@ -23,7 +23,7 @@ Info CSV format (header row, 16 rows in the same order as --csv):
   label,record,ann_index,pred,score_normal,score_arrhythmia
 
 The synthetic set exists only so the wrapper can be simulated and compiled
-without the T04 outputs; the committed ROM is generated from the trained
+without the golden model outputs; the committed ROM is generated from the trained
 MIT-BIH demo set (8 Normal + 8 Arrhythmia).
 """
 
@@ -107,7 +107,7 @@ def write_lf(path: Path, lines: list[str]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--csv", type=Path, help="16-row CSV of label,s0..s31 from the T04 golden model")
+    ap.add_argument("--csv", type=Path, help="16-row CSV of label,s0..s31 from the golden model")
     ap.add_argument("--info", type=Path, help="demo16_info.csv: record, golden prediction and scores per beat")
     ap.add_argument("--out-dir", type=Path, default=FPGA_DIR)
     args = ap.parse_args()

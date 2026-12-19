@@ -27,15 +27,15 @@ All architectural dimensions, FSM enum states, quantization constants, and looku
 | `POOL_SIZE`, `POOL_OUT_LEN` | `7`, `4` | `FC_IN_LEN = 16`, `FC_ADDR_W = 4` | Fused MaxPool1D (4 temporal bins per filter = 128 flip-flops in `ecg_conv_pool`) |
 | `CONV_MULT`, `CONV_SHIFT` | `16'd16384`, `5'd16` *(placeholder)* | `logic [15:0]`, `logic [4:0]` | Integer-only rescaling (Jacob et al., CVPR 2018): `M = 2^(-CONV_SHIFT) * CONV_MULT` |
 | `NUM_CLASSES` | `2` | `int` | Binary screening: `1'b0` = Normal, `1'b1` = Arrhythmia (32 FC weight bytes + 2 `INT32` biases) |
-| `get_conv_weight`, `get_conv_bias`, `get_fc_weight`, `get_fc_bias` | `automatic` functions | `unique case` | **Preserve all parameter names and function signatures** when exporting trained MIT-BIH weights from Python (`T04`) |
+| `get_conv_weight`, `get_conv_bias`, `get_fc_weight`, `get_fc_bias` | `automatic` functions | `unique case` | **Preserve all parameter names and function signatures** when exporting trained MIT-BIH weights from Python |
 
-> **Area Optimization Note for `T06` (Dio):** Inside `src/ecg_cnn_core.sv`, tie `ecg_mac.mult_in` directly to `CONV_MULT` and `ecg_mac.shift_in` directly to `CONV_SHIFT` from `ecg_weights_pkg`. Constant folding cuts `ecg_mac` Sky130a cell area by **4.56×** (verified in `T05` Yosys synthesis).
+> **Area Optimization Note:** Inside `src/ecg_cnn_core.sv`, tie `ecg_mac.mult_in` directly to `CONV_MULT` and `ecg_mac.shift_in` directly to `CONV_SHIFT` from `ecg_weights_pkg`. Constant folding cuts `ecg_mac` Sky130a cell area by **4.56×** (verified in Yosys synthesis).
 
 ---
 
 ## 3. Portable Core Top-Level Port Contract (`src/ecg_cnn_core.sv`)
 
-The top-level module name referenced by `librelane/config.json` (`DESIGN_NAME`), the full-core testbench (`T07`), and the FPGA wrapper (`T08`) is **`ecg_cnn_core`**.
+The top-level module name referenced by `librelane/config.json` (`DESIGN_NAME`), the full-core testbench, and the FPGA wrapper is **`ecg_cnn_core`**.
 
 | Port Name | Direction | Width | SystemVerilog Type | Function |
 | :--- | :---: | :---: | :--- | :--- |
@@ -56,7 +56,7 @@ The top-level module name referenced by `librelane/config.json` (`DESIGN_NAME`),
 
 ---
 
-## 4. Six-State Control FSM Contract (`ecg_state_t` — Owner: Dio `T06`)
+## 4. Six-State Control FSM Contract (`ecg_state_t` — Owner: Dio)
 
 The enum definition is already provided in `ecg_weights_pkg::ecg_state_t`:
 
@@ -71,7 +71,7 @@ The enum definition is already provided in `ecg_weights_pkg::ecg_state_t`:
 
 ---
 
-## 5. Datapath Sub-Module Interfaces (`src/` — Completed in `T05`)
+## 5. Datapath Sub-Module Interfaces (`src/`)
 
 These four modules are already implemented, lint-clean, and verified (755/755 checks PASS) for direct instantiation inside `src/ecg_cnn_core.sv`:
 
@@ -93,7 +93,7 @@ These four modules are already implemented, lint-clean, and verified (755/755 ch
 
 ---
 
-## 6. Intel DE1-SoC Wrapper Contract (`fpga/de1_soc_wrapper.sv` — Owner: Mahesa `T08`)
+## 6. Intel DE1-SoC Wrapper Contract (`fpga/de1_soc_wrapper.sv` — Owner: Mahesa)
 
 - **Target Device:** Intel Cyclone V **`5CSEMA5F31C6`** (Terasic DE1-SoC).
 - **Strict Separation:** Instantiate `ecg_cnn_core` directly without editing any file inside `src/`.
@@ -109,7 +109,7 @@ These four modules are already implemented, lint-clean, and verified (755/755 ch
 
 ---
 
-## 7. Python Golden Model Export Contract (`tb/golden/` — Owner: Dio `T04`)
+## 7. Python Golden Model Export Contract (`tb/golden/` — Owner: Dio)
 
 The Python training and quantization pipeline in `tb/golden/` must export three verified artifacts:
 1. **RTL Weights & Quantization Package:** Update `CONV_MULT`, `CONV_SHIFT`, `get_conv_weight`, `get_conv_bias`, `get_fc_weight`, and `get_fc_bias` in `src/ecg_weights_pkg.sv` while preserving all parameter names and function signatures.

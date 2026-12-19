@@ -1,4 +1,4 @@
-# Python dependencies for T04 Golden Model (MIT-BIH 1D-CNN INT8)
+# Python dependencies for Golden Model (MIT-BIH 1D-CNN INT8)
 # Install: python3 -m venv .venv && source .venv/bin/activate && pip install -r tb/requirements.txt
 # Windows PowerShell: python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r tb/requirements.txt
 

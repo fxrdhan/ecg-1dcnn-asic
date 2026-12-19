@@ -2,7 +2,7 @@
 // File        : tb/tb_ecg_cnn_core.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Course      : Digital System Applications (Telkom University)
-// Author      : Dio Al Iqbal Framoko (101032400060) - T07 Verification Lead
+// Author      : Dio Al Iqbal Framoko (101032400060) - Verification Lead
 // Description : Self-checking full-core testbench for src/ecg_cnn_core.sv.
 //
 //   Bit-exact check of pred_class, score_normal and score_arrhythmia against

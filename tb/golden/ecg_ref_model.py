@@ -3,7 +3,7 @@
 
 Reads the architecture constants and the constant weight/bias lookup tables
 straight from src/ecg_weights_pkg.sv, so the model always matches whatever the
-RTL currently synthesizes (placeholder weights today, T04-exported weights
+RTL currently synthesizes (placeholder weights today, golden-model-exported weights
 later). Pure Python, no third-party dependencies.
 
 Pipeline (identical integer arithmetic to the RTL):

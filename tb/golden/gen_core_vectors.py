@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate bit-exact verification vectors for tb/tb_ecg_cnn_core.sv (T07).
+"""Generate bit-exact verification vectors for tb/tb_ecg_cnn_core.sv.
 
 Outputs (tb/vectors/):
   core_inputs.hex    N beats x 32 samples, one 2-digit hex INT8 per line,
@@ -10,7 +10,7 @@ Outputs (tb/vectors/):
 
 Beat set: edge cases (zeros, saturation, alternating extremes, ramps), synthetic
 ECG-like Normal/PVC shapes, random INT8, and -- if present -- the real MIT-BIH
-test beats exported by the T04 golden model (tb/golden/out/test_beats.csv).
+test beats exported by the golden model (tb/golden/out/test_beats.csv).
 
 Expected values come from ecg_ref_model.py, which reads src/ecg_weights_pkg.sv,
 so re-run this script whenever the weights change:

@@ -2,7 +2,7 @@
 // File        : fpga/sim/tb_de1_soc_wrapper.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : Self-checking testbench for fpga/de1_soc_wrapper.sv (T08).
+// Description : Self-checking testbench for fpga/de1_soc_wrapper.sv.
 //               For each of the 16 ROM beats it presses a bouncing KEY[1],
 //               then checks:
 //                 - exactly one start pulse reaches the core (bounces and a

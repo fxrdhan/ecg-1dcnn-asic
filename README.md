@@ -16,7 +16,7 @@ All core inference logic is written as a **single portable SystemVerilog RTL cor
 - **Technical Specification & Interface Contract (Read First):** [`docs/spec.md`](docs/spec.md)
 - **Contribution & Git Workflow Guide:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - **LibreLane ASIC Flow Guide:** [`librelane/README.md`](librelane/README.md)
-- **Notion Project Hub** (Task Tracker, Daily Progress Logs, Technical Docs `D01`–`D06`): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
+- **Notion Project Hub** (Internal Task Tracker, Daily Progress Logs, Technical Docs): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
 - **Final Report Draft (Google Docs):** [Final Report — 1D-CNN INT8 ECG](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit)
 - **Presentation Deck (Google Slides):** [Final Presentation — 1D-CNN INT8 ECG](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes)*
 - **Project Google Drive** (Course Materials W1–W7 & Primary References): [APSISDIG — 1D-CNN INT8 EKG](https://drive.google.com/drive/folders/1bXI-NkoI0pWcTzwH4HNJrBrhzp0XqYd0)
@@ -57,7 +57,7 @@ cd ecg-1dcnn-asic
 
 > **Before writing code:** Read [`docs/spec.md`](docs/spec.md) (locked 12-port `ecg_cnn_core` interface, 5 architecture parameters in `ecg_weights_pkg.sv`, and datapath/wrapper contracts) and [`CONTRIBUTING.md`](CONTRIBUTING.md) (branching, PR workflow, and strict `src/` portability rules).
 
-### 1. Dio — Golden Model, Control FSM & Testbench (`T04`, `T06`, `T07`)
+### 1. Dio — Golden Model, Control FSM & Testbench
 
 Install **Python 3.10+** and open-source RTL simulation tools (**Verilator**, **Icarus Verilog**, **Surfer**). Intel Quartus and Nix/LibreLane are **not** required.
 
@@ -76,7 +76,7 @@ Install **Python 3.10+** and open-source RTL simulation tools (**Verilator**, **
   - **Windows (recommended via WSL2 Ubuntu):** `sudo apt update && sudo apt install -y verilator iverilog` (or download the standalone [YosysHQ OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases) for native Windows) and install [Surfer](https://surfer-project.org/) to view `.vcd` waveforms.
   - **macOS (Homebrew):** `brew install verilator icarus-verilog surfer`
 
-### 2. Mahesa — Intel DE1-SoC FPGA Integration (`T02`, `T03`, `T08`, `T09`)
+### 2. Mahesa — Intel DE1-SoC FPGA Integration
 
 Install Intel FPGA tools on Windows or Linux. Nix and LibreLane are **not** required.
 
@@ -84,7 +84,7 @@ Install Intel FPGA tools on Windows or Linux. Nix and LibreLane are **not** requ
 - **Intel FPGA USB-Blaster II Driver** (bundled with Quartus) for flashing `.sof` bitstreams onto the physical DE1-SoC board.
 - *(Optional for local practice without hardware)* **DESim** or **Icarus Verilog** for wrapper pre-board simulation.
 
-### 3. Firdaus — Core Datapath & LibreLane ASIC Flow (`T05`, `T10`, `T11`)
+### 3. Firdaus — Core Datapath & LibreLane ASIC Flow
 
 - **Verilator `5.054`**, **Icarus Verilog `13.0`**, and **Surfer `0.7.0`** for static lint and datapath unit verification.
 - **Determinate Nix** (package manager on macOS/Linux/WSL2, not NixOS) configured with the FOSSi binary cache (`https://nix-cache.fossi-foundation.org`), **LibreLane `v3.0.17`**, and PDK **`sky130A`** (`sky130_fd_sc_hd`). See [`librelane/README.md`](librelane/README.md) for full run and KLayout commands.
@@ -103,7 +103,7 @@ iverilog -g2012 -o /tmp/tb_datapath.vvp \
   src/ecg_conv_pool.sv src/ecg_fc_argmax.sv tb/tb_datapath_unit.sv
 vvp /tmp/tb_datapath.vvp
 
-# 3. Full-core lint (once src/ecg_cnn_core.sv is merged in T06)
+# 3. Full-core lint (src/ecg_cnn_core.sv)
 # verilator --lint-only -Wall --top-module ecg_cnn_core src/*.sv
 ```
 
@@ -156,17 +156,17 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 
 ## Project Deliverable Checklist
 
-- [x] Core datapath RTL (`T05`, [PR #1](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/1), [PR #5](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/5)): `ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv` — 755/755 unit checks PASS, Quartus 25.1 & Yosys Sky130a clean
-- [x] LibreLane v3.0.17 configuration (`T10` prep, [PR #2](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/2)): `librelane/config.json` and `librelane/constraints.sdc` validated
+- [x] Core datapath RTL ([PR #1](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/1), [PR #5](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/5)): `ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv` — 755/755 unit checks PASS, Quartus 25.1 & Yosys Sky130a clean
+- [x] LibreLane v3.0.17 configuration ([PR #2](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/2)): `librelane/config.json` and `librelane/constraints.sdc` validated
 - [x] In-repo architecture & interface specification (`docs/spec.md`) and Zotero BibTeX (`docs/references.bib`)
-- [x] Python INT8 Golden Model on MIT-BIH (`T04`, [PR #7](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/7)): De Chazal DS1→DS2 (`86.4%` INT8 DS2, `99.57%` Float/INT8 agreement), trained weights exported to `src/ecg_weights_pkg.sv` + `demo16.csv`
-- [x] Control FSM & top-level `src/ecg_cnn_core.sv` (`T06`, [PR #6](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/6)) + full-core self-checking testbench & `.vcd` (`T07`, [PR #8](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/8)): 289/289 beats PASS (Icarus & Verilator), strict Verilator `-Wall` 0 warnings
-- [x] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and physical board test (`T08`–`T09`, [PR #11](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/11)): `419` ALMs (`1.31%`), `634` registers, `4,096` bit ROM (`1` M10K; core `0` bit), `3` DSP, `60.96 MHz` Slow 85°C (`+3.596 ns` setup, `+0.321 ns` hold), `16/16` beats PASS + `5/5` control checks (`0` lines changed in `src/`; [demo video](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view))
-- [x] Full-core LibreLane Sky130a signoff (`T10`, [PR #9](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/9)): `0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `87.32 MHz` typical (`4.54 mW`, `0.159 mm²` die), KLayout GDSII render + [`docs/log_analysis.md`](docs/log_analysis.md) (`T11`)
-- [x] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2 (`T13`): `80/80` LibreLane stages PASS (`0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `0` setup/hold/cap/slew violations across all 3 corners including `125°C/1.08 V` at `58.26 MHz`, `91.88 MHz` typical, `6.71 mW`, `0.238 mm²` die) — artifacts in [`librelane/signoff_ihp_sg13g2/`](librelane/signoff_ihp_sg13g2/) & analysis in [`docs/log_analysis.md`](docs/log_analysis.md#7-cross-pdk-asic-comparison-skywater-sky130a-vs-ihp-sg13g2-t13-bonus)
+- [x] Python INT8 Golden Model on MIT-BIH ([PR #7](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/7)): De Chazal DS1→DS2 (`86.4%` INT8 DS2, `99.57%` Float/INT8 agreement), trained weights exported to `src/ecg_weights_pkg.sv` + `demo16.csv`
+- [x] Control FSM & top-level `src/ecg_cnn_core.sv` ([PR #6](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/6)) + full-core self-checking testbench & `.vcd` ([PR #8](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/8)): 289/289 beats PASS (Icarus & Verilator), strict Verilator `-Wall` 0 warnings
+- [x] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and physical board test ([PR #11](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/11)): `419` ALMs (`1.31%`), `634` registers, `4,096` bit ROM (`1` M10K; core `0` bit), `3` DSP, `60.96 MHz` Slow 85°C (`+3.596 ns` setup, `+0.321 ns` hold), `16/16` beats PASS + `5/5` control checks (`0` lines changed in `src/`; [demo video](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view))
+- [x] Full-core LibreLane Sky130a signoff ([PR #9](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/9)): `0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `87.32 MHz` typical (`4.54 mW`, `0.159 mm²` die), KLayout GDSII render + [`docs/log_analysis.md`](docs/log_analysis.md)
+- [x] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2: `80/80` LibreLane stages PASS (`0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `0` setup/hold/cap/slew violations across all 3 corners including `125°C/1.08 V` at `58.26 MHz`, `91.88 MHz` typical, `6.71 mW`, `0.238 mm²` die) — artifacts in [`librelane/signoff_ihp_sg13g2/`](librelane/signoff_ihp_sg13g2/) & analysis in [`docs/log_analysis.md`](docs/log_analysis.md#7-cross-pdk-asic-comparison-skywater-sky130a-vs-ihp-sg13g2-bonus)
 - [x] Standalone Verilog-2001 subsystem packages under [`tugas/`](tugas/) ([PR #13](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/13))
-- [x] Final report ([Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit): 116 pages / 46 body pages across Bab I–VII + Daftar Pustaka + Lampiran A–E, 12/12 figures including [PR #14](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/14) and original Bab II literature figures, 4/4 auto-generated TOCs refreshed with 0 page mismatches, 65 in-text / 119 total live Zotero IEEE links across `[1]`–`[14]`, 0 placeholders) and [presentation deck](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) ([`docs/slide_outline.md`](docs/slide_outline.md), 14/14 slides with speaker notes & all figures, 0 placeholders) (`T12`)
-- [ ] Live demo & Q&A rehearsal (DE1-SoC board + KLayout GDSII + slides, `T12`)
+- [x] Final report ([Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit): 116 pages / 46 body pages across Bab I–VII + Daftar Pustaka + Lampiran A–E, 12/12 figures including [PR #14](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/14) and original Bab II literature figures, 4/4 auto-generated TOCs refreshed with 0 page mismatches, 65 in-text / 119 total live Zotero IEEE links across `[1]`–`[14]`, 0 placeholders) and [presentation deck](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) ([`docs/slide_outline.md`](docs/slide_outline.md), 14/14 slides with speaker notes & all figures, 0 placeholders)
+- [ ] Live demo & Q&A rehearsal (DE1-SoC board + KLayout GDSII + slides)
 
 ---
 

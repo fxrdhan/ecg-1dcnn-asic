@@ -27,12 +27,12 @@ Every file in `src/` must compile and synthesize identically in **Intel Quartus 
    - Define FSM states using `typedef enum logic [...]` (`ecg_weights_pkg::ecg_state_t`, 6 states).
 3. **Mandatory Lint & Simulation Before Merge:** Every change in `src/` must pass static lint with zero errors and zero critical warnings:
    ```bash
-   # Datapath leaf lint (before T06 full-core integration)
+   # Datapath leaf lint
    for m in ecg_mac ecg_input_buf ecg_conv_pool ecg_fc_argmax; do
      verilator --lint-only -Wall --top-module "$m" "src/${m}.sv"
    done
 
-   # Full-core lint (once src/ecg_cnn_core.sv is added in T06)
+   # Full-core lint
    verilator --lint-only -Wall --top-module ecg_cnn_core src/*.sv
    ```
 
@@ -51,7 +51,7 @@ All shared parameters and top-level port contracts are locked in [`docs/spec.md`
 | `librelane/` (`config.json`, Sky130a signoff, KLayout) | **Firdaus** | Runs LibreLane on the exact same `src/` files without modification |
 | `docs/` (`spec.md`, log analysis, `references.bib`, images) | **All Members** | Mahesa leads specs/diagrams; Firdaus leads ASIC log & FPGA vs. ASIC analysis |
 
-Any change to architecture parameters (`INPUT_LEN`, filter count, kernel size, quantization shift) or the 12 top-level ports of `ecg_cnn_core.sv` must be agreed upon by the team first and updated in [`docs/spec.md`](docs/spec.md) and Notion `D04`.
+Any change to architecture parameters (`INPUT_LEN`, filter count, kernel size, quantization shift) or the 12 top-level ports of `ecg_cnn_core.sv` must be agreed upon by the team first and updated in [`docs/spec.md`](docs/spec.md).
 
 ---
 

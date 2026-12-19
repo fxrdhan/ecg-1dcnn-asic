@@ -1,11 +1,11 @@
-# ASIC Signoff Log Analysis & FPGA vs. ASIC Comparison (`T11`)
+# ASIC Signoff Log Analysis & FPGA vs. ASIC Comparison
 
 Detailed post-signoff analysis of the **Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator (`ecg_cnn_core`)** taken through the open-source **LibreLane v3.0.17 Classic RTL-to-GDSII Flow** on **SkyWater Sky130a (`sky130_fd_sc_hd`)** and compared side-by-side against **Intel Quartus Prime Lite 25.1** on an **Intel DE1-SoC (Cyclone V `5CSEMA5F31C6`)** using the exact same portable SystemVerilog RTL in [`src/`](../src/).
 
-- **Signoff Run Tag:** `t10_sky130a_final` (curated artifacts in [`librelane/signoff_sky130a/`](../librelane/signoff_sky130a/))
-- **RTL Commit Base:** `731d44e` (`T04` trained MIT-BIH weights + `T05` datapath + `T06` 6-state FSM + `T07` 289/289 bit-exact TB + strict Verilator `-Wall` 0 warnings)
+- **Signoff Artifacts:** [`librelane/signoff_sky130a/`](../librelane/signoff_sky130a/)
+- **RTL Commit Base:** `731d44e` (trained MIT-BIH weights + datapath + 6-state FSM + 289/289 bit-exact TB + strict Verilator `-Wall` 0 warnings)
 - **Target Clock:** `50 MHz` (`20.0 ns` period, uniform across `librelane/constraints.sdc` and Quartus DE1-SoC `CLOCK_50`)
-- **GDSII Visual Render:** [`docs/images/t10_01_klayout_gdsii_sky130.png`](images/t10_01_klayout_gdsii_sky130.png)
+- **GDSII Visual Render:** [`docs/images/asic_klayout_gdsii_sky130.png`](images/asic_klayout_gdsii_sky130.png)
 
 ---
 
@@ -127,7 +127,7 @@ Source log: [`librelane/signoff_sky130a/power_nom_tt.rpt`](../librelane/signoff_
 
 ## 5. Physical Signoff Verification & Optimization Log (`AREA 0` → `DELAY 4`)
 
-### Physical Signoff Checklist (`t10_sky130a_final`)
+### Physical Signoff Checklist (`librelane/signoff_sky130a/`)
 
 | Signoff Gate | Tool & Log File | Result |
 | :--- | :--- | :---: |
@@ -140,7 +140,7 @@ Source log: [`librelane/signoff_sky130a/power_nom_tt.rpt`](../librelane/signoff_
 
 ### Engineering Optimization Progression (Zero Changes to `src/`)
 
-During `T10` bring-up, two real physical-design issues were encountered and resolved cleanly inside `librelane/config.json` without modifying a single line of `src/`:
+During LibreLane Sky130a bring-up, two real physical-design issues were encountered and resolved cleanly inside `librelane/config.json` without modifying a single line of `src/`:
 
 1. **SystemVerilog Package Order (`Verilator.Lint`):** Expanding `dir::../src/*.sv` alphabetically loaded `ecg_cnn_core.sv` before `ecg_weights_pkg.sv`, triggering an IEEE 1800-2023 forward-typedef error on `ecg_state_t`. Replacing the glob with an explicit package-first `VERILOG_FILES` list solved it deterministically.
 2. **Trained Requantizer Multiplier Depth (`AREA 0` → `DELAY 4` + Multi-Corner Resizer):** Replacing the placeholder `CONV_MULT = 16384` ($2^{14}$, a single wire shift) with the MIT-BIH trained `CONV_MULT = 47827` (`0xBAD3`, 10 set bits) turned `ecg_mac`'s requantizer into a multi-level constant-folded adder tree. Under `AREA 0`, Yosys/ABC synthesized a deep ripple-carry tree that suffered heavy glitching (`21.57 mW`) and `-8.15 ns` slow-corner setup slack. Switching to `DELAY 4` plus Sky130a multi-corner `RSZ_CORNERS` + `RUN_POST_GRT_RESIZER_TIMING: true` cut worst-corner total power by **4.0×** (`21.57 mW → 5.34 mW`) and boosted typical `Fmax` by **`+17.0 MHz`** (`70.3 MHz → 87.32 MHz`):
@@ -155,7 +155,7 @@ During `T10` bring-up, two real physical-design issues were encountered and reso
 
 ## 6. Side-by-Side Comparison: FPGA (Intel DE1-SoC) vs. ASIC (Sky130a)
 
-Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/`** with zero vendor primitives and zero RTL modifications. FPGA figures below are from Intel Quartus Prime Lite `25.1std.0 Build 1129` on Cyclone V `5CSEMA5F31C6` with the final DE1-SoC wrapper (`PR #11`, `fpga/reports/`, **16/16** physical board beats verified); ASIC figures are from LibreLane `v3.0.17` `t10_sky130a_final` on Sky130a (`sky130_fd_sc_hd`).
+Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/`** with zero vendor primitives and zero RTL modifications. FPGA figures below are from Intel Quartus Prime Lite `25.1std.0 Build 1129` on Cyclone V `5CSEMA5F31C6` with the final DE1-SoC wrapper (`PR #11`, `fpga/reports/`, **16/16** physical board beats verified); ASIC figures are from LibreLane `v3.0.17` (`librelane/signoff_sky130a/`) on Sky130a (`sky130_fd_sc_hd`).
 
 | Comparison Aspect | FPGA — Intel DE1-SoC (Cyclone V, 28 nm) | ASIC — LibreLane (Sky130a, 130 nm) | Engineering Trade-Off & Root Cause |
 | :--- | :--- | :--- | :--- |
@@ -165,21 +165,21 @@ Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/
 | **Maximum Frequency ($F_{\max}$)** | **`60.96 MHz`** (Slow 1100 mV 85°C `divclk`; setup slack `+3.596 ns`, hold `+0.321 ns`; Slow 0°C `60.61 MHz` / `+3.502 ns`; worst hold `+0.172 ns` Fast 0°C) | **`87.32 MHz`** (`nom_tt_025C_1v80`, `+8.548 ns` slack) / **`45.54 MHz`** (`max_ss_100C_1v60` 100°C/1.60 V) | Despite using an older `130 nm` node vs. `28 nm` Cyclone V, the ASIC achieves **1.43× higher typical $F_{\max}$** because direct metal interconnects avoid FPGA programmable switch-matrix routing delays; at worst-case `100°C/1.60 V`, `130 nm` transistor delay makes `ss` slower than `28 nm` Cyclone V Slow 85°C. |
 | **Critical Path Structure** | `u_core\|tap_q[2]` → `mac_req_en` → cascaded 2-DSP requantizer → round/ReLU/sat → MaxPool → `u_conv_pool\|fmap_mem[10][6]`, `16.203 ns` data delay (`51%` cell / `49%` IC, 10 logic levels, `fpga/reports/de1_soc_ecg.critical_path_slow85c.rpt`) | `tap_q[1]` (`dfrtp_2`) → `rq_fire` buffer tree → constant-folded `×47827` requantizer (`xor2`/`xnor2`/AOI/OAI) → `u_conv_pool.fmap_mem[16]` (`dfrtp_2`), `10.95 ns` combinational delay (`nom_tt`) | Both flows hit the exact same architectural bottleneck (`mac_req_en` → requantizer → MaxPool); FPGA hides multiplication inside 2 cascaded DSP blocks yet pays `49%` (`7.93 ns`) in programmable interconnect delay. |
 | **Silicon Area / Footprint** | Fixed Cyclone V SoC die (`5CSEMA5F31C6`, `< 2%` logic utilized; massive unused silicon) | **`393.1 × 403.82 µm` (`0.159 mm²` die)**; `0.145 mm²` core at `58.40%` utilization | ASIC uses only the exact `0.159 mm²` required by `ecg_cnn_core`—orders of magnitude smaller than a discrete FPGA package, enabling miniature wearable ECG patches. |
-| **Power & Energy per Beat** | Board/chip static + dynamic FPGA overhead *(Quartus Power Analyzer optional in `T09`; Cyclone V static power typically hundreds of mW)* | **`4.54 mW` typical (`5.34 mW` worst `ff` corner)** @ 50 MHz; **`75.8 nW` leakage**; **`56.97 nJ/beat`** | ASIC eliminates FPGA configuration SRAM and unused routing-switch leakage, cutting static leakage to `75.8 nW`—making coin-cell wearable operation feasible. |
-| **Design Iteration & Cost** | **`09:06` (`9m 06s`)** full compile to `.sof` (`fpga/reports/de1_soc_ecg.flow.rpt`); zero NRE; ideal for rapid prototyping and live board verification (`T09`) | **~6 min** (`5m 39s`) local PnR/signoff per iteration; high tapeout NRE & months of fabrication lead time; lowest unit cost & power at volume | Classic FPGA-to-ASIC progression: prototype and validate live ECG classification on DE1-SoC first, then freeze RTL for Sky130a GDSII tapeout. |
+| **Power & Energy per Beat** | Board/chip static + dynamic FPGA overhead *(Quartus Power Analyzer optional; Cyclone V static power typically hundreds of mW)* | **`4.54 mW` typical (`5.34 mW` worst `ff` corner)** @ 50 MHz; **`75.8 nW` leakage**; **`56.97 nJ/beat`** | ASIC eliminates FPGA configuration SRAM and unused routing-switch leakage, cutting static leakage to `75.8 nW`—making coin-cell wearable operation feasible. |
+| **Design Iteration & Cost** | **`09:06` (`9m 06s`)** full compile to `.sof` (`fpga/reports/de1_soc_ecg.flow.rpt`); zero NRE; ideal for rapid prototyping and live board verification | **~6 min** (`5m 39s`) local PnR/signoff per iteration; high tapeout NRE & months of fabrication lead time; lowest unit cost & power at volume | Classic FPGA-to-ASIC progression: prototype and validate live ECG classification on DE1-SoC first, then freeze RTL for Sky130a GDSII tapeout. |
 
 ---
 
-## 7. Cross-PDK ASIC Comparison: SkyWater Sky130a vs. IHP SG13G2 (`T13` Bonus)
+## 7. Cross-PDK ASIC Comparison: SkyWater Sky130a vs. IHP SG13G2 (Bonus)
 
 To validate that `src/` and `librelane/` are truly PDK-agnostic (not only vendor-agnostic between FPGA and ASIC), the **exact same 6 RTL files (`src/*.sv`), `librelane/config.json`, and `librelane/constraints.sdc`** were executed end-to-end on the open-source **IHP SG13G2** `130 nm` BiCMOS PDK (`sg13g2_stdcell`, nominal `1.20 V`, PDK revision `c4b8b4e5`) using LibreLane `v3.0.17`:
 
 ```bash
 nix develop ~/.cache/librelane-devshell --command \
-  librelane --pdk ihp-sg13g2 --run-tag t13_ihp_sg13g2_v1 librelane/config.json
+  librelane --pdk ihp-sg13g2 --run-tag ihp_sg13g2_signoff librelane/config.json
 ```
 
-- **Run Result:** **`80 / 80` stages PASS** on the first try (`13m 13s`), curated artifacts in [`librelane/signoff_ihp_sg13g2/`](../librelane/signoff_ihp_sg13g2/), KLayout GDSII render in [`docs/images/t13_01_klayout_gdsii_ihp_sg13g2.png`](images/t13_01_klayout_gdsii_ihp_sg13g2.png). *(The `106` Verilator lint warnings reported inside the flow are solely `%Warning-TIMESCALEMOD` on auto-generated IHP `.bb.v` blackbox stdcell wrappers lacking `` `timescale ``; `src/` remains `0` warnings.)*
+- **Run Result:** **`80 / 80` stages PASS** on the first try (`13m 13s`), curated artifacts in [`librelane/signoff_ihp_sg13g2/`](../librelane/signoff_ihp_sg13g2/), KLayout GDSII render in [`docs/images/asic_klayout_gdsii_ihp_sg13g2.png`](images/asic_klayout_gdsii_ihp_sg13g2.png). *(The `106` Verilator lint warnings reported inside the flow are solely `%Warning-TIMESCALEMOD` on auto-generated IHP `.bb.v` blackbox stdcell wrappers lacking `` `timescale ``; `src/` remains `0` warnings.)*
 
 ### Side-by-Side 130 nm Cross-PDK Signoff Table (`50 MHz` / `20.0 ns` Target)
 

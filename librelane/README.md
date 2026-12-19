@@ -1,6 +1,6 @@
-# LibreLane RTL-to-GDSII ASIC Flow (`T10` & `T11`)
+# LibreLane RTL-to-GDSII ASIC Flow
 
-This directory contains the validated **LibreLane v3.0.17** configuration for synthesizing and placing/routing the portable top-level core `ecg_cnn_core` (`src/*.sv`) onto the open **SkyWater `sky130A`** PDK (`sky130_fd_sc_hd`), along with optional cross-PDK support for **IHP SG13G2** (`T13`).
+This directory contains the validated **LibreLane v3.0.17** configuration for synthesizing and placing/routing the portable top-level core `ecg_cnn_core` (`src/*.sv`) onto the open **SkyWater `sky130A`** PDK (`sky130_fd_sc_hd`), along with optional cross-PDK support for **IHP SG13G2**.
 
 ---
 
@@ -13,9 +13,9 @@ This directory contains the validated **LibreLane v3.0.17** configuration for sy
 
 ## 2. Execution Commands (macOS Apple Silicon / Linux / WSL2 via Nix)
 
-Ensure `src/ecg_cnn_core.sv` (`T06`, Dio) and trained weights in `src/ecg_weights_pkg.sv` (`T04`, Dio) are merged to `main` and pass `T07` verification before running full signoff:
+Ensure `src/ecg_cnn_core.sv` and trained weights in `src/ecg_weights_pkg.sv` pass verification before running full signoff:
 
-### Run Full Sky130a Signoff (`T10`)
+### Run Full Sky130a Signoff
 
 ```bash
 nix develop ~/librelane --command librelane --pdk sky130A librelane/config.json
@@ -27,7 +27,7 @@ nix develop ~/librelane --command librelane --pdk sky130A librelane/config.json
 nix develop ~/librelane --command librelane --pdk sky130A --last-run --flow OpenInKLayout librelane/config.json
 ```
 
-### Optional: Cross-PDK Comparison on IHP SG13G2 (`T13`)
+### Optional: Cross-PDK Comparison on IHP SG13G2
 
 ```bash
 nix develop ~/librelane --command librelane --pdk ihp-sg13g2 librelane/config.json
@@ -35,7 +35,7 @@ nix develop ~/librelane --command librelane --pdk ihp-sg13g2 librelane/config.js
 
 ---
 
-## 3. Signoff Log Map for Chapter VI Analysis (`T11` & Notion `D05`)
+## 3. Signoff Log Map for Chapter VI Analysis
 
 After a run completes under `librelane/runs/RUN_<timestamp>/`:
 

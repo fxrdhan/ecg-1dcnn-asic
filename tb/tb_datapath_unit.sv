@@ -1,11 +1,11 @@
 // =============================================================================
 // File        : tb/tb_datapath_unit.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
-// Description : Self-checking unit testbench verifying all T05 datapath blocks
+// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
+// Description : Self-checking unit testbench verifying all datapath blocks
 //               (ecg_weights_pkg, ecg_mac, ecg_input_buf, ecg_conv_pool,
 //               ecg_fc_argmax) bit-exact against reference integer arithmetic.
-//               Note: Full top-level core TB belongs to Dio (T07).
+//               Note: Full top-level core TB is tb/tb_ecg_cnn_core.sv.
 // =============================================================================
 
 `timescale 1ns/1ps

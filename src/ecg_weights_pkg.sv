@@ -5,10 +5,10 @@
 // Description : Shared architecture parameters, FSM state enum, quantization
 //               constants, and constant weight/bias lookup functions.
 //
-// Contract Note for T04 (Dio - Golden Model):
+// Contract Note (Golden Model Exporter):
 //   Keep the parameter names and function signatures intact when exporting
 //   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The placeholder
-//   values below allow T05 datapath verification & synthesis before T04 ends.
+//   values below allow standalone datapath verification & synthesis.
 // =============================================================================
 
 `timescale 1ns/1ps
@@ -39,7 +39,7 @@ package ecg_weights_pkg;
     localparam int FC_ADDR_W    = $clog2(FC_IN_LEN);                   // 4 bits (0..15)
 
     // -------------------------------------------------------------------------
-    // Shared 6-State Control FSM Encoding (Used by T06 Control FSM)
+    // Shared 6-State Control FSM Encoding (Used by Control FSM)
     // -------------------------------------------------------------------------
     typedef enum logic [2:0] {
         ST_IDLE      = 3'd0,
@@ -53,7 +53,7 @@ package ecg_weights_pkg;
     // -------------------------------------------------------------------------
     // Quantization Rescaling Parameters (Jacob et al., CVPR 2018 Eq. 6)
     //   M = 2^(-CONV_SHIFT) * CONV_MULT
-    // Exported by tb/golden/train_golden.py (T04, MIT-BIH DS1 inter-patient):
+    // Exported by tb/golden/train_golden.py (MIT-BIH DS1 inter-patient):
     //   CONV_MULT = 16'd47827, CONV_SHIFT = 5'd23 => M = 5.701464e-03
     // -------------------------------------------------------------------------
     localparam logic [MULT_W-1:0]  CONV_MULT  = 16'd47827;

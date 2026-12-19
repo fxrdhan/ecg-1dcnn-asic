@@ -5,7 +5,7 @@
 // Description : SIMULATION-ONLY stand-in for `ecg_cnn_core` with the exact
 //               12-port contract of docs/spec.md section 3 and the ST_* state
 //               sequence of section 4. Lets the DE1-SoC wrapper be verified
-//               before T06 (src/ecg_cnn_core.sv) lands. Never synthesised.
+//               before src/ecg_cnn_core.sv lands. Never synthesised.
 //
 //               "Inference" is an order-sensitive checksum so the testbench can
 //               prove the wrapper streamed the right samples in the right order:

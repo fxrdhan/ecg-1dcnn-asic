@@ -1,13 +1,13 @@
 // =============================================================================
 // File        : src/ecg_conv_pool.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
+// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
 // Description : Fused MaxPool1D running comparator + compact pooled feature-map
 //               register file (FC_IN_LEN x 8-bit). Eliminates storing raw
 //               pre-pooling Conv1D feature maps (7x Flip-Flop reduction for
 //               POOL_SIZE = 7).
 //
-// Pooling Protocol (driven by T06 Control FSM):
+// Pooling Protocol (driven by Control FSM):
 //   - First sample of pool window (idx 0): pool_init=1, pool_update=0, pool_commit=0
 //   - Middle samples (idx 1..P-2)        : pool_init=0, pool_update=1, pool_commit=0
 //   - Last sample of pool window (P-1)   : pool_init=0, pool_update=1, pool_commit=1

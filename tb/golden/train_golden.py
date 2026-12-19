@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T04 golden model: train the 1D-CNN on MIT-BIH, quantize to the exact INT8
+"""Golden model: train the 1D-CNN on MIT-BIH, quantize to the exact INT8
 integer pipeline of ecg_cnn_core, and export everything the RTL/TB/FPGA need.
 
 Model (must match docs/spec.md §2):
@@ -28,7 +28,7 @@ Exports:
   tb/golden/out/test_beats.csv   balanced DS2 beats for tb vectors
   tb/golden/out/demo16.csv       8 Normal + 8 Arrhythmia beats for the FPGA ROM
   tb/golden/out/demo16_info.csv  record, beat index, label, expected scores
-  docs/images/t04_*.png          training curve, confusion matrix, example beats
+  docs/images/golden_*.png          training curve, confusion matrix, example beats
 
 Usage (data from the official PhysioNet AWS mirror, verified against SHA256SUMS.txt):
   mkdir -p data/raw/mitdb && cd data/raw/mitdb
@@ -275,8 +275,8 @@ def export_pkg(q: dict) -> None:
 
     # Comment block: placeholder -> trained
     text = re.sub(r"\(placeholder[^)]*\)", "(trained, MIT-BIH DS1)", text)
-    text = re.sub(r"// Placeholder values \(overwritten by T04 Python exporter\):\n.*?=> scale 2\^-2\n",
-                  f"// Exported by tb/golden/train_golden.py (T04, MIT-BIH DS1 inter-patient):\n"
+    text = re.sub(r"// Placeholder values \(overwritten by Python exporter\):\n.*?=> scale 2\^-2\n",
+                  f"// Exported by tb/golden/train_golden.py (MIT-BIH DS1 inter-patient):\n"
                   f"    //   CONV_MULT = 16'd{q['mult']}, CONV_SHIFT = 5'd{q['shift']} => M = {q['m']:.6e}\n",
                   text, flags=re.S)
     PKG.write_text(align_cases(text), newline="\n")   # LF: keep the repo's line endings on Windows
@@ -309,7 +309,7 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
     ax2.plot(ep, bal, color="tab:orange", label="val balanced acc")
     ax.set_xlabel("epoch"); ax.set_ylabel("loss"); ax2.set_ylabel("balanced accuracy")
     fig.legend(loc="upper right"); fig.tight_layout()
-    fig.savefig(IMG / "t04_01_training_curve.png", dpi=150); plt.close(fig)
+    fig.savefig(IMG / "golden_training_curve.png", dpi=150); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(3.6, 3.2))
     ax.imshow(cm, cmap="Blues")
@@ -319,7 +319,7 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
     ax.set_xticks([0, 1], ["Normal", "Arrhythmia"]); ax.set_yticks([0, 1], ["Normal", "Arrhythmia"])
     ax.set_xlabel("INT8 prediction"); ax.set_ylabel("ground truth")
     ax.set_title("DS2 (inter-patient)"); fig.tight_layout()
-    fig.savefig(IMG / "t04_02_confusion_int8_ds2.png", dpi=150); plt.close(fig)
+    fig.savefig(IMG / "golden_confusion_int8_ds2.png", dpi=150); plt.close(fig)
 
     fig, axs = plt.subplots(1, 2, figsize=(7, 2.8), sharey=True)
     for lab, a in zip((0, 1), axs):
@@ -327,7 +327,7 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
             a.plot(xte[i], alpha=0.25, color="tab:blue" if lab == 0 else "tab:red")
         a.set_title("Normal" if lab == 0 else "Arrhythmia"); a.set_xlabel("sample (90 Hz)")
     axs[0].set_ylabel("INT8 amplitude"); fig.tight_layout()
-    fig.savefig(IMG / "t04_03_example_beats.png", dpi=150); plt.close(fig)
+    fig.savefig(IMG / "golden_example_beats.png", dpi=150); plt.close(fig)
 
 
 # ---------------------------------------------------------------------------
