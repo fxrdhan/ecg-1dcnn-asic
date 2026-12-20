@@ -1,139 +1,118 @@
-# Presentation Slide Outline & Demo Script
+# Panduan presentasi dan demo
 
-Ready-to-build 14-slide deck outline (target duration: **12–15 minutes** + Q&A) for **Aplikasi Sistem Digital** (*Telkom University*), mapped directly to all 6 grading rubric components.
+[Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) memuat 14 slide. Alokasi 14 menit mencakup demonstrasi. Waktu tanya jawab terpisah.
 
-- **Live Google Slides Deck:** [Presentasi Akhir Aplikasi Sistem Digital — Akselerator 1D-CNN INT8 EKG (FPGA & ASIC)](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes; only Dio's `Gambar 4.2` on Slide 6 & `Gambar 6.1` waveform on Slide 7 remain as placeholders)*
-- **Deck Language:** Bahasa Indonesia (slide copy & speaker cues ready to paste into Google Slides / Canva / Figma).
-- **Recommended Theme:** Clean academic dark-navy/slate (`#0F172A`) + Telkom crimson accent (`#B91C1C`) + high-contrast white/light-gray content slides so HDL diagrams, waveforms, and KLayout GDSII renders stay crisp on a projector.
-- **Speaker Rotation (balanced ~4–5 min each):**
-  - **Mahesa Aria Sadiwa (`101032400233`):** Problem, Spec, FPGA DE1-SoC Wrapper & Live Demo (Slides 1–3, 8–9, Demo Part 1).
-  - **Dio Al Iqbal Framoko (`101032400060`):** Golden Model MIT-BIH, Control FSM & Verification (Slides 4, 6–7).
-  - **Firdaus Arif Ramadhani (`101032300131`):** Datapath Microarchitecture, LibreLane Sky130a Signoff, FPGA vs. ASIC Trade-off, KLayout & Closing (Slides 5, 10–14, Demo Part 2).
+| Slide | Mulai | Durasi | Pemateri | Pokok bahasan |
+|---:|---:|---:|---|---|
+| 1 | 00:00 | 00:20 | Mahesa | Pertanyaan pembuka |
+| 2 | 00:20 | 00:40 | Mahesa | Satu inti untuk FPGA dan dua teknologi ASIC |
+| 3 | 01:00 | 00:45 | Mahesa | Target inferensi pada segmen siap pakai |
+| 4 | 01:45 | 01:30 | Dio | Akurasi INT8 mencapai 86,37% dari target 90% |
+| 5 | 03:15 | 01:00 | Firdaus | Satu MAC menghitung konvolusi dan skor kelas |
+| 6 | 04:15 | 01:00 | Dio | Enam state mengatur 628 siklus tanpa jeda |
+| 7 | 05:15 | 01:00 | Dio | Kelas dan kedua skor cocok pada 289 vektor |
+| 8 | 06:15 | 00:45 | Mahesa | Wrapper DE1-SoC mengirim 32 sampel per detak |
+| 9 | 07:00 | 00:45 | Mahesa | DE1-SoC memenuhi 50 MHz di empat kondisi |
+| 10 | 07:45 | 01:00 | Firdaus | Optimasi Sky130a menurunkan daya maksimum |
+| 11 | 08:45 | 01:00 | Firdaus | Sky130a memenuhi setup dan hold di 6 dari 9 kondisi |
+| 12 | 09:45 | 01:00 | Firdaus | Hasil pada target 50 MHz |
+| 13 | 10:45 | 02:30 | Mahesa dan Firdaus | Demo langsung dan pembacaan hasil fisik |
+| 14 | 13:15 | 00:45 | Firdaus | Hasil utama dan batas rancangan |
 
----
+## Sebelum memulai
 
-## Slide-by-Slide Blueprint
+- Muat [bitstream DE1-SoC](../fpga/output_files/de1_soc_ecg.sof) dan ikuti [langkah pengujian](../fpga/board_test.md). Untuk simulasi interaktif, jalankan `bash fpga/sim/demo.sh` dari akar repo.
+- Buka [GDSII Sky130a](../librelane/signoff_sky130a/ecg_cnn_core.gds) di KLayout, [detail sel](images/sky130a_detail.png), [ringkasan STA](../librelane/signoff_sky130a/sta_postpnr_summary.rpt), [batas fanout Sky130a](../librelane/signoff_sky130a/checks_nom.rpt) dan [batas fanout IHP](../librelane/signoff_ihp_sg13g2/checks_nom.rpt).
+- Siapkan video cadangan lokal dari paket penyerahan dan [hasil verifikasi](evidence/regression.txt). Tekan KEY1 hanya setelah pilihan detak stabil.
 
-### Slide 1 — Judul *(~30 dtk | Mahesa)*
-- **Judul:** Perancangan dan Implementasi Akselerator 1D-CNN INT8 Berdaya Rendah untuk Klasifikasi Detak Jantung EKG pada FPGA Intel DE1-SoC dan ASIC Sky130
-- **Subjudul:** Aplikasi Sistem Digital | Tema 08: AI Accelerator & CNN
-- **Anggota:** Firdaus Arif Ramadhani (`101032300131`), Dio Al Iqbal Framoko (`101032400060`), Mahesa Aria Sadiwa (`101032400233`) — S1 Teknik Komputer, Universitas Telkom
-- **Visual:** Logo Telkom University + thumbnail `docs/images/asic_klayout_gdsii_sky130.png` + foto board DE1-SoC (`docs/images/fpga_de1soc_normal.jpg` & `docs/images/fpga_de1soc_arrhythmia.jpg`).
+## Catatan pemateri
 
-### Slide 2 — Latar Belakang & Rumusan Masalah *(~1 mnt | Mahesa)*
-- **Poin Utama (maks. 4 bullet):**
-  - Pemantauan aritmia EKG *wearable* butuh inferensi lokal (*edge*) — kirim data mentah ke cloud boros daya radio, tinggi latensi, dan sensitif privasi.
-  - Sinyal EKG 1D (`360 Hz`, kanal MLII, pola P-QRS-T) jauh lebih ringan daripada citra 2D-CNN → cocok untuk akselerator tanpa BRAM/SRAM.
-  - **Tantangan:** Satu inti RTL SystemVerilog portabel (*zero vendor primitives*) harus jalan identik di **FPGA DE1-SoC** dan lulus **RTL-to-GDSII Sky130a**.
-- **Visual:** Ringkasan visual *Corong Keputusan 5 Lapis* (`Tabel 1.1` → 1D-CNN biner, INT8, 1× MAC, *fused Conv-Pool*).
+### 1. Pertanyaan pembuka
 
-### Slide 3 — Spesifikasi Sistem & Prioritas PPA *(~1 mnt | Mahesa | Rubrik: Spec & RTL 20%)*
-- **Metrik Kunci (kartu ringkas):**
-  - Input: `32 × INT8` sampel EKG (`[-128, 127]`) | Output: Biner `Normal (0)` vs `Aritmia (1)` + skor logit `INT32`
-  - Clock Target: `50 MHz` (`20,0 ns`, seragam FPGA & ASIC) | Antarmuka Core: `12 port` (`96 bit`)
-  - **Prioritas PPA:** `1. Low Power` → `2. Small Area` → `3. Performance` (margin waktu nyata > `20.000×` terhadap interval detak `300 ms` @ 200 BPM).
-- **Visual:** Diagram alur *1 Portable Core → 2 Target* (`docs/images/fig_2_1_rtl_to_gdsii.png`) + mini-tabel prioritas PPA.
+**Mahesa · 20 detik**
 
-### Slide 4 — Golden Model Python & Kuantisasi INT8 *(~1,5 mnt | Dio | Rubrik: Verification 15%)*
-- **Poin Utama:**
-  - Dataset **MIT-BIH Arrhythmia** (*inter-patient* De Chazal: `DS1` 51.008 beat latih → `DS2` 49.696 beat uji, record *paced* dikecualikan).
-  - Topologi ringkas: `Conv1D(1→4, k=5, ReLU)` → `MaxPool1D(7)` → `FC(16→2)` → `Argmax` (hanya `58` parameter terlatih).
-  - Kuantisasi *integer-only* (Jacob et al.): `INT8 × INT8 → INT32`, requantizer *fixed-point* `CONV_MULT = 47827`, `CONV_SHIFT = 23` (tanpa FPU).
-  - **Hasil:** Akurasi `DS2` **86,37% (INT8)** vs **86,27% (FP32)**, `DS1` **92,74%**, kesesuaian FP32↔INT8 **99,57%** (recall kelas V: `84,1%`).
-- **Visual:** `docs/images/golden_confusion_int8_ds2.png` + `docs/images/golden_example_beats.png`.
+Bisakah satu inti yang sama memproses segmen EKG pada FPGA dan dua teknologi ASIC? Kami menguji DE1-SoC, Sky130a sebagai target utama dan IHP SG13G2 sebagai pembanding. Kami membedakan kinerja model dari kesesuaian hasil perangkat keras.
 
-### Slide 5 — Mikroarsitektur Datapath Portabel *(~1,5 mnt | Firdaus | Rubrik: Spec & RTL 20%)*
-- **Kaitan Teori CMOS (W1–W7) → Keputusan RTL:**
-  - `ecg_weights_pkg.sv`: Bobot konstanta → *constant folding* di Yosys pangkas luas `ecg_mac` **4,56×** (dari `27.915` ke `6.120 µm²` pada uji datapath).
-  - `ecg_mac.sv`: 1× MAC sekuensial + requantizer 49-bit ber-**operand isolation** (`req_en`) → tekan aktivitas switching ($\alpha$).
-  - `ecg_conv_pool.sv`: **Fused Conv-ReLU-MaxPool1D** *on-the-fly* → hemat register peta fitur **7×** (`128` DFF vs `896` DFF).
-  - `ecg_input_buf.sv` (`256` DFF) & `ecg_fc_argmax.sv` (tie-break `>` identik `np.argmax`).
-- **Visual:** Diagram blok datapath (`docs/images/fig_4_1_block_diagram.png`) + highlight `7× hemat DFF` & `0 BRAM/SRAM`.
+### 2. Satu inti untuk FPGA dan dua teknologi ASIC
 
-### Slide 6 — Control FSM & Integrasi `ecg_cnn_core` *(~1 mnt | Dio | Rubrik: Spec & RTL 20%)*
-- **Poin Utama:**
-  - `typedef enum` **6 state sinkron:** `ST_IDLE → ST_LOAD → ST_CONV_POOL → ST_FC → ST_ARGMAX → ST_DONE`.
-  - Reset asinkron *active-low* (`rst_n`), `always_ff` non-blocking, `always_comb` blocking dengan default lengkap (`0` *inferred latch*).
-  - Total latensi deterministik: **`628` siklus clock = `12,56 µs` @ 50 MHz** (32 siklus *load* + Conv-Pool + FC + Argmax + Done).
-- **Visual:** Diagram state FSM (`Gambar 4.2` dari Dio) + ringkasan siklus per tahap.
+**Mahesa · 40 detik**
 
-### Slide 7 — Verifikasi Fungsional & Static Lint *(~1 mnt | Dio | Rubrik: Verification 15%)*
-- **Bukti Pengujian (Tabel Ringkas):**
-  - Verilator `5.054 --lint-only -Wall` (full core, tanpa `-Wno-` di `src/`): **0 warning, 0 error** (`PR #8`).
-  - Unit TB datapath (`tb_datapath_unit.sv`): **755 / 755 PASS** (Icarus & Verilator).
-  - Full-core TB (`tb_ecg_cnn_core.sv`): **289 / 289 beat PASS** (`184.982` cek protokol, logit `INT32` bit-exact 100% vs Python).
-- **Catatan Bug Portabilitas (`PR #5`):** `-SCAL_W'(128)` → `-(SCAL_W'(128))` di `ecg_mac.sv:92` (lolos Verilator/Icarus/Yosys, kena `Error 10170` di Quartus 25.1).
-- **Visual:** `docs/images/sim_surfer_datapath_waveform.jpg` + waveform full-core (`Gambar 6.1`).
+Kami memakai EKG satu kanal dari MIT-BIH. Anotasi tersedia per detak sehingga kami dapat menilai model terhadap label acuan. Lima baris di kanan sesuai Tabel 1.1. Pilihan satu MAC dan penyimpanan fitur dalam register adalah keputusan tim. Komponen khusus papan berada di luar inti agar sumber RTL yang sama dapat digunakan kembali.
 
-### Slide 8 — Implementasi Wrapper FPGA DE1-SoC *(~1 mnt | Mahesa | Rubrik: FPGA 15%)*
-- **Poin Utama:**
-  - Seluruh logika vendor terisolasi di `fpga/de1_soc_wrapper.sv` (`src/` **0 baris diubah**).
-  - Pemetaan periferal DE1-SoC (`Cyclone V 5CSEMA5F31C6`):
-    - `CLOCK_50` → clock 50 MHz | `KEY[0]` reset, `KEY[1]` trigger *start* (debounced)
-    - `SW[3:0]` → pilih 1 dari 16 beat EKG real (`demo16.csv`); `SW[9]` → toggle tampilan `cycle_count` (`0274` hex = `628` siklus)
-    - `HEX5..HEX0` & `LEDR[9:0]` → tampilkan hasil (`nor`/`Arr`), indeks sampel, `LEDR[6]` PLL lock, `LEDR[5]` match label, `LEDR[8]` done, `LEDR[9]` alert aritmia.
-- **Visual:** Hierarki modul (`docs/images/fig_4_3_module_hierarchy.png`) + pemetaan periferal DE1-SoC.
+### 3. Target inferensi pada segmen siap pakai
 
-### Slide 9 — Hasil Kompilasi Quartus & Pengujian Board *(~1 mnt | Mahesa | Rubrik: FPGA 15%)*
-- **Ringkasan Quartus Prime Lite 25.1 (`PR #11`, `0` error):**
-  - ALM: **`419 / 32.070`** (`1,31%`; core `343,5` + wrapper `75,0`) | Register: **`634`** | DSP: **`3`** | BRAM: `4.096 bit` (`1 M10K` khusus ROM; **core `0` bit**) | PLL: `1` | Pin: `65`
-  - Fmax (Slow 1100 mV 85°C): **`60,96 MHz`** (setup slack **`+3,596 ns`**, hold **`+0,321 ns`**; worst hold `+0,172 ns` Fast 0°C, `TNS = 0,000 ns`)
-- **Hasil Uji 16 Sampel Fisik DE1-SoC:** **`16/16 PASS` (100%: 8/8 Normal + 8/8 Aritmia)** + `5/5` uji kontrol lulus (`SW[9]` tampil `0274` hex = `628` siklus).
-- **Visual:** `docs/images/fpga_quartus_summary.png` + foto board `fpga_de1soc_normal.jpg` (`00 nor`) & `fpga_de1soc_arrhythmia.jpg` (`15 Arr`).
+**Mahesa · 45 detik**
 
-### Slide 10 — Alur LibreLane Sky130a & Optimasi Sintesis *(~1,5 mnt | Firdaus | Rubrik: LibreLane 25%)*
-- **Toolchain & Run:** LibreLane `v3.0.17` Classic Flow (Nix deterministik), Yosys `0.62 + slang`, OpenROAD, OpenSTA `2.7.0`, Magic `8.3.623`, Netgen `1.5.316`, KLayout `0.30.7`, PDK `sky130A` (`sky130_fd_sc_hd`) — **80/80 tahap PASS** (`5m 39s`).
-- **Temuan Optimasi Penting (0 ubahan RTL):**
-  - Bobot terlatih `CONV_MULT = 47827` (`0xBAD3`, 10 bit aktif) bikin strategi `AREA 0` boros (`21,57 mW`, slow-corner WNS `-8,15 ns`).
-  - Pindah ke `SYNTH_STRATEGY: "DELAY 4"` + multi-corner `RSZ_CORNERS` + `RUN_POST_GRT_RESIZER_TIMING: true` → **daya turun ~4×** (`4,54 mW` tipikal / `5,34 mW` worst `ff`) dan `nom_tt` Fmax naik ke **`87,32 MHz`**!
-- **Visual:** Diagram before/after `AREA 0` vs `DELAY 4` + statistik sintesis (`6.021` sel, `546` DFF, `65.686,75 µm²`).
+Satu segmen berisi 32 sampel INT8 yang sudah siap. Beban akuisisi, pencarian puncak R, penyaringan dan normalisasi belum termasuk. Pada 200 detak per menit, interval 300 ms setara dengan sekitar 23.885 kali anggaran inti 12,56 mikrodetik. Target FR-05 menggabungkan akurasi model 90% dan kesesuaian RTL dengan acuan INT8 pada semua vektor.
 
-### Slide 11 — Hasil Signoff Fisik & Layout GDSII Sky130a *(~1,5 mnt | Firdaus | Rubrik: LibreLane 25%)*
-- **Kartu Metrik Signoff (`librelane/signoff_sky130a/`):**
-  - **Die / Core:** `393,10 × 403,82 µm` (`0,159 mm²`) / `0,145 mm²` | Utilisasi `58,40%` | Wirelength `226.815 µm`
-  - **Timing (`50 MHz`):** `nom_tt` Setup WNS **`+8,548 ns`** (`Fmax 87,32 MHz`), Hold `+0,310 ns`; **9/9 sudut 0 hold & 0 max-cap**; `max_ss_100C_1v60` WNS `-1,961 ns` (`45,54 MHz`).
-  - **Daya (`nom_tt` @ 50 MHz):** **`4,536 mW`** (`Comb 50,5%`, `Seq 30,3%`, `Clock 19,3%`, *leakage* `75,8 nW`) → **`56,97 nJ/beat`** (`~0,13 µW` rata-rata @ 60 BPM *duty-cycle*!).
-  - **IR Drop:** maks. `0,288 mV` (`0,02%` dari `1,80 V`).
-  - **Manufacturability:** **0 DRT DRC | 0 Magic DRC | 0 KLayout DRC (257 rules) | 0 XOR | LVS `Circuits match uniquely` (7.261 dev, 6.701 net) | 0 Antenna (`4.105` dioda)**.
-- **Visual:** `docs/images/asic_klayout_gdsii_sky130.png` (besar, jelas di sisi kanan slide).
+### 4. Akurasi INT8 mencapai 86,37% dari target 90%
 
-### Slide 12 — Perbandingan FPGA vs. ASIC & Lintas PDK *(~1,5 mnt | Firdaus | Rubrik: Compare 10% + Extra Credit)*
-- **Tabel 3-Target (100% RTL `src/` Identik — 0 Baris Diubah):**
-  | Metrik | FPGA DE1-SoC (28 nm) | ASIC Sky130a (130 nm) | ASIC IHP SG13G2 (130 nm, Bonus) |
-  | :--- | :--- | :--- | :--- |
-  | Fmax (Typ / Slow) | **`60,96 MHz`** (Slow 85°C) | `87,32` / `45,54 MHz` | **`91,88` / `58,26 MHz`** (125°C, 0 vio!) |
-  | Luas / Resource | **`419 ALM`** (1,31%), `634` FF, `3` DSP, `1` M10K ROM | **`0,159 mm²`**, `6.021` sel (`546` FF) | `0,238 mm²`, `7.049` sel (`546` FF) |
-  | Daya @ 50 MHz | Overhead >98% chip + SRAM | **`4,54 mW`** (`75,8 nW` leakage) | `6,71 mW` (`5,46 µW` leakage) |
-  | Energi / Beat | — | **`56,97 nJ/beat`** | `84,26 nJ/beat` |
-  | Signoff DRC/LVS/Ant | Quartus clean | **`0 / Match / 0`** | **`0 / Match / 0`** (80/80 PASS) |
-- **Insight Utama:** Meski node **130 nm** lebih tua dari **28 nm**, kedua ASIC **≥1,43× lebih cepat** (tipikal) berkat *dedicated metal routing* (di FPGA, `49%` / `7,93 ns` *critical path* habis di interkoneksi terprogram). Antar-PDK 130 nm: **Sky130a** unggul untuk *wearable* (die `33%` lebih kecil, *leakage* `~72×` lebih rendah), sedangkan **IHP SG13G2** unggul di *timing closure* ekstrem (menutup 50 MHz di `125°C/1,08 V` tanpa 1 pun pelanggaran).
-- **Visual:** Thumbnail `docs/images/asic_klayout_gdsii_sky130.png` vs `docs/images/asic_klayout_gdsii_ihp_sg13g2.png`.
+**Dio · 90 detik**
 
-### Slide 13 — Skenario Demo Live *(~2 mnt | Mahesa + Firdaus | Rubrik: Demo 15%)*
-1. **Board DE1-SoC (Mahesa):**
-   - Tunjukkan `KEY[0]` reset → pilih sampel **Normal** di `SW[3:0]` → tekan `KEY[1]` → `HEX`/`LEDR` tampilkan **Normal**.
-   - Ganti `SW[3:0]` ke sampel **Aritmia** → tekan `KEY[1]` → `HEX`/`LEDR` tampilkan **Aritmia**.
-   - *(Cadangan jika koneksi proyektor/board bermasalah: putar [video demo rekaman DE1-SoC (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view).)*
-2. **GDSII Layout KLayout (Firdaus):**
-   - Buka `librelane/signoff_sky130a/ecg_cnn_core.gds` di KLayout (zoom *die* penuh → zoom ke baris sel standar `sky130_fd_sc_hd`, pin I/O, dan grid daya `met4`/`met5`).
-   - Tunjukkan bukti `0 DRC` & `LVS match` di terminal (`manufacturability.rpt`).
+Sinyal MLII 360 Hz difilter lalu didesimasi ke 90 Hz. Ambil 12 sampel sebelum indeks anotasi yang dibulatkan, satu di indeks, dan 19 sesudahnya. Pembagian mengikuti de Chazal dkk. (2004), DOI 10.1109/TBME.2004.827359. Rekaman 201 dan 202 berasal dari satu orang. Jika 202 dikeluarkan dari DS2, akurasi menjadi 85,87% dan sensitivitas 54,36% pada 47.560 detak.
 
-### Slide 14 — Kesimpulan, Tantangan & Pengembangan *(~1 mnt | Firdaus)*
-- **Kesimpulan:**
-  - Satu inti SystemVerilog portabel berhasil diverifikasi bit-exact (**289/289 beat**), dikompilasi ke **DE1-SoC**, dan lulus **80/80 tahap** LibreLane pada **dua PDK terbuka** sekaligus: **Sky130a** (**0 DRC, LVS bersih, `0,159 mm²`, `56,97 nJ/beat`**) dan bonus **IHP SG13G2** (**0 DRC, LVS bersih, `0,238 mm²`, 0 pelanggaran timing di semua sudut termasuk `125°C`**).
-- **Kendala & Solusi:**
-  - Cast parser Quartus 25.1 (`PR #5`), strict Verilator `-Wall` (`PR #8`), urutan package `VERILOG_FILES`, dan ledakan daya `AREA 0` pada `CONV_MULT = 47827` (tuntas via `DELAY 4`).
-- **Saran Pengembangan:**
-  - Tambah *pipeline register* 1 tahap pada jalur requantizer `×47827` untuk menutup slack `max_ss_100C_1v60` (`-1,96 ns` → `≥ 0 ns`) di 50 MHz.
-  - Ekspansi ke klasifikasi 5 kelas AAMI & integrasi *front-end* ADC/SPI + *clock gating* untuk *duty-cycle* nyata di silikon.
-- **Terima Kasih & Q&A** — QR/tautan repo `github.com/fxrdhan/ecg-1dcnn-asic`.
+Akurasi FP32 86,27%. Strategi selalu Normal mencapai 89,04% tetapi sensitivitasnya nol. INT8 mendeteksi 2.946 aritmia dengan 4.274 alarm salah. Recall S pada FP32 pun hanya 6,48%. Paket RTL berisi parameter arsitektur, bobot, bias dan konstanta skala. Berkas uji berada di tb/vectors. ROM berasal dari demo16.csv dan pasangannya demo16_info.csv.
 
----
+### 5. Satu MAC menghitung konvolusi dan skor kelas
 
-## Cheat Sheet Q&A Dosen (Ringkas)
+**Firdaus · 60 detik**
 
-1. **Kenapa tidak pakai BRAM/SRAM?** → Aturan portabilitas core (`src/` bebas primitif vendor) + `fused MaxPool1D` memangkas buffer peta fitur 7× (`128` DFF) sehingga total hanya `546` DFF — SRAM makro justru memperbesar area dan routing untuk memori sekecil `48 byte`.
-2. **Kenapa `max_ss_100C_1v60` masih `-1,96 ns` (`45,54 MHz`)?** → Jalur kritis ada di *constant-folded multiplier* requantizer `×47827` (`tap_q[1]` → `rq_fire` → `ecg_mac` → `fmap_mem[16]`, `10,95 ns` kombinasional di `tt`). Untuk EKG (periode `≥ 300 ms`), menurunkan clock ASIC ke `40 MHz` atau menambah 1 tahap register *pipeline* sebelum saturasi langsung menutup *worst-case corner* tanpa dampak nyata ke *real-time*.
-3. **Kenapa daya bisa `0,13 µW` di wearable?** → Bukan saat aktif terus-terusan: saat aktif `50 MHz`, daya `4,54 mW` selama `12,56 µs` per detak (`56,97 nJ`). Pada 60 BPM (1 detak/detik), 99,9987% waktu chip bisa *clock-gated/idle* (`leakage 75,8 nW`), sehingga rata-rata `56,97 nJ/s + 75,8 nW ≈ 0,133 µW`.
-4. **Apa bukti kode FPGA dan ASIC 100% identik?** → `librelane/config.json` menunjuk langsung ke 6 berkas `src/*.sv` yang sama dengan project Quartus di `fpga/`; seluruh PLL, debouncer, ROM 16 sampel, dan driver 7-segment berada di `fpga/de1_soc_wrapper.sv`.
-5. **Kenapa daya IHP SG13G2 (1,20 V) justru lebih besar daripada Sky130a (1,80 V)?** → Pustaka `sg13g2_stdcell` lebih besar (*cell pitch* lebih lebar, `7.049` sel / `311.904 µm` kawat vs `6.021` sel / `226.815 µm` di `sky130_fd_sc_hd`) sehingga kapasitansi total ($C_L$) dan *internal switching* lebih tinggi, ditambah *leakage* statis `~72×` lebih besar (`5,46 µW` vs `75,8 nW`) sebagai *trade-off* agar *delay* transistor lebih cepat (menutup 50 MHz di `125°C/1,08 V`).
+Ikuti lintasan dari buffer masukan ke MAC, penskalaan, lalu pooling. Satu MAC melayani empat filter dengan lima tap. Faktor skala riil 0,005701464 didekati 47.827 dibagi dua pangkat 23. Setelah pembulatan dan ReLU, nilai terbatas pada 0 sampai 127. Penyimpanan fitur turun dari 896 ke 128 bit. Tambahan 8 bit dipakai untuk maksimum berjalan. Lapisan akhir memakai kembali MAC dan membandingkan dua skor INT32.
+
+### 6. Enam state mengatur 628 siklus tanpa jeda
+
+**Dio · 60 detik**
+
+Sinyal ready, busy, dan done ditentukan oleh state. LOAD hanya menerima data saat valid. Start saat busy diabaikan, sedangkan DONE dapat langsung kembali ke LOAD. Setelah MAC terakhir, satu siklus menyelesaikan pooling dan satu siklus terakhir FC menyimpan skor. Hitungan 628 mencakup tepi start. Selang antartepi adalah 627 periode atau 12,54 mikrodetik. Uji 64.907 dan 64.908 jeda menunjukkan nilai 65.535 lalu nol tanpa perubahan skor.
+
+### 7. Kelas dan kedua skor cocok pada 289 vektor
+
+**Dio · 60 detik**
+
+Icarus 13.0 dan Verilator 5.054 meluluskan 755 pemeriksaan unit dan 289 vektor integrasi. Tujuh kasus batas, 12 sintetis, 150 acak, dan 120 MIT-BIH menghasilkan 77 prediksi Normal dan 212 Aritmia. Dari 120 detak beranotasi, 31 kesalahan model ikut direproduksi. Verilator memantau 184.982 siklus dan Icarus 184.904 akibat jeda acak. Jejak menunjukkan enam state, 11 transisi normal, serta reset dan pemulihan. Lint nol peringatan hanya untuk inti. LibreLane mencatat 446 dan 106 pesan TIMESCALEMOD pada stub pustaka Sky130a dan IHP.
+
+### 8. Wrapper DE1-SoC mengirim 32 sampel per detak
+
+**Mahesa · 45 detik**
+
+ROM berisi 16 detak × 32 sampel. Pengirim menyiapkan alamat satu siklus lebih awal. Setelah debounce, KEY[0] mereset PLL. Setelah dilepas, tunggu PLL terkunci dan pelepasan reset inti melewati dua register. SW[3:0] asinkron dan dikecualikan dari analisis waktu. Stabilkan sebelum KEY[1] dan pertahankan sampai selesai. Perubahan pilihan menyembunyikan hasil yang lama pada mode kelas.
+
+### 9. DE1-SoC memenuhi 50 MHz di empat kondisi
+
+**Mahesa · 45 detik**
+
+Pada Slow 85 °C, Fmax 60,96 MHz. Pada Slow 0 °C hasilnya 60,61 MHz. Jalur dari tap_q[2] ke fmap_mem[10][6] memiliki tunda 16,203 ns, termasuk interkoneksi 7,930 ns. Foto memperlihatkan dua keluaran papan. Enam belas detak dari 14 rekaman dipilih karena telah diklasifikasikan benar. Angka ini membuktikan integrasi demo. Akurasi tetap mengacu pada DS2.
+
+### 10. Optimasi Sky130a menurunkan daya maksimum
+
+**Firdaus · 60 detik**
+
+Sky130a menjalankan 78 tahap dan melewati RepairDesignPostGRT serta EQY. Dua perubahan diterapkan bersama, yaitu strategi DELAY 4 dan optimasi pewaktuan. Riwayat memperlihatkan daya maksimum 21,57 ke 5,34 mW, turun 75,2%. Luas die naik dari 0,119 ke 0,159 mm². Daya tipikal akhir 4,536236 mW dibahas terpisah. Riwayat ini tidak mengisolasi aktivitas glitch. Porsi 21,84% dihitung dari luas sel sekuensial.
+
+### 11. Sky130a memenuhi setup dan hold di 6 dari 9 kondisi
+
+**Firdaus · 60 detik**
+
+Periksa tiga kondisi lambat pada 100 °C dan 1,60 V. Pada max_ss, TNS setup −207,541 ns, 140 pelanggaran setup dan 2.149 slew. Fanout 400 per kondisi. Pada kondisi tipikal, tunda CLK ke D 10,951 ns mencakup sekitar 0,562 ns CLK ke Q dan 10,390 ns Q ke D. Slack +8,548 ns setara 87,32 MHz. Daya tipikal dikali 12,56 mikrodetik memberi 56,98 nJ. Daya saat menunggu belum diukur. Isolasi operand tetap membiarkan clock berjalan.
+
+### 12. Hasil pada target 50 MHz
+
+**Firdaus · 60 detik**
+
+Setup dan hold memenuhi 50 MHz pada empat kondisi FPGA, enam dari sembilan Sky130a, dan tiga IHP. Nilai Fmax pada kondisi tipikal dan lambat tidak langsung sebanding. IHP menjalankan 77 tahap dan melewati tiga, termasuk EQY. Pada kondisi cepat, 464 pelanggaran hold sebelum penempatan dan perutean hilang setelahnya. Jalur lambat dari tap_q[1] ke fmap_mem[5] mencapai +2,8351 ns. IHP mencatat 521 pelanggaran fanout per kondisi dengan batas efektif 8 pada laporan tipikal. Luas die Sky130a 0,159 mm² dan IHP 0,238 mm².
+
+### 13. Demo langsung dan pembacaan hasil fisik
+
+**Mahesa dan Firdaus · 150 detik**
+
+Mahesa, 75 detik. Gunakan papan dengan berkas SOF yang disertakan. Jika memakai simulasi langsung, jalankan bash fpga/sim/demo.sh dari akar repo. Masukkan 0, 15, 16, 17, lalu 99. Tunjukkan nor, Arr, 0274 dan reset. Simulasi menjalankan wrapper dan inti RTL, dengan model PLL dan debounce lebih singkat. Rekaman MP4 adalah cadangan.
+
+Firdaus, 75 detik. Buka librelane/signoff_sky130a/ecg_cnn_core.gds dan perbesar sel serta jaringan catu. Tunjukkan manufacturability.rpt, metrics.json, sta_postpnr_summary.rpt dan checks_nom.rpt. Bandingkan dengan signoff_ihp_sg13g2. Jelaskan mengapa DRC dan LVS bisa lulus saat setup, slew atau fanout melampaui batas.
+
+### 14. Hasil utama dan batas rancangan
+
+**Firdaus · 45 detik**
+
+Inti yang sama bekerja pada tiga implementasi. Target akurasi belum tercapai. Prioritas model adalah sensitivitas kelompok S. Prioritas fisik adalah setup dan slew Sky130a serta fanout kedua teknologi. Pipeline dan penyangga tambahan masih perlu diuji.
+
+Jika ditanya tentang 289/289, bandingkan acuan INT8 dengan anotasi. Jika ditanya tentang baterai, jelaskan bahwa energi aktif adalah estimasi tanpa pengukuran idle. ROM memuat 16 detak × 32 sampel. Validasi klinis dan sensor kontinu berada di luar cakupan.

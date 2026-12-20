@@ -9,18 +9,33 @@ This repository implements a **low-power 8-bit integer (INT8) 1D-CNN hardware ac
 All core inference logic is written as a **single portable SystemVerilog RTL core** (`src/`) completely free of vendor primitives (no PLLs, no Block RAMs, and no SRAM macros inside the core). As a result, the exact same RTL targets two hardware flows without modification:
 
 1. **Physical FPGA Prototype** on an **Intel DE1-SoC** board (Cyclone V `5CSEMA5F31C6`) using Intel Quartus Prime Lite.
-2. **Open-Source ASIC RTL-to-GDSII Flow** using **LibreLane** on the open **SkyWater Sky130a** PDK (`sky130_fd_sc_hd`), with optional cross-PDK evaluation on **IHP SG13G2**.
+2. **Open-Source ASIC RTL-to-GDSII Flow** using **LibreLane** on the open **SkyWater Sky130a** PDK (`sky130_fd_sc_hd`), with cross-PDK evaluation on **IHP SG13G2**.
 
-### Team Workspace Links
+### Submission and evidence
 
-- **Technical Specification & Interface Contract (Read First):** [`docs/spec.md`](docs/spec.md)
-- **Contribution & Git Workflow Guide:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- **LibreLane ASIC Flow Guide:** [`librelane/README.md`](librelane/README.md)
-- **Notion Project Hub** (Internal Task Tracker, Daily Progress Logs, Technical Docs): [APSISDIG — Notion Hub](https://app.notion.com/p/42ef9660f77681249179c028b90f8f2c)
-- **Final Report Draft (Google Docs):** [Final Report — 1D-CNN INT8 ECG](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit)
-- **Presentation Deck (Google Slides):** [Final Presentation — 1D-CNN INT8 ECG](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) *(14 slides + speaker notes)*
-- **Project Google Drive** (Course Materials W1–W7 & Primary References): [APSISDIG — 1D-CNN INT8 EKG](https://drive.google.com/drive/folders/1bXI-NkoI0pWcTzwH4HNJrBrhzp0XqYd0)
-- **Zotero Bibliography (IEEE BibTeX):** [`docs/references.bib`](docs/references.bib)
+- [Submission index](docs/submission.md) · [Report](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit) · [Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) · [Board video](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view)
+- [Interface specification](docs/spec.md) · [FPGA instructions](fpga/README.md) · [ASIC instructions](librelane/README.md) · [Log analysis and comparison](docs/log_analysis.md)
+- [Presentation notes and live demo](docs/slide_outline.md) · [References](docs/references.bib) · [Contribution guide](CONTRIBUTING.md)
+
+### Verified results and limits
+
+| Test | Result | Interpretation |
+|---|---|---|
+| [INT8 on DS2](docs/evidence/training.txt) | 86.37% accuracy, 54.10% sensitivity, 90.34% specificity | The 90% accuracy target was missed. The model detected 2,946 of 5,445 labeled arrhythmias. |
+| [RTL regression](docs/evidence/regression.txt) | 755/755 unit checks and 289/289 integration cases in both Icarus and Verilator | Both signed scores and the class agree with the reference, including 31 classification errors on the 120 annotated test cases. |
+| [Board](fpga/board_test.md) | 16 selected beats and five controls passed | The examples were selected from correct predictions. This test checks the board interface. |
+| [Physical checks](docs/log_analysis.md) | Both ASICs pass Magic and KLayout DRC, LVS, XOR and antenna checks | Three slow Sky130a corners fail setup and slew. Both technologies exceed fanout limits. |
+
+| At 50 MHz | DE1-SoC with wrapper | Sky130a core | IHP SG13G2 core |
+|---|---:|---:|---:|
+| Setup and hold met | 4/4 | 6/9 | 3/3 |
+| Worst setup slack | +3.502 ns | −1.9607 ns | +2.8351 ns |
+| Worst hold slack | +0.172 ns | +0.1041 ns | +0.1124 ns |
+| Lowest estimated frequency limit | 60.61 MHz | 45.54 MHz | 58.26 MHz |
+| Fanout violations per corner | — | 400 | 521 |
+| Typical power / energy per beat | Unmeasured | 4.536236 mW / 56.98 nJ | 6.708287 mW / 84.26 nJ |
+
+The core accepts preprocessed samples. At 50 MHz its uninterrupted budget is 628 cycles (12.56 µs), including the accepting edge. The physical runs used 78 active steps for Sky130a and 77 for IHP. Power is estimated for each ASIC at its own typical operating point. No idle power or battery life was measured.
 
 ---
 
@@ -31,7 +46,7 @@ All core inference logic is written as a **single portable SystemVerilog RTL cor
 Each heartbeat segment consists of **32 signed 8-bit (`INT8`) ECG samples**. The portable core processes one beat sequentially through a 6-state synchronous Finite State Machine (`ecg_state_t`: `ST_IDLE`, `ST_LOAD`, `ST_CONV_POOL`, `ST_FC`, `ST_ARGMAX`, `ST_DONE`):
 
 1. **Sample Loading (`ST_LOAD`):** Streams 32 `INT8` samples into a pure flip-flop register buffer (`ecg_input_buf`) using a valid/ready handshake.
-2. **Fused Conv1D + ReLU + MaxPool1D (`ST_CONV_POOL`):** Reuses a single sequential `INT8` Multiply-Accumulate unit (`ecg_mac`) with constant synthesizable weights from `ecg_weights_pkg`. A low-power gated fixed-point requantizer (`req_en`) scales `INT32` accumulators back to `INT8` and feeds a fused *on-the-fly* MaxPool1D block (`ecg_conv_pool`), cutting intermediate feature-map storage by **7×** (128 flip-flops instead of 896).
+2. **Fused Conv1D + ReLU + MaxPool1D (`ST_CONV_POOL`):** Reuses a single sequential `INT8` Multiply-Accumulate unit (`ecg_mac`) with constant synthesizable weights from `ecg_weights_pkg`. A low-power gated fixed-point requantizer (`req_en`) scales `INT32` accumulators back to `INT8` and feeds a fused *on-the-fly* MaxPool1D block (`ecg_conv_pool`), cutting intermediate feature-map storage by **7×** (896 to 128 bits for the stored features, plus eight bits for the running maximum).
 3. **Fully Connected Layer (`ST_FC`):** Reuses the same `ecg_mac` unit to accumulate `INT32` class logits across the 16 pooled features for both output classes (**Normal** and **Arrhythmia**).
 4. **Classification (`ST_ARGMAX` and `ST_DONE`):** Compares the signed `INT32` logits in `ecg_fc_argmax`, outputs `pred_class` along with debug logits and `cycle_count`, and asserts `done`.
 
@@ -39,10 +54,10 @@ Each heartbeat segment consists of **32 signed 8-bit (`INT8`) ECG samples**. The
 
 All board-specific logic (Intel PLL from `CLOCK_50`, pin assignments, button debouncers, 7-segment display drivers, and a 16-beat ECG test ROM) lives strictly inside `fpga/` so `src/` stays 100% portable:
 
-- **`SW[3:0]`:** Selects one of 16 real ECG heartbeat test vectors stored in the wrapper ROM (mix of Normal and Arrhythmia beats).
+- **`SW[3:0]`:** Selects one of 16 real ECG heartbeat test vectors stored in the wrapper ROM (hold stable before KEY1 through completion).
 - **`KEY[0]` / `KEY[1]`:** System reset (`KEY[0]`) and debounced one-shot inference trigger (`KEY[1]`).
-- **`HEX5..HEX0`:** Displays the classification label (`Normal` or `Arrhythmia`) and selected sample index.
-- **`LEDR[9:0]`:** Displays `busy`, `done`, active sample index, and an arrhythmia alert indicator.
+- **`HEX5..HEX0`:** HEX5…4 show the decimal beat index. HEX3…0 show the result or, with SW9 high, hexadecimal cycles (`0274` for 628).
+- **`LEDR[9:0]`:** Displays `busy`, `done`, last accepted sample index, and an arrhythmia alert indicator.
 
 ---
 
@@ -89,37 +104,19 @@ Install Intel FPGA tools on Windows or Linux. Nix and LibreLane are **not** requ
 - **Verilator `5.054`**, **Icarus Verilog `13.0`**, and **Surfer `0.7.0`** for static lint and datapath unit verification.
 - **Determinate Nix** (package manager on macOS/Linux/WSL2, not NixOS) configured with the FOSSi binary cache (`https://nix-cache.fossi-foundation.org`), **LibreLane `v3.0.17`**, and PDK **`sky130A`** (`sky130_fd_sc_hd`). See [`librelane/README.md`](librelane/README.md) for full run and KLayout commands.
 
-### Quick Verification Commands (Run Before Opening a PR)
+### Reproduce the verification
+
+Run from the repository root with Python 3.10+, Icarus Verilog, Verilator, Make and a C++ toolchain. The checked-in vectors and model package are sufficient for the regression. See [model export](docs/spec.md#regenerate-the-final-fixtures) for training from raw records.
 
 ```bash
-# 1. Static lint on datapath modules (must pass with 0 warnings, 0 errors)
-for m in ecg_mac ecg_input_buf ecg_conv_pool ecg_fc_argmax; do
-  verilator --lint-only -Wall --top-module "$m" "src/${m}.sv"
-done
-
-# 2. Run the datapath unit testbench (target: PASS 755/755 checks)
-iverilog -g2012 -o /tmp/tb_datapath.vvp \
-  src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
-  src/ecg_conv_pool.sv src/ecg_fc_argmax.sv tb/tb_datapath_unit.sv
-vvp /tmp/tb_datapath.vvp
-
-# 3. Full-core lint (src/ecg_cnn_core.sv)
-# verilator --lint-only -Wall --top-module ecg_cnn_core src/*.sv
+verilator --lint-only -Wall --top-module ecg_cnn_core src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv
+python3 tb/verify.py
+bash fpga/sim/demo.sh
 ```
 
----
+The runner uses a temporary directory. It regenerates six fixtures, runs lint, tests the core on both simulators, exercises the wrapper under Icarus and checks that deliberate failures return nonzero status. `REJECT` lines indicate expected failures. The stub checks the wrapper protocol only. The final line must read `PASS: complete regression including intentional failures`.
 
-## Repository Structure
-
-The directory layout follows the course RTL-to-GDSII deliverable structure:
-
-| Directory | Contents | Target Window |
-| :--- | :--- | :--- |
-| `src/` | Portable core RTL in SystemVerilog (zero vendor primitives) | Days 1–3 |
-| `tb/` | Python INT8 Golden Model (`tb/golden/`), `requirements.txt`, self-checking testbenches, and `.vcd` waveforms | Days 3–4 |
-| `fpga/` | Intel DE1-SoC wrapper (PLL & I/O), pin/timing constraints, `.sof` bitstream, Quartus reports, and demo video | Days 5–6 |
-| `librelane/` | `config.json`, `constraints.sdc`, and final LibreLane run artifacts (GDSII, Yosys/OpenSTA/OpenROAD logs) | Days 7–9 |
-| `docs/` | Technical specification (`spec.md`), Zotero BibTeX (`references.bib`), screenshots (`images/`), log analysis, and slides | Days 10–14 |
+For the interactive demonstration enter `0`, `15`, `16`, `17`, then `99` on separate lines. It drives the real RTL with a simulated PLL and shortened debounce. See [hardware programming](fpga/README.md#programming) for the physical board.
 
 ---
 
@@ -127,7 +124,7 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 
 ### 1. Firdaus Arif Ramadhani (`101032300131`)
 **Primary Role:** Physical Design & Core Datapath Lead
-- **Technical Ownership:** Core datapath modules in `src/` (`ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv`), LibreLane Sky130a signoff (`0 DRC`, LVS clean, timing closure), KLayout GDSII inspection, and optional cross-PDK comparison (`IHP SG13G2`).
+- **Technical Ownership:** Core datapath modules in `src/` (`ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv`), LibreLane Sky130a physical verification and timing analysis, KLayout GDSII inspection, and cross-PDK comparison (`IHP SG13G2`).
 - **Report & Demo:** Chapter III (PPA priorities), Chapter V (datapath & LibreLane config), Chapter VI (Yosys/OpenSTA/OpenROAD log analysis & FPGA vs. ASIC comparison), and live KLayout GDSII walkthrough.
 
 ### 2. Dio Al Iqbal Framoko (`101032400060`)
@@ -142,39 +139,10 @@ The directory layout follows the course RTL-to-GDSII deliverable structure:
 
 ---
 
-## Two-Week Sprint Plan (Dec 6–20, 2026)
+## Evaluation scope
 
-| Window | Primary Focus | Parallel Team Execution |
-| :--- | :--- | :--- |
-| **Days 1–3** *(Dec 6–8)* | Toolchain setup, spec lock, Golden Model & Core RTL | Firdaus sets up Nix/LibreLane and builds datapath RTL; Dio builds MIT-BIH INT8 Golden Model and Control FSM; Mahesa sets up Quartus, diagrams, interface tables, and DE1-SoC wrapper skeleton. |
-| **Days 4–6** *(Dec 9–11)* | Full RTL verification & physical DE1-SoC demo | Dio completes self-checking testbench, lint, and `.vcd`; Mahesa compiles Quartus bitstream (Fmax, resources, `.sof`) and runs live DE1-SoC demo; Firdaus prepares and validates `librelane/config.json`. |
-| **Days 7–9** *(Dec 12–14)* | LibreLane ASIC signoff & log analysis | Firdaus runs Sky130a signoff (`0 DRC`, LVS clean), captures KLayout GDSII, and optional cross-PDK run; Dio cross-checks STA & accuracy; Mahesa builds side-by-side FPGA vs. ASIC table. |
-| **Days 10–13** *(Dec 15–18)* | Final report & presentation slides | All members write assigned chapters in parallel (target ≥ 30 body pages, IEEE citations via Zotero, all mandatory figures/tables). |
-| **Day 14** *(Dec 19–20)* | Repository freeze & dress rehearsal | Final audit of all GitHub deliverables, DE1-SoC + KLayout live demo check, and Q&A rehearsal. |
+DS1 supplies 18 training and four validation recordings. All 22 DS1 recordings are used for calibration. DS2 contains 49,696 beats from 22 test recordings. Records 201 and 202 share a subject across the split. Removing 202 in a separate sensitivity analysis leaves 47,560 beats and gives 85.87% accuracy and 54.36% sensitivity.
 
----
+The original evaluation has 39,977 true negatives, 4,274 false positives, 2,499 false negatives and 2,946 true positives. Positive predictive value is 40.80% and balanced accuracy is 72.22%. Always predicting Normal would achieve 89.04% accuracy with zero sensitivity. The prototype classifies supplied windows and has no clinical validation.
 
-## Project Deliverable Checklist
-
-- [x] Core datapath RTL ([PR #1](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/1), [PR #5](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/5)): `ecg_weights_pkg.sv`, `ecg_mac.sv`, `ecg_input_buf.sv`, `ecg_conv_pool.sv`, `ecg_fc_argmax.sv` — 755/755 unit checks PASS, Quartus 25.1 & Yosys Sky130a clean
-- [x] LibreLane v3.0.17 configuration ([PR #2](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/2)): `librelane/config.json` and `librelane/constraints.sdc` validated
-- [x] In-repo architecture & interface specification (`docs/spec.md`) and Zotero BibTeX (`docs/references.bib`)
-- [x] Python INT8 Golden Model on MIT-BIH ([PR #7](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/7)): De Chazal DS1→DS2 (`86.4%` INT8 DS2, `99.57%` Float/INT8 agreement), trained weights exported to `src/ecg_weights_pkg.sv` + `demo16.csv`
-- [x] Control FSM & top-level `src/ecg_cnn_core.sv` ([PR #6](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/6)) + full-core self-checking testbench & `.vcd` ([PR #8](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/8)): 289/289 beats PASS (Icarus & Verilator), strict Verilator `-Wall` 0 warnings
-- [x] Intel DE1-SoC wrapper, Quartus resource/Fmax report, `.sof`, and physical board test ([PR #11](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/11)): `419` ALMs (`1.31%`), `634` registers, `4,096` bit ROM (`1` M10K; core `0` bit), `3` DSP, `60.96 MHz` Slow 85°C (`+3.596 ns` setup, `+0.321 ns` hold), `16/16` beats PASS + `5/5` control checks (`0` lines changed in `src/`; [demo video](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view))
-- [x] Full-core LibreLane Sky130a signoff ([PR #9](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/9)): `0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `87.32 MHz` typical (`4.54 mW`, `0.159 mm²` die), KLayout GDSII render + [`docs/log_analysis.md`](docs/log_analysis.md)
-- [x] *(Optional Bonus)* Cross-PDK comparison: Sky130a vs. IHP SG13G2: `80/80` LibreLane stages PASS (`0` Magic/KLayout DRC, Netgen LVS clean, `0` Antenna, `0` setup/hold/cap/slew violations across all 3 corners including `125°C/1.08 V` at `58.26 MHz`, `91.88 MHz` typical, `6.71 mW`, `0.238 mm²` die) — artifacts in [`librelane/signoff_ihp_sg13g2/`](librelane/signoff_ihp_sg13g2/) & analysis in [`docs/log_analysis.md`](docs/log_analysis.md#7-cross-pdk-asic-comparison-skywater-sky130a-vs-ihp-sg13g2-bonus)
-- [x] Standalone Verilog-2001 subsystem packages under [`tugas/`](tugas/) ([PR #13](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/13))
-- [x] Final report ([Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit): 116 pages / 46 body pages across Bab I–VII + Daftar Pustaka + Lampiran A–E, 12/12 figures including [PR #14](https://github.com/fxrdhan/ecg-1dcnn-asic/pull/14) and original Bab II literature figures, 4/4 auto-generated TOCs refreshed with 0 page mismatches, 65 in-text / 119 total live Zotero IEEE links across `[1]`–`[14]`, 0 placeholders) and [presentation deck](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) ([`docs/slide_outline.md`](docs/slide_outline.md), 14/14 slides with speaker notes & all figures, 0 placeholders)
-- [ ] Live demo & Q&A rehearsal (DE1-SoC board + KLayout GDSII + slides)
-
----
-
-## Contribution Rules Summary
-
-Full workflow details are documented in [`CONTRIBUTING.md`](CONTRIBUTING.md):
-
-- **Branch & PR:** Develop on feature branches (`feat/<name>-<topic>`, `fix/<name>-<topic>`, `docs/<name>-<topic>`) and merge to `main` via Pull Request.
-- **Strict `src/` Portability:** Zero PLLs, BRAMs, SRAM macros, or vendor primitives inside `src/`. Use `always_ff` (`<=`), `always_comb` (`=`), `typedef enum` FSMs, zero latches, and clean Verilator lint.
-- **Progress Logs & Evidence:** Record every completed milestone in the **Daily Progress Log (Notion)** with commands, measured metrics, screenshots in `docs/images/`, and GitHub commit/PR URLs.
-- **Report Citations:** Manage all Google Docs citations and Bibliography automatically with **Zotero (IEEE Style)** using [`docs/references.bib`](docs/references.bib).
+The [regression](tb/verify.py) checks external behavior separately from the [training results](tb/golden/out/metrics.json). The latter include 99.57% agreement between floating-point and INT8 predictions. The [subsystem assignments](tugas/README.md) have separate Verilog-2001 implementations and metrics.
