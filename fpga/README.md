@@ -65,7 +65,17 @@ The ROM holds the 16-beat demo set exported by the golden model: `tb/golden/out/
 python fpga/scripts/gen_demo_rom.py --csv tb/golden/out/demo16.csv --info tb/golden/out/demo16_info.csv
 ```
 
-Running it without arguments writes synthetic placeholder beats, which are only useful for experiments.
+With no arguments, the generator uses both committed CSV files and creates the output directories. For experiments only, use `--synthetic --out-dir build/stub`. Synthetic beats cannot replace the board ROM through this option.
+
+## Live demonstration
+
+From the repository root run `bash fpga/sim/demo.sh` with Icarus Verilog 13. The terminal drives the actual board wrapper and CNN in simulation. The PLL uses a pass-through model and debounce is shortened. Each selection settles SW, presses KEY1 and displays the simulated LED and HEX pins. The scores come from internal signals. This exercise does not reprogram a board.
+
+1. Wait for LEDR[6]. Enter `0` to see `00 nor` and scores 3701 / −2509.
+2. Enter `15` to see `15 Arr` and scores −211 / 105.
+3. Enter `16` to toggle SW[9] and see `0274` (628 decimal). Enter `17` for KEY[0] reset and `99` to exit.
+4. On hardware, release KEY[0], wait for PLL lock, lower SW[9], set SW[3:0] and allow the switches to settle **before** pressing KEY[1]. Hold the selection until done. KEY debounce does not synchronize the multi-bit selector. The timing constraints exclude SW, so a switch transition near start can corrupt the first ROM read. A general external interface would require synchronized, validated input shared between the address and the index.
+
 
 ## Simulation (Icarus Verilog ≥ 12)
 
@@ -85,7 +95,7 @@ Result: `PASS: DE1-SoC wrapper, 16 beats, 0 errors.` For every beat the testbenc
 
 - **Start pulse:** exactly one reaches the core, despite button bounce and a second press while busy.
 - **Samples:** all 32 are streamed in order with no stall cycles.
-- **Golden model:** `pred_class`, `score_normal` and `score_arrhythmia` match `fpga/sim/ecg_demo_expected.hex` bit-exactly, and the prediction matches the label (16/16). `cycle_count` is 628.
+- **Golden model:** `pred_class`, `score_normal` and `score_arrhythmia` match `fpga/sim/ecg_demo_expected.hex` bit-exactly, and the prediction matches the label (16/16). The elapsed clock edges and `cycle_count` are checked independently against 628.
 - **Board outputs:** the LEDs, the `nor`/`Arr` display, the `SW[9]` cycle-count view, and stale-result hiding.
 
 After the 16 beats it also tests KEY[0]:
