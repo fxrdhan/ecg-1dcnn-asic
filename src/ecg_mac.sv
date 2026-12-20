@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_mac.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
+// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
 // Description : Single time-multiplexed INT8 x INT8 -> INT32 sequential MAC
 //               with operand-isolated (low-power) fixed-point requantizer,
 //               round-to-nearest arithmetic right-shift, optional ReLU, and

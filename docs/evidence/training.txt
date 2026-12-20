@@ -1,0 +1,12 @@
+Training check, 40 epochs, seed 2026, OMP_NUM_THREADS=1
+Python 3.14.7 / Torch 2.16.0 / NumPy 2.5.5 / SciPy 1.18.1 / WFDB 6.3.0
+MIT-BIH v1.0.0 / 44 records / 132 files verified against SHA256SUMS.txt
+FC float scale, historical / reproduced: 0.009040980599820614 0.009040982462465763
+PASS: metrics and all integer parameters reproduced
+PASS: identical src/ecg_weights_pkg.sv
+PASS: identical tb/golden/out/test_beats.csv
+PASS: identical tb/golden/out/demo16.csv
+PASS: identical tb/golden/out/demo16_info.csv
+PASS: both scores and class agree on all 49696 DS2 beats, NumPy vs package reference
+DS2 {'accuracy': 0.8637, 'sensitivity': 0.541, 'specificity': 0.9034, 'ppv': 0.408, 'balanced_accuracy': 0.7222, 'confusion': [[39977, 4274], [2499, 2946]]}
+Sensitivity analysis only, excluding record 202: 47560 {'accuracy': 0.8587, 'sensitivity': 0.5436, 'specificity': 0.8988, 'ppv': 0.406, 'balanced_accuracy': 0.7212, 'confusion': [[37919, 4271], [2451, 2919]]}

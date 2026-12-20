@@ -10,8 +10,6 @@ Quartus Prime Version 25.1std.0 Build 1129 10/21/2025 SC Lite Edition
   2. Flow Summary
   3. Flow Settings
   4. Flow Non-Default Global Settings
-  5. Flow Elapsed Time
-  6. Flow OS Summary
   7. Flow Log
   8. Flow Messages
   9. Flow Suppressed Messages
@@ -82,37 +80,13 @@ on the Quartus Prime software download page.
 ; COMPILER_SIGNATURE_ID    ; 10995770589201.179741622711148 ; --            ; --          ; --         ;
 ; MAX_CORE_JUNCTION_TEMP   ; 85                             ; --            ; --          ; --         ;
 ; MIN_CORE_JUNCTION_TEMP   ; 0                              ; --            ; --          ; --         ;
-; NUM_PARALLEL_PROCESSORS  ; All                            ; --            ; --          ; --         ;
 ; PROJECT_OUTPUT_DIRECTORY ; output_files                   ; --            ; --          ; --         ;
 ; TOP_LEVEL_ENTITY         ; de1_soc_wrapper                ; de1_soc_ecg   ; --          ; --         ;
 ; VERILOG_INPUT_VERSION    ; SystemVerilog_2005             ; Verilog_2001  ; --          ; --         ;
 +--------------------------+--------------------------------+---------------+-------------+------------+
 
 
-+--------------------------------------------------------------------------------------------------------------------------+
-; Flow Elapsed Time                                                                                                        ;
-+----------------------+--------------+-------------------------+---------------------+------------------------------------+
-; Module Name          ; Elapsed Time ; Average Processors Used ; Peak Virtual Memory ; Total CPU Time (on all processors) ;
-+----------------------+--------------+-------------------------+---------------------+------------------------------------+
-; Analysis & Synthesis ; 00:00:42     ; 1.0                     ; 4945 MB             ; 00:00:52                           ;
-; Fitter               ; 00:07:51     ; 1.0                     ; 7499 MB             ; 00:34:22                           ;
-; Assembler            ; 00:00:19     ; 1.0                     ; 5243 MB             ; 00:00:13                           ;
-; Timing Analyzer      ; 00:00:14     ; 1.7                     ; 5437 MB             ; 00:00:18                           ;
-; Total                ; 00:09:06     ; --                      ; --                  ; 00:35:45                           ;
-+----------------------+--------------+-------------------------+---------------------+------------------------------------+
-
-
-+------------------------------------------------------------------------------------+
-; Flow OS Summary                                                                    ;
-+----------------------+------------------+------------+------------+----------------+
-; Module Name          ; Machine Hostname ; OS Name    ; OS Version ; Processor type ;
-+----------------------+------------------+------------+------------+----------------+
-; Analysis & Synthesis ; LAPTOP-QJ419RK9  ; Windows 10 ; 10.0       ; x86_64         ;
-; Fitter               ; LAPTOP-QJ419RK9  ; Windows 10 ; 10.0       ; x86_64         ;
-; Assembler            ; LAPTOP-QJ419RK9  ; Windows 10 ; 10.0       ; x86_64         ;
-; Timing Analyzer      ; LAPTOP-QJ419RK9  ; Windows 10 ; 10.0       ; x86_64         ;
-+----------------------+------------------+------------+------------+----------------+
-
+; Public extract. Compilation machine, processor and memory details omitted.
 
 ------------
 ; Flow Log ;

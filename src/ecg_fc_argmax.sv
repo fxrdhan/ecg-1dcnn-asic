@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_fc_argmax.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
+// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
 // Description : Binary class logit register bank (Normal vs Arrhythmia, INT32)
 //               and bit-exact Argmax comparator (matches Python np.argmax tie
 //               behavior: strict '>' selects Arrhythmia class 1).
@@ -18,7 +18,7 @@ module ecg_fc_argmax #(
     input  logic                    clk,
     input  logic                    rst_n,
 
-    // Control signals (driven by T06 Control FSM)
+    // Control signals (driven by Control FSM)
     input  logic                    score_clear,  // Reset score registers & prediction
     input  logic                    latch_en,     // Latch acc_in into selected class register
     input  logic                    class_sel,    // 1'b0: Normal, 1'b1: Arrhythmia

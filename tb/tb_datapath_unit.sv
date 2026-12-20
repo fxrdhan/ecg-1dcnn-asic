@@ -1,11 +1,11 @@
 // =============================================================================
 // File        : tb/tb_datapath_unit.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
-// Description : Self-checking unit testbench verifying all T05 datapath blocks
+// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
+// Description : Self-checking unit testbench verifying all datapath blocks
 //               (ecg_weights_pkg, ecg_mac, ecg_input_buf, ecg_conv_pool,
 //               ecg_fc_argmax) bit-exact against reference integer arithmetic.
-//               Note: Full top-level core TB belongs to Dio (T07).
+//               Note: Full top-level core TB is tb/tb_ecg_cnn_core.sv.
 // =============================================================================
 
 `timescale 1ns/1ps
@@ -539,13 +539,15 @@ module tb_datapath_unit;
 
         // Final Summary
         $display("============================================================");
+        if (check_cnt != 755) $fatal(1, "expected 755 checks, got %0d", check_cnt);
         if (err_cnt == 0) begin
             $display("PASS: All %0d datapath bit-exact checks passed (0 errors).", check_cnt);
         end else begin
-            $display("FAIL: %0d errors out of %0d checks.", err_cnt, check_cnt);
+            $fatal(1, "FAIL: %0d errors out of %0d checks.", err_cnt, check_cnt);
         end
         $display("============================================================");
         $finish;
     end
 
+    initial #5ms $fatal(1, "datapath timeout");
 endmodule

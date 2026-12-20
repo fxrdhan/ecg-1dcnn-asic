@@ -42,3 +42,4 @@ Hasil signoff terverifikasi di `librelane/signoff_sky130a/` (`LibreLane v3.0.17`
 - **Setup (semua 9 corner):** `0` violation (`nom_tt`: `+14.419 ns`, worst `max_ss`: `+13.268 ns`)
 - **Hold (semua 9 corner):** `0` violation (`nom_tt`: `+0.317 ns`, worst `min_ff`: `+0.102 ns`)
 - **Max Cap / Max Slew:** `0` max cap; `0` max slew di 6 corner `tt`/`ff` (`11` di `ss_100C_1v60`)
+- Jumlah pelanggaran fanout tertinggi per kondisi adalah **0** menurut [metrik pascarute](librelane/signoff_sky130a/metrics.json).

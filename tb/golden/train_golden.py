@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T04 golden model: train the 1D-CNN on MIT-BIH, quantize to the exact INT8
+"""Golden model: train the 1D-CNN on MIT-BIH, quantize to the exact INT8
 integer pipeline of ecg_cnn_core, and export everything the RTL/TB/FPGA need.
 
 Model (must match docs/spec.md §2):
@@ -7,11 +7,12 @@ Model (must match docs/spec.md §2):
 
 Data:
   MIT-BIH Arrhythmia Database (PhysioNet `mitdb`), lead MLII, paced records
-  102/104/107/217 excluded. Inter-patient split (de Chazal et al., 2004):
-  DS1 records train, DS2 records test, so no patient appears in both.
+  102/104/107/217 excluded. Record split (de Chazal et al., 2004):
+  DS1: 18 train, 4 validation, all 22 for calibration. DS2: 22 test.
+  Records 201 and 202 share one subject across the two sets.
   AAMI classes: N (N, L, R, e, j) -> label 0 Normal;
                 S (A, a, J, S), V (V, E), F (F) -> label 1 Arrhythmia; Q dropped.
-  Beat = 32 samples at 90 Hz (12 before / 20 after the annotated R peak,
+  Beat = 32 samples at 90 Hz (12 before, annotated index, 19 after,
   ~356 ms) after a 0.5-35 Hz band-pass, max-abs normalized per beat to INT8.
 
 Quantization (integer-only, Jacob et al. 2018), identical to the RTL:
@@ -28,7 +29,7 @@ Exports:
   tb/golden/out/test_beats.csv   balanced DS2 beats for tb vectors
   tb/golden/out/demo16.csv       8 Normal + 8 Arrhythmia beats for the FPGA ROM
   tb/golden/out/demo16_info.csv  record, beat index, label, expected scores
-  docs/images/t04_*.png          training curve, confusion matrix, example beats
+  docs/images/golden_*.png          training curve, confusion matrix, example beats
 
 Usage (data from the official PhysioNet AWS mirror, verified against SHA256SUMS.txt):
   mkdir -p data/raw/mitdb && cd data/raw/mitdb
@@ -57,16 +58,20 @@ OUT = REPO / "tb" / "golden" / "out"
 IMG = REPO / "docs" / "images"
 
 FS_IN, DECIM = 360, 4                 # 360 Hz -> 90 Hz
-PRE, POST = 12, 20                    # samples before / after R at 90 Hz
+PRE, POST = 12, 20                    # offsets for [c-12, c+20) at 90 Hz
 INPUT_LEN, FILTERS, KERNEL, POOL, CLASSES = 32, 4, 5, 7, 2
 
 DS1 = [101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 122, 124, 201, 203,
        205, 207, 208, 209, 215, 220, 223, 230]
 DS2 = [100, 103, 105, 111, 113, 117, 121, 123, 200, 202, 210, 212, 213, 214,
        219, 221, 222, 228, 231, 232, 233, 234]
-# wfdb >= 6 renamed rdrecord/rdann; keep working on older releases too
-_read_record = getattr(wfdb, "read_record", None) or wfdb.rdrecord
-_read_ann = getattr(wfdb, "read_annotations", None) or wfdb.rdann
+
+
+def read_atr(stem: str):
+    if hasattr(wfdb, "read_annotations"):
+        return wfdb.read_annotations(stem, annotator="atr")
+    return wfdb.rdann(stem, "atr")
+
 
 AAMI = {**{s: 0 for s in "NLRej"}, **{s: 1 for s in "AaJS"}, **{s: 1 for s in "VE"}, "F": 1}
 
@@ -75,11 +80,18 @@ AAMI = {**{s: 0 for s in "NLRej"}, **{s: 1 for s in "AaJS"}, **{s: 1 for s in "V
 # Data
 # ---------------------------------------------------------------------------
 def load_record(data_dir: Path, rec: int) -> tuple[np.ndarray, np.ndarray, list[int]]:
-    r = _read_record(str(data_dir / str(rec)))
-    ann = _read_ann(str(data_dir / str(rec)), "atr")
-    ch = r.sig_name.index("MLII") if "MLII" in r.sig_name else 0
+    stem = str(data_dir / str(rec))
+    if hasattr(wfdb, "read_record"):
+        r = wfdb.read_record(stem, layout="uniform")
+        names = [ch.logical.name for ch in r.metadata.channels]
+        samples = r.signals.values
+    else:
+        r = wfdb.rdrecord(stem)
+        names, samples = r.sig_name, r.p_signal
+    ann = read_atr(stem)
+    ch = names.index("MLII")
     b, a = butter(2, [0.5, 35.0], btype="band", fs=FS_IN)
-    sig = filtfilt(b, a, r.p_signal[:, ch])[::DECIM]
+    sig = filtfilt(b, a, samples[:, ch])[::DECIM]
 
     beats, labels, idx = [], [], []
     for k, (pos, sym) in enumerate(zip(ann.sample, ann.symbol)):
@@ -239,7 +251,7 @@ def aami_groups(data_dir: Path, meta) -> dict:
     cache = {}
     for rec, i in meta:
         if rec not in cache:
-            cache[rec] = _read_ann(str(data_dir / str(rec)), "atr").symbol
+            cache[rec] = read_atr(str(data_dir / str(rec))).symbol
         s = cache[rec][i]
         g = "N" if s in "NLRej" else "S" if s in "AaJS" else "V" if s in "VE" else "F"
         for k in groups:
@@ -273,12 +285,10 @@ def export_pkg(q: dict) -> None:
             text = sub_line(rf"^(\s*5'b{c}_{i:04b}:\s*get_fc_weight\s*=\s*)[^;]+;", sv_lit(q["w2_q"][c, i], 8), text)
         text = sub_line(rf"^(\s*1'b{c}:\s*get_fc_bias\s*=\s*)[^;]+;", sv_lit(q["b2_q"][c], 32), text)
 
-    # Comment block: placeholder -> trained
-    text = re.sub(r"\(placeholder[^)]*\)", "(trained, MIT-BIH DS1)", text)
-    text = re.sub(r"// Placeholder values \(overwritten by T04 Python exporter\):\n.*?=> scale 2\^-2\n",
-                  f"// Exported by tb/golden/train_golden.py (T04, MIT-BIH DS1 inter-patient):\n"
-                  f"    //   CONV_MULT = 16'd{q['mult']}, CONV_SHIFT = 5'd{q['shift']} => M = {q['m']:.6e}\n",
-                  text, flags=re.S)
+    scale = q["mult"] / (1 << q["shift"])
+    text = re.sub(r"//   Real scale .*",
+                  f"//   Real scale {q['m']:.9f}, RTL scale {q['mult']} / 2^{q['shift']} = {scale:.9f} (rounded)",
+                  text)
     PKG.write_text(align_cases(text), newline="\n")   # LF: keep the repo's line endings on Windows
 
 
@@ -309,17 +319,19 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
     ax2.plot(ep, bal, color="tab:orange", label="val balanced acc")
     ax.set_xlabel("epoch"); ax.set_ylabel("loss"); ax2.set_ylabel("balanced accuracy")
     fig.legend(loc="upper right"); fig.tight_layout()
-    fig.savefig(IMG / "t04_01_training_curve.png", dpi=150); plt.close(fig)
+    fig.savefig(IMG / "golden_training_curve.png", dpi=150); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(3.6, 3.2))
     ax.imshow(cm, cmap="Blues")
     for i in range(2):
         for j in range(2):
-            ax.text(j, i, str(cm[i][j]), ha="center", va="center")
+            ax.text(j, i, f"{cm[i][j]:,}", ha="center", va="center",
+                    color="white" if cm[i][j] > np.max(cm) / 2 else "#102940",
+                    fontsize=15, fontweight="bold")
     ax.set_xticks([0, 1], ["Normal", "Arrhythmia"]); ax.set_yticks([0, 1], ["Normal", "Arrhythmia"])
     ax.set_xlabel("INT8 prediction"); ax.set_ylabel("ground truth")
-    ax.set_title("DS2 (inter-patient)"); fig.tight_layout()
-    fig.savefig(IMG / "t04_02_confusion_int8_ds2.png", dpi=150); plt.close(fig)
+    ax.set_title("DS2 (22 test records)"); fig.tight_layout()
+    fig.savefig(IMG / "golden_confusion_int8_ds2.png", dpi=150); plt.close(fig)
 
     fig, axs = plt.subplots(1, 2, figsize=(7, 2.8), sharey=True)
     for lab, a in zip((0, 1), axs):
@@ -327,7 +339,7 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
             a.plot(xte[i], alpha=0.25, color="tab:blue" if lab == 0 else "tab:red")
         a.set_title("Normal" if lab == 0 else "Arrhythmia"); a.set_xlabel("sample (90 Hz)")
     axs[0].set_ylabel("INT8 amplitude"); fig.tight_layout()
-    fig.savefig(IMG / "t04_03_example_beats.png", dpi=150); plt.close(fig)
+    fig.savefig(IMG / "golden_example_beats.png", dpi=150); plt.close(fig)
 
 
 # ---------------------------------------------------------------------------
@@ -336,7 +348,7 @@ def main() -> None:
     ap.add_argument("--data", type=Path, required=True, help="folder with MIT-BIH 1xx/2xx .dat/.hea/.atr files")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--no-export", action="store_true", help="evaluate only, do not touch src/")
+    ap.add_argument("--no-export", action="store_true", help="print metrics only, write no project files")
     args = ap.parse_args()
 
     rng = np.random.default_rng(args.seed)
@@ -344,7 +356,7 @@ def main() -> None:
     x2, y2, m2 = load_split(args.data, DS2)
     print(f"DS1: {len(y1)} beats ({y1.sum()} arrhythmia) | DS2: {len(y2)} beats ({y2.sum()} arrhythmia)")
 
-    # Validation = 4 held-out DS1 records (still inter-patient)
+    # Validation = 4 held-out DS1 records
     val_recs = {207, 215, 220, 223}
     vm = np.array([r in val_recs for r, _ in m1])
     model, hist = train(x1[~vm], y1[~vm], x1[vm], y1[vm], args.epochs, args.seed)
@@ -357,7 +369,7 @@ def main() -> None:
     pi_tr, _ = int_infer(x1, q)
 
     metrics = {
-        "dataset": "MIT-BIH Arrhythmia (mitdb), lead MLII, inter-patient DS1->DS2, paced records excluded",
+        "dataset": "MIT-BIH Arrhythmia (mitdb), lead MLII, DS1->DS2 record split (201 and 202 share a subject), paced records excluded",
         "classes": "0 = Normal (AAMI N), 1 = Arrhythmia (AAMI S+V+F)",
         "beats": {"ds1": int(len(y1)), "ds1_arrhythmia": int(y1.sum()), "ds2": int(len(y2)), "ds2_arrhythmia": int(y2.sum())},
         "float_ds2": report(y2, pf, groups),
@@ -367,10 +379,13 @@ def main() -> None:
         "quant": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in q.items()},
         "epochs": args.epochs, "seed": args.seed,
     }
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", newline="\n")
     print(json.dumps({k: metrics[k] for k in ("float_ds2", "int8_ds2", "float_int8_agreement_ds2")}, indent=2))
     print(f"CONV_MULT={q['mult']} CONV_SHIFT={q['shift']} (M={q['m']:.6e})")
+
+    if args.no_export:
+        return
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", newline="\n")
 
     # Balanced DS2 beats for the RTL testbench (correct and incorrect alike)
     sel = np.concatenate([rng.choice(np.where(y2 == c)[0], 60, replace=False) for c in (0, 1)])
@@ -402,17 +417,16 @@ def main() -> None:
 
     plots(hist, metrics["int8_ds2"]["confusion"], x2, y2, pi)
 
-    if not args.no_export:
-        export_pkg(q)
-        # Cross-check: the exported package through the independent reference model
-        import sys
-        sys.path.insert(0, str(Path(__file__).parent))
-        from ecg_ref_model import Model
-        ref = Model.from_pkg()
-        chk = rng.choice(len(x2), 3000, replace=False)
-        bad = sum(ref.infer(list(map(int, x2[i]))) != (int(pi[i]), int(scores[i, 0]), int(scores[i, 1])) for i in chk)
-        print(f"exported {PKG.relative_to(REPO)}; ref-model cross-check on 3000 DS2 beats: {bad} mismatches")
-        assert bad == 0
+    export_pkg(q)
+    # Cross-check: the exported package through the independent reference model
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from ecg_ref_model import Model
+    ref = Model.from_pkg()
+    chk = rng.choice(len(x2), 3000, replace=False)
+    bad = sum(ref.infer(list(map(int, x2[i]))) != (int(pi[i]), int(scores[i, 0]), int(scores[i, 1])) for i in chk)
+    print(f"exported {PKG.relative_to(REPO)}; ref-model cross-check on 3000 DS2 beats: {bad} mismatches")
+    assert bad == 0
 
 
 if __name__ == "__main__":

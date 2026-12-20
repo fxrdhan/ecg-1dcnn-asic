@@ -1,0 +1,71 @@
+PASS: all six regenerated fixtures match
+REJECT: FileNotFoundError (nonzero exit)
+REJECT: expected 60 Normal (nonzero exit)
+REJECT: separate --out-dir (nonzero exit)
+PASS: four standalone modules and full core lint
+Simulator: vvp tb_datapath_unit
+PASS: All 755 datapath bit-exact checks passed (0 errors).
+Simulator: obj_dir/Vtb_datapath_unit
+PASS: All 755 datapath bit-exact checks passed (0 errors).
+Simulator: vvp tb_ecg_cnn_core
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+Beats: 289 (212 Arrhythmia, 77 Normal), protocol checks: 184904 cycles
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+Stalls=64907 count=65535 scores=-3942/4074
+Stalls=64908 count=0 scores=-3942/4074
+Beats: 289 (212 Arrhythmia, 77 Normal), protocol checks: 315977 cycles
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+REJECT: FAIL: ecg_cnn_core (nonzero exit)
+REJECT: bad input sample (nonzero exit)
+REJECT: extra scores (nonzero exit)
+REJECT: expected 289 beats (nonzero exit)
+Simulator: obj_dir/Vtb_ecg_cnn_core
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+Beats: 289 (212 Arrhythmia, 77 Normal), protocol checks: 184982 cycles
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+Stalls=64907 count=65535 scores=-3942/4074
+Stalls=64908 count=0 scores=-3942/4074
+Beats: 289 (212 Arrhythmia, 77 Normal), protocol checks: 316055 cycles
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+REJECT: FAIL: ecg_cnn_core (nonzero exit)
+REJECT: bad input sample (nonzero exit)
+REJECT: extra scores (nonzero exit)
+REJECT: expected 289 beats (nonzero exit)
+[INFO] beat  0 label=0 pred=0 match    score_normal=3701 score_arrhythmia=-2509 cycle_count=628
+[INFO] beat  1 label=0 pred=0 match    score_normal=596 score_arrhythmia=572 cycle_count=628
+[INFO] beat  2 label=0 pred=0 match    score_normal=5658 score_arrhythmia=-4959 cycle_count=628
+[INFO] beat  3 label=0 pred=0 match    score_normal=4943 score_arrhythmia=-3491 cycle_count=628
+[INFO] beat  4 label=0 pred=0 match    score_normal=4788 score_arrhythmia=-3466 cycle_count=628
+[INFO] beat  5 label=0 pred=0 match    score_normal=1925 score_arrhythmia=-31 cycle_count=628
+[INFO] beat  6 label=0 pred=0 match    score_normal=2510 score_arrhythmia=-1256 cycle_count=628
+[INFO] beat  7 label=0 pred=0 match    score_normal=3223 score_arrhythmia=-1983 cycle_count=628
+[INFO] beat  8 label=1 pred=1 match    score_normal=-4149 score_arrhythmia=7926 cycle_count=628
+[INFO] beat  9 label=1 pred=1 match    score_normal=-7213 score_arrhythmia=9473 cycle_count=628
+[INFO] beat 10 label=1 pred=1 match    score_normal=-7151 score_arrhythmia=2017 cycle_count=628
+[INFO] beat 11 label=1 pred=1 match    score_normal=-9328 score_arrhythmia=4473 cycle_count=628
+[INFO] beat 12 label=1 pred=1 match    score_normal=568 score_arrhythmia=1169 cycle_count=628
+[INFO] beat 13 label=1 pred=1 match    score_normal=-8656 score_arrhythmia=6952 cycle_count=628
+[INFO] beat 14 label=1 pred=1 match    score_normal=-1567 score_arrhythmia=652 cycle_count=628
+[INFO] beat 15 label=1 pred=1 match    score_normal=-211 score_arrhythmia=105 cycle_count=628
+PASS: DE1-SoC wrapper, 16 beats, 0 errors.
+[INFO] beat  0 label=0 pred=1 MISMATCH score_normal=-2558 score_arrhythmia=2558 cycle_count=155
+[INFO] beat  1 label=0 pred=0 match    score_normal=112 score_arrhythmia=-112 cycle_count=155
+[INFO] beat  2 label=0 pred=1 MISMATCH score_normal=-653 score_arrhythmia=653 cycle_count=155
+[INFO] beat  3 label=0 pred=0 match    score_normal=1423 score_arrhythmia=-1423 cycle_count=155
+[INFO] beat  4 label=0 pred=0 match    score_normal=1338 score_arrhythmia=-1338 cycle_count=155
+[INFO] beat  5 label=0 pred=1 MISMATCH score_normal=-8098 score_arrhythmia=8098 cycle_count=155
+[INFO] beat  6 label=0 pred=1 MISMATCH score_normal=-1514 score_arrhythmia=1514 cycle_count=155
+[INFO] beat  7 label=0 pred=0 match    score_normal=2506 score_arrhythmia=-2506 cycle_count=155
+[INFO] beat  8 label=1 pred=1 match    score_normal=-14604 score_arrhythmia=14604 cycle_count=155
+[INFO] beat  9 label=1 pred=1 match    score_normal=-4795 score_arrhythmia=4795 cycle_count=155
+[INFO] beat 10 label=1 pred=0 MISMATCH score_normal=758 score_arrhythmia=-758 cycle_count=155
+[INFO] beat 11 label=1 pred=0 MISMATCH score_normal=4169 score_arrhythmia=-4169 cycle_count=155
+[INFO] beat 12 label=1 pred=1 match    score_normal=-8583 score_arrhythmia=8583 cycle_count=155
+[INFO] beat 13 label=1 pred=1 match    score_normal=-15056 score_arrhythmia=15056 cycle_count=155
+[INFO] beat 14 label=1 pred=1 match    score_normal=-2729 score_arrhythmia=2729 cycle_count=155
+[INFO] beat 15 label=1 pred=1 match    score_normal=-1305 score_arrhythmia=1305 cycle_count=155
+PASS: DE1-SoC wrapper, 16 beats, 0 errors.
+REJECT: counter=629 expected=628 (nonzero exit)
+PASS: complete regression including intentional failures

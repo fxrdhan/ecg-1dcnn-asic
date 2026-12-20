@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : tb/tb_ecg_conv_pool.v
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Firdaus Arif Ramadhani (101032300131)
 // Description : Self-checking Verilog-2001 testbench for ecg_conv_pool.v.
 //               Validates async reset, init/update/commit protocol, all-negative

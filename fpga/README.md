@@ -1,4 +1,4 @@
-# Intel DE1-SoC Wrapper (`fpga/`) — T08 / T09
+# Intel DE1-SoC Wrapper (`fpga/`)
 
 Board wrapper that runs the portable `ecg_cnn_core` from `src/` on a Terasic DE1-SoC (Cyclone V `5CSEMA5F31C6`). Every board-specific item (PLL, debouncers, demo ROM, 7-segment and LED logic) lives in `fpga/`. **No file in `src/` is modified** (`git diff main -- src` is empty).
 
@@ -20,7 +20,7 @@ Owner: Mahesa Aria Sadiwa (101032400233), FPGA Integration & Documentation Lead.
 | `sim/tb_de1_soc_wrapper.sv` | Self-checking wrapper testbench (real core or stub) |
 | `sim/ecg_demo_expected.hex` | Golden-model `pred`/scores for the 16 demo beats, used by the testbench |
 | `sim/ecg_cnn_core_stub.sv` | Simulation-only stand-in for `ecg_cnn_core` (long compute phase) |
-| `t09_board_test.md` | T09 programming guide, test procedure and 16-beat board result table |
+| `board_test.md` | Programming guide, test procedure and 16-beat board result table |
 
 ## Architecture
 
@@ -59,13 +59,23 @@ The result is shown only while `SW[3:0]` still selects the beat that was classif
 
 ## Demo ROM
 
-The ROM holds the 16-beat demo set exported by the T04 golden model: `tb/golden/out/demo16.csv`, with labels, MIT-BIH records and golden scores in `tb/golden/out/demo16_info.csv`. It contains 8 Normal and 8 Arrhythmia beats from 14 MIT-BIH records (records 213 and 221 each contribute one Normal and one Arrhythmia beat), each classified correctly by the INT8 model. Each beat in `ecg_demo_rom.hex` is preceded by a comment naming its record and golden scores. To regenerate it:
+The ROM holds the 16-beat demo set exported by the golden model: `tb/golden/out/demo16.csv`, with labels, MIT-BIH records and golden scores in `tb/golden/out/demo16_info.csv`. It contains 8 Normal and 8 Arrhythmia beats from 14 MIT-BIH records (records 213 and 221 each contribute one Normal and one Arrhythmia beat), each classified correctly by the INT8 model. Each beat in `ecg_demo_rom.hex` is preceded by a comment naming its record and golden scores. To regenerate it:
 
 ```bash
 python fpga/scripts/gen_demo_rom.py --csv tb/golden/out/demo16.csv --info tb/golden/out/demo16_info.csv
 ```
 
-Running it without arguments writes synthetic placeholder beats, which are only useful for experiments.
+With no arguments, the generator uses both committed CSV files and creates the output directories. For experiments only, use `--synthetic --out-dir build/stub`. Synthetic beats cannot replace the board ROM through this option.
+
+## Live demonstration
+
+From the repository root run `bash fpga/sim/demo.sh` with Icarus Verilog 13. The terminal drives the actual board wrapper and CNN in simulation. The PLL uses a pass-through model and debounce is shortened. Each selection settles SW, presses KEY1 and displays the simulated LED and HEX pins. The scores come from internal signals. This exercise does not reprogram a board.
+
+1. Wait for LEDR[6]. Enter `0` to see `00 nor` and scores 3701 / −2509.
+2. Enter `15` to see `15 Arr` and scores −211 / 105.
+3. Enter `16` to toggle SW[9] and see `0274` (628 decimal). Enter `17` for KEY[0] reset and `99` to exit.
+4. On hardware, release KEY[0], wait for PLL lock, lower SW[9], set SW[3:0] and allow the switches to settle **before** pressing KEY[1]. Hold the selection until done. KEY debounce does not synchronize the multi-bit selector. The timing constraints exclude SW, so a switch transition near start can corrupt the first ROM read. A general external interface would require synchronized, validated input shared between the address and the index.
+
 
 ## Simulation (Icarus Verilog ≥ 12)
 
@@ -85,7 +95,7 @@ Result: `PASS: DE1-SoC wrapper, 16 beats, 0 errors.` For every beat the testbenc
 
 - **Start pulse:** exactly one reaches the core, despite button bounce and a second press while busy.
 - **Samples:** all 32 are streamed in order with no stall cycles.
-- **Golden model:** `pred_class`, `score_normal` and `score_arrhythmia` match `fpga/sim/ecg_demo_expected.hex` bit-exactly, and the prediction matches the label (16/16). `cycle_count` is 628.
+- **Golden model:** `pred_class`, `score_normal` and `score_arrhythmia` match `fpga/sim/ecg_demo_expected.hex` bit-exactly, and the prediction matches the label (16/16). The elapsed clock edges and `cycle_count` are checked independently against 628.
 - **Board outputs:** the LEDs, the `nor`/`Arr` display, the `SW[9]` cycle-count view, and stale-result hiding.
 
 After the 16 beats it also tests KEY[0]:
@@ -96,7 +106,7 @@ After the 16 beats it also tests KEY[0]:
 
 To use the stub core instead, add `-DSTUB_CORE` and replace the six `src/` files with `src/ecg_weights_pkg.sv fpga/sim/ecg_cnn_core_stub.sv`.
 
-## Quartus compile (T08 results)
+## Quartus compile results
 
 Open `fpga/de1_soc_ecg.qpf` in Quartus Prime Lite and run **Compile Design**, or from `fpga/`:
 
@@ -147,7 +157,7 @@ It is the overlapped requant → pool step of the core. The wrapper logic is not
 | Warning(s) | Cause | Effect |
 | :--- | :--- | :--- |
 | 6 × 10030 | ROM write ports have no driver | Expected for a `$readmemh` ROM |
-| 1 × 10259 | Constant overflow at `src/ecg_mac.sv:122` (`-8'sd128`) | In `src/`, owned by T05, left untouched |
+| 1 × 10259 | Constant overflow at `src/ecg_mac.sv:122` (`-8'sd128`) | In `src/`, left untouched |
 | 13024 | HEX segments stuck at VCC | Blank segments |
 | 21074 | `SW[8:4]` unused | — |
 | 15714 | Outputs use the default drive strength and slew rate | Defaults are fine for LEDs and 7-segment displays |
@@ -157,9 +167,9 @@ It is the overlapped requant → pool step of the core. The wrapper logic is not
 
 None affects function or timing.
 
-## Programming (T09)
+## Programming
 
-See [`t09_board_test.md`](t09_board_test.md). In short, from `fpga/`:
+See [`board_test.md`](board_test.md). In short, from `fpga/`:
 
 ```bash
 quartus_pgm -c "DE-SoC [USB-1]" -m jtag -o "p;output_files/de1_soc_ecg.sof@2"   # device 2 = FPGA on the DE1-SoC JTAG chain
@@ -167,13 +177,13 @@ quartus_pgm -c "DE-SoC [USB-1]" -m jtag -o "p;output_files/de1_soc_ecg.sof@2"   
 
 The pin map in `de1_soc_ecg.qsf` (65 pins: CLOCK_50, KEY, SW, LEDR, HEX0–HEX5, 3.3-V LVTTL) follows the Terasic DE1-SoC User Manual / golden top.
 
-## Board test result (T09)
+## Board test result
 
 Verified on the physical DE1-SoC board (`de1_soc_ecg.sof` programmed over USB-Blaster II, `5CSEMA5` device 2):
 
-- **Classification accuracy:** **16/16 (100%)** — 8/8 Normal (`nor`, `LEDR[9]` off) and 8/8 Arrhythmia (`Arr`, `LEDR[9]` on), matching the T04 INT8 golden model and ROM labels (`LEDR[5]` on for all 16 beats).
+- **Classification accuracy:** **16/16 (100%)** — 8/8 Normal (`nor`, `LEDR[9]` off) and 8/8 Arrhythmia (`Arr`, `LEDR[9]` on), matching the INT8 golden model and ROM labels (`LEDR[5]` on for all 16 beats).
 - **Latency on hardware:** `SW[9]` reads `0274` hex (**628 cycles**, **12.56 µs** at 50 MHz).
 - **Control checks:** PLL lock (`LEDR[6]` on after reset), stale-result hiding (`HEX3..HEX0` shows `----` when `SW[3:0]` changes before `KEY[1]`), debounced `KEY[1]` under rapid presses (no glitches), and `KEY[0]` reset (`----`, only `LEDR[6]` on) all passed.
-- **Evidence:** [`docs/images/t09_01_quartus_summary.png`](../docs/images/t09_01_quartus_summary.png), [`docs/images/t09_02_de1soc_normal.jpg`](../docs/images/t09_02_de1soc_normal.jpg), [`docs/images/t09_03_de1soc_arrhythmia.jpg`](../docs/images/t09_03_de1soc_arrhythmia.jpg), and [demo video (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view).
+- **Evidence:** [`docs/images/fpga_quartus_summary.png`](../docs/images/fpga_quartus_summary.png), [`docs/images/fpga_de1soc_normal.jpg`](../docs/images/fpga_de1soc_normal.jpg), [`docs/images/fpga_de1soc_arrhythmia.jpg`](../docs/images/fpga_de1soc_arrhythmia.jpg), and [demo video (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view).
 
-The full 16-beat table and check log are in [`t09_board_test.md`](t09_board_test.md).
+The full 16-beat table and check log are in [`board_test.md`](board_test.md).

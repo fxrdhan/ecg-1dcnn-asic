@@ -1,14 +1,14 @@
 // =============================================================================
 // File        : src/ecg_weights_pkg.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Description : Shared architecture parameters, FSM state enum, quantization
 //               constants, and constant weight/bias lookup functions.
 //
-// Contract Note for T04 (Dio - Golden Model):
+// Contract Note (Golden Model Exporter):
 //   Keep the parameter names and function signatures intact when exporting
-//   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The placeholder
-//   values below allow T05 datapath verification & synthesis before T04 ends.
+//   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The tables
+//   below contain the trained parameters used by the reference model.
 // =============================================================================
 
 `timescale 1ns/1ps
@@ -20,7 +20,7 @@ package ecg_weights_pkg;
     // -------------------------------------------------------------------------
     localparam int DATA_W       = 8;                                   // Signed INT8 samples/weights
     localparam int ACC_W        = 32;                                  // Signed INT32 accumulator/bias
-    localparam int MULT_W       = 16;                                  // Unsigned Q0.15 fixed-point M0
+    localparam int MULT_W       = 16;                                  // Unsigned multiplier, separate shift
     localparam int SHIFT_W      = 5;                                   // Right-shift amount (0..31)
 
     localparam int INPUT_LEN    = 32;                                  // 32 INT8 ECG samples per beat
@@ -39,7 +39,7 @@ package ecg_weights_pkg;
     localparam int FC_ADDR_W    = $clog2(FC_IN_LEN);                   // 4 bits (0..15)
 
     // -------------------------------------------------------------------------
-    // Shared 6-State Control FSM Encoding (Used by T06 Control FSM)
+    // Shared 6-State Control FSM Encoding (Used by Control FSM)
     // -------------------------------------------------------------------------
     typedef enum logic [2:0] {
         ST_IDLE      = 3'd0,
@@ -53,8 +53,8 @@ package ecg_weights_pkg;
     // -------------------------------------------------------------------------
     // Quantization Rescaling Parameters (Jacob et al., CVPR 2018 Eq. 6)
     //   M = 2^(-CONV_SHIFT) * CONV_MULT
-    // Exported by tb/golden/train_golden.py (T04, MIT-BIH DS1 inter-patient):
-    //   CONV_MULT = 16'd47827, CONV_SHIFT = 5'd23 => M = 5.701464e-03
+    // Exported by tb/golden/train_golden.py (MIT-BIH DS1 calibration):
+    //   Real scale 0.005701464, RTL scale 47827 / 2^23 = 0.005701423 (rounded)
     // -------------------------------------------------------------------------
     localparam logic [MULT_W-1:0]  CONV_MULT  = 16'd47827;
     localparam logic [SHIFT_W-1:0] CONV_SHIFT = 5'd23;

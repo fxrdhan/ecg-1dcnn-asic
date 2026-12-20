@@ -65,3 +65,9 @@ tugas/*/docs/
 *.html
 *.pdf
 *.docx
+
+# Local handoff notes and workstation screenshots stay on the author's machine
+tugas/HANDOFF_TUGAS_INDIVIDU.md
+docs/images/setup_nix_fossi_cache.jpg
+docs/images/setup_smoke_test_passed.png
+docs/images/setup_toolchain_versions.jpg

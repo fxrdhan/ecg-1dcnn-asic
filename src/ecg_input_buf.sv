@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/ecg_input_buf.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - T05 Datapath Lead
+// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
 // Description : Compact register-based 1D ECG sample buffer (INPUT_LEN x 8-bit).
 //               Zero BRAM/SRAM macros; synthesizes directly to standard DFFs.
 //

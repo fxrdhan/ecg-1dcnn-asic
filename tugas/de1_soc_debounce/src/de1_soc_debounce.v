@@ -1,7 +1,7 @@
 // =============================================================================
 // File        : src/de1_soc_debounce.v
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : ACK3DAB3 - Digital System Applications (Telkom University)
+// Course      : Digital System Applications (Telkom University)
 // Author      : Mahesa Aria Sadiwa (101032400233)
 // Description : Standalone Verilog-2001 (IEEE 1364-2001) push-button debouncer
 //               derived from fpga/de1_soc_debounce.sv.

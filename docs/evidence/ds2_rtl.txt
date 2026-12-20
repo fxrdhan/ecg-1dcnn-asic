@@ -1,0 +1,3 @@
+PASS: 49696 DS2 beats from 22 records, Verilator vs NumPy
+PASS: class and both INT32 scores match, 628 inclusive edges without stalls
+Annotation rows and RTL prediction columns (Normal, Arrhythmia): [[39977, 4274], [2499, 2946]]

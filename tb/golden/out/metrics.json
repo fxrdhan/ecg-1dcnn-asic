@@ -1,5 +1,5 @@
 {
-  "dataset": "MIT-BIH Arrhythmia (mitdb), lead MLII, inter-patient DS1->DS2, paced records excluded",
+  "dataset": "MIT-BIH Arrhythmia (mitdb), lead MLII, DS1->DS2 record split (201 and 202 share a subject), paced records excluded",
   "classes": "0 = Normal (AAMI N), 1 = Arrhythmia (AAMI S+V+F)",
   "beats": {
     "ds1": 51008,
