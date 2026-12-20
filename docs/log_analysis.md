@@ -1,11 +1,11 @@
 # ASIC Signoff Log Analysis & FPGA vs. ASIC Comparison
 
-Detailed post-signoff analysis of the **Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator (`ecg_cnn_core`)** taken through the open-source **LibreLane v3.0.17 Classic RTL-to-GDSII Flow** on **SkyWater Sky130a (`sky130_fd_sc_hd`)** and compared side-by-side against **Intel Quartus Prime Lite 25.1** on an **Intel DE1-SoC (Cyclone V `5CSEMA5F31C6`)** using the exact same portable SystemVerilog RTL in [`src/`](../src/).
+The DE1-SoC prototype and both ASIC flows use the same six SystemVerilog sources. FPGA figures include the wrapper. LibreLane v3.0.17 figures cover only the portable core. The design meets setup and hold at 50 MHz in four FPGA conditions, six of nine Sky130a conditions and all three IHP conditions. Both ASICs exceed fanout limits.
 
-- **Signoff Artifacts:** [`librelane/signoff_sky130a/`](../librelane/signoff_sky130a/)
-- **RTL Commit Base:** `731d44e` (trained MIT-BIH weights + datapath + 6-state FSM + 289/289 bit-exact TB + strict Verilator `-Wall` 0 warnings)
+- [Sky130a evidence](../librelane/signoff_sky130a/) and [IHP SG13G2 evidence](../librelane/signoff_ihp_sg13g2/)
+- Physical implementation baseline `731d44e`. Changes to source comments and verification do not change the synthesized logic.
 - **Target Clock:** `50 MHz` (`20.0 ns` period, uniform across `librelane/constraints.sdc` and Quartus DE1-SoC `CLOCK_50`)
-- **GDSII Visual Render:** [`docs/images/asic_klayout_gdsii_sky130.png`](images/asic_klayout_gdsii_sky130.png)
+- [Sky130a full layout](images/asic_klayout_gdsii_sky130.png), [Sky130a row and routing detail](images/sky130a_detail.png) and [IHP full layout](images/asic_klayout_gdsii_ihp_sg13g2.png)
 
 ---
 
@@ -18,7 +18,7 @@ Source log: [`librelane/signoff_sky130a/yosys_stat.rpt`](../librelane/signoff_sk
 - **Synthesized Chip Area:** **`65,686.75 µm²`** (`0.0657 mm²`), of which **`14,346.26 µm²` (`21.84%`)** is sequential storage.
 - **Sequential Elements:** **`546` Flip-Flops** (`545 × sky130_fd_sc_hd__dfrtp_2` + `1 × sky130_fd_sc_hd__dfstp_2`) covering:
   - `ecg_input_buf`: `256` DFFs (`32 × 8-bit` input ECG buffer)
-  - `ecg_conv_pool`: `136` DFFs (`16 × 8-bit` pooled feature map + `8-bit` running max; **7× reduction** vs. `896` DFFs without fused MaxPool1D)
+  - `ecg_conv_pool` uses 128 DFFs for stored features (896 / 128 = 7) and eight more for the running maximum, for 136 total.
   - `ecg_fc_argmax`: `65` DFFs (`2 × 32-bit` INT32 class logits + `1-bit` `pred_class`)
   - `ecg_mac`: `32` DFFs (`32-bit` signed accumulator)
   - `ecg_cnn_core` control FSM & counters: `57` DFFs (`state_q[2:0]`, `cycle_count[15:0]`, loop counters, and requantize/pool pipeline control)
@@ -35,7 +35,7 @@ Source log: [`librelane/signoff_sky130a/yosys_stat.rpt`](../librelane/signoff_sk
 | `nand2` | 352 | 5.8% | 2,200.00 | 3.4% | Constant-folded weight lookup & arithmetic trees |
 | `a21o` / `a21oi` | 447 | 7.4% | 3,931.28 | 6.0% | Carry-generation & complex combinational cones (AOI/OAI cells) |
 | `and2` / `or2` / `o21a` | 506 | 8.4% | 3,768.83 | 5.7% | Operand-isolation gating (`req_en`, `mac_en`) and comparator logic |
-| Other AOI/OAI/3–4-input gates | 1,962 | 32.6% | 20,829.27 | 31.8% | Fast parallel-prefix carry stages (`DELAY 4` ABC mapping) |
+| Other families | 1,962 | 32.6% | 20,829.27 | 31.7% | Remaining mapped logic |
 | **Total Synthesized** | **6,021** | **100.0%** | **65,686.75** | **100.0%** | **0 latches, 0 macros** |
 
 ### Post-PnR Physical Instance Breakdown (`metrics.json`)
@@ -51,9 +51,11 @@ After Clock Tree Synthesis (CTS), timing/slew repair, antenna diode insertion, t
 
 Source logs: [`librelane/signoff_sky130a/sta_prepnr_summary.rpt`](../librelane/signoff_sky130a/sta_prepnr_summary.rpt), [`librelane/signoff_sky130a/sta_postpnr_summary.rpt`](../librelane/signoff_sky130a/sta_postpnr_summary.rpt), [`librelane/signoff_sky130a/sta_nom_tt_top5.rpt`](../librelane/signoff_sky130a/sta_nom_tt_top5.rpt), [`librelane/signoff_sky130a/sta_nom_ss_top5.rpt`](../librelane/signoff_sky130a/sta_nom_ss_top5.rpt).
 
-### Multi-Corner Setup & Hold Timing Summary (`CLOCK_PERIOD = 20.0 ns` / `50 MHz`)
+### Setup and hold at 20 ns
 
-| PVT Corner | Stage | Setup WNS (ns) | Setup TNS (ns) | Setup Vio | Derived $F_{\max}$ (MHz) | Hold WNS (ns) | Hold Vio | Max Cap / Slew Vio |
+WS is the smallest reported slack, which can be positive. TNS sums only negative slack within a corner. The frequency estimate in MHz is 1000 / (20 − setup WS in ns). Each corner combines process, voltage, temperature and a parasitic model.
+
+| PVT Corner | Stage | Setup WS (ns) | Setup TNS (ns) | Setup Vio | Derived $F_{\max}$ (MHz) | Hold WS (ns) | Hold Vio | Max Cap / Slew Vio |
 | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
 | `nom_tt_025C_1v80` | Pre-PnR | `+10.8286` | `0.0000` | `0` | `109.04` | `+0.2129` | `0` | `1 / 0` |
 | **`nom_tt_025C_1v80`** | **Post-PnR** | **`+8.5482`** | **`0.0000`** | **`0`** | **`87.32`** | **`+0.3101`** | **`0`** | **`0 / 0`** |
@@ -63,14 +65,14 @@ Source logs: [`librelane/signoff_sky130a/sta_prepnr_summary.rpt`](../librelane/s
 | `min_ff_n40C_1v95` | Post-PnR | `+13.0254` | `0.0000` | `0` | `143.38` | **`+0.1041`** | **`0`** | `0 / 0` |
 | `max_ff_n40C_1v95` | Post-PnR | `+12.7177` | `0.0000` | `0` | `137.32` | `+0.1069` | `0` | `0 / 0` |
 | `nom_ss_100C_1v60` | Pre-PnR | `+1.6686` | `0.0000` | `0` | `54.55` | `+0.6644` | `0` | `1 / 325` |
-| `nom_ss_100C_1v60` | Post-PnR | `-1.5741` | `-153.30` | `140` | `46.35` | `+0.8841` | `0` | `0 / 1559` |
+| `nom_ss_100C_1v60` | Post-PnR | `-1.5741` | `-153.31` | `140` | `46.35` | `+0.8841` | `0` | `0 / 1559` |
 | `min_ss_100C_1v60` | Post-PnR | `-1.1115` | `-90.60` | `132` | `47.37` | `+0.8826` | `0` | `0 / 1108` |
-| `max_ss_100C_1v60` | Post-PnR | `-1.9607` | `-207.55` | `140` | `45.54` | `+0.8878` | `0` | `0 / 2149` |
+| `max_ss_100C_1v60` | Post-PnR | `-1.9607` | `-207.54` | `140` | `45.54` | `+0.8878` | `0` | `0 / 2149` |
 
 - **All 6 nominal/fast corners (`tt` & `ff`):** **`0` setup violations, `0` hold violations, `0` max-cap violations, `0` max-slew violations**.
 - **All 9 PVT corners:** **`0` hold violations** (worst hold slack `+0.1041 ns` at `min_ff_n40C_1v95`) and **`0` max-cap violations**.
-- **Pre-PnR → Post-PnR parasitic impact:** Parasitic RC extraction (`OpenROAD.RCX` + detailed routing) adds `~2.28 ns` on `nom_tt_025C_1v80` (`+10.83 ns → +8.55 ns`), leaving a comfortable `+8.55 ns` margin at `50 MHz` (`Fmax = 87.32 MHz`).
-- **Extreme slow-slow corner (`ss_100C_1v60`, 100°C / 1.60 V):** Worst-case post-PnR `Fmax` is `45.54 MHz` (`-1.96 ns` at 50 MHz, improved from `-8.15 ns` in the initial `AREA 0` run). Because wearable ECG monitoring has a `>20,000×` real-time margin (`12.56 µs` inference vs. `300–1,000 ms` R-R interval), operating at `≤ 45 MHz` guarantees worst-case industrial `ss_100C_1v60` closure as well.
+- **Slack change.** Typical setup WS falls by 2.2804 ns, from +10.8286 ns to +8.5482 ns. Placement, clock distribution, cell sizing, routing and extracted parasitics all change between these reports.
+- **Slow corners.** All three 100 °C, 1.60 V cases fail setup and slew. The worst has 140 setup violations, TNS −207.541 ns and 2,149 slew violations. The Sky130a timing checker uses the `*tt*` filter. Examine the full STA summary even when that checker passes. The 45.54 MHz estimate suggests testing 45 MHz in a new run. A longer period alone leaves fanout and slew to be checked separately.
 
 ### Standard-Cell Critical Path Trace (`nom_tt_025C_1v80`)
 
@@ -78,7 +80,7 @@ From [`librelane/signoff_sky130a/sta_nom_tt_top5.rpt`](../librelane/signoff_sky1
 - **Startpoint:** `_10977_` (`tap_q[1]`, `sky130_fd_sc_hd__dfrtp_2`) — kernel tap counter register in `ecg_cnn_core`
 - **Endpoint:** `_11055_` (`u_conv_pool.fmap_mem[16]`, `sky130_fd_sc_hd__dfrtp_2`) — pooled feature-map bit in `ecg_conv_pool`
 - **Launch clock path:** `clk` → `clkbuf_0_clk (clkbuf_16)` → `clkbuf_3_2__f_clk (clkbuf_16)` → `clkbuf_leaf_45_clk (clkbuf_8)` → `_10977_/CLK` (`0.959 ns`)
-- **Combinational datapath (`10.951 ns` total):**
+- **Launch CLK to capture D.** The path takes 10.951 ns, including 0.562 ns clock-to-Q and about 10.390 ns from Q to D. The components are rounded independently.
   1. `tap_q[1]` Q-out (`0.562 ns`) → `rq_fire` / `mac_req_en` decode (`nor3_4` → `o211ai_4`)
   2. High-fanout operand-isolation buffer distribution (`clkbuf_4` → `clkbuf_4` → `clkbuf_2` → `clkbuf_8` → `clkbuf_2` → `buf_6`) gating `req_acc` into `ecg_mac`
   3. Constant-folded `acc_reg × 47827` (`0xBAD3`, 10 active bits) partial-product reduction, 49-bit round-half-up shift (`>>> 23`), ReLU, and INT8 saturation (`xor2`/`xnor2`/`o21ai_2` → `o31a_2` → `o211ai_2` → `a31oi_4` → `a31o_2` → `a221o_2` → `a21o_4`)
@@ -91,7 +93,7 @@ From [`librelane/signoff_sky130a/sta_nom_tt_top5.rpt`](../librelane/signoff_sky1
 
 - **Die Bounding Box & Area:** `393.10 µm × 403.82 µm` = **`158,742 µm²` (`0.159 mm²`)**
 - **Core Bounding Box & Area:** `381.80 µm × 380.80 µm` (`[5.52, 10.88]` to `[387.32, 391.68]`) = **`145,389 µm²` (`0.145 mm²`)**
-- **Core Utilization:** **`58.40%`** (target `FP_CORE_UTIL = 45%` pre-PnR, rising naturally to `58.40%` after CTS, timing/slew buffers, tap cells, and `4,105` antenna diodes — well below congestion thresholds, confirming a **core-limited**, compact layout with `0` routing congestion).
+- **Utilization.** The initial target was 45%. Placed standard-cell area divided by core area gives 58.40% after routing.
 - **Clock Tree Skew:** Setup worst skew `0.389 ns` (`nom_tt_025C_1v80`), hold worst skew `-0.476 ns` (`nom_tt_025C_1v80`) across `546` sinks driven by `86` clock buffers and `7` clock inverters.
 - **Detailed Routing Convergence:** Converged cleanly in `4` iterations (`2,082 → 769 → 589 → 45 → 0` DRT DRC errors), final total wirelength **`226,815 µm`** (longest net `627.85 µm`).
 - **Power-Grid IR Drop (`nom_tt_025C_1v80`, `1.80 V`):**
@@ -114,14 +116,14 @@ Source log: [`librelane/signoff_sky130a/power_nom_tt.rpt`](../librelane/signoff_
 | **Macro / Pad** | `0.0000` | `0.0000` | `0.0000` | **`0.0000`** | **0.0%** |
 | **Total (`nom_tt_025C_1v80`)** | **`2.7524` (60.7%)** | **`1.7838` (39.3%)** | **`0.0758` (<0.01%)** | **`4.5362`** | **100.0%** |
 
-### PVT Corner Power Scaling & Wearable Energy Budget
+### Power across corners and energy per inference
 
 - **`nom_tt_025C_1v80` (25°C, 1.80 V):** `4.536 mW` total (`75.8 nW` leakage).
-- **`nom_ss_100C_1v60` (100°C, 1.60 V):** `3.633 mW` total (`43.5 µW` leakage — illustrates the classic CMOS $P_{\text{dyn}} \propto V_{DD}^2$ decrease paired with exponential subthreshold leakage rise at 100°C).
+- At 100 °C and 1.60 V, `nom_ss` gives 3.633 mW including 43.5 µW of leakage. This corner fails setup at the target period.
 - **`max_ff_n40C_1v95` (-40°C, 1.95 V, worst dynamic corner in `metrics.json`):** `5.339 mW` total (`3.149 mW` internal + `2.190 mW` switching + `138.7 nW` leakage).
 - **Energy per ECG Heartbeat (`628` cycles = `12.56 µs` @ 50 MHz):**
-  $$E_{\text{beat}} = 4.536\,\text{mW} \times 12.56\,\mu\text{s} = \mathbf{56.97\,\text{nJ/beat}}$$
-  Under continuous 1 Hz (60 BPM) duty-cycled wearable screening, active inference averages only **`57 nW`** plus **`76 nW`** static leakage (`~0.13 µW` average core power), validating the wearable battery-powered use case.
+  **4.536236 mW × 12.56 µs = 56.98 nJ per beat** at the typical corner.
+  This estimate uses the timing budget for uninterrupted input and the activity assumptions of the power report. Idle power, the board power and battery life were not measured.
 
 ---
 
@@ -134,77 +136,62 @@ Source log: [`librelane/signoff_sky130a/power_nom_tt.rpt`](../librelane/signoff_
 | **Detailed Routing DRC** | OpenROAD TritonRoute (`metrics.json`) | **`0` errors** (PASS) |
 | **Magic DRC (full ruleset)** | Magic `8.3.623` ([`magic_drc.rpt`](../librelane/signoff_sky130a/magic_drc.rpt)) | **`0` violations** (PASS) |
 | **KLayout DRC (FEOL+BEOL)** | KLayout `0.30.7` ([`klayout_drc.json`](../librelane/signoff_sky130a/klayout_drc.json)) | **`0` violations** (PASS) |
-| **KLayout XOR (Magic vs. KLayout GDS)** | KLayout XOR (`64-checker-xor`) | **`0` differences** (PASS) |
+| **KLayout XOR** | Magic and KLayout GDS comparison in `metrics.json` | **0 differences** |
 | **Netgen LVS** | Netgen `1.5.316` ([`netgen_lvs.rpt`](../librelane/signoff_sky130a/netgen_lvs.rpt)) | **`Circuits match uniquely`** (PASS) |
 | **Antenna Check** | OpenROAD + `4,105` diodes ([`manufacturability.rpt`](../librelane/signoff_sky130a/manufacturability.rpt)) | **`0` nets / `0` pins** (PASS) |
 
-### Engineering Optimization Progression (Zero Changes to `src/`)
+### Configuration history
 
-During LibreLane Sky130a bring-up, two real physical-design issues were encountered and resolved cleanly inside `librelane/config.json` without modifying a single line of `src/`:
+The first two rows below are historical summaries. The repository contains detailed reports for the final configuration.
 
 1. **SystemVerilog Package Order (`Verilator.Lint`):** Expanding `dir::../src/*.sv` alphabetically loaded `ecg_cnn_core.sv` before `ecg_weights_pkg.sv`, triggering an IEEE 1800-2023 forward-typedef error on `ecg_state_t`. Replacing the glob with an explicit package-first `VERILOG_FILES` list solved it deterministically.
-2. **Trained Requantizer Multiplier Depth (`AREA 0` → `DELAY 4` + Multi-Corner Resizer):** Replacing the placeholder `CONV_MULT = 16384` ($2^{14}$, a single wire shift) with the MIT-BIH trained `CONV_MULT = 47827` (`0xBAD3`, 10 set bits) turned `ecg_mac`'s requantizer into a multi-level constant-folded adder tree. Under `AREA 0`, Yosys/ABC synthesized a deep ripple-carry tree that suffered heavy glitching (`21.57 mW`) and `-8.15 ns` slow-corner setup slack. Switching to `DELAY 4` plus Sky130a multi-corner `RSZ_CORNERS` + `RUN_POST_GRT_RESIZER_TIMING: true` cut worst-corner total power by **4.0×** (`21.57 mW → 5.34 mW`) and boosted typical `Fmax` by **`+17.0 MHz`** (`70.3 MHz → 87.32 MHz`):
+2. **Delay and area.** The trained multiplier 47827 requires a constant arithmetic network. Synthesis strategy and resizer settings changed during optimization. The maximum estimated power fell from 21.57 to 5.34 mW (75.2%), while die area grew from 0.119 to 0.159 mm². These runs do not isolate the contribution of each change or measure glitch power.
 
-| Experiment Run | `librelane/config.json` Setting | Die Area (µm²) | Std Cells | Worst Power (mW) | `nom_tt` WNS (`Fmax`) | `max_ss` WNS (`Fmax`) | DRC / LVS / Ant |
+| Experiment Run | `librelane/config.json` Setting | Die Area (µm²) | Std Cells | Worst Power (mW) | `nom_tt` WS (`Fmax`) | `max_ss` WS (`Fmax`) | DRC / LVS / Ant |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
-| Run 1 (`AREA 0`) | `SYNTH_STRATEGY="AREA 0"`, default `tt` RSZ | `118,793` (`0.119 mm²`) | `9,241` | `21.57` | `+5.78 ns` (`70.3 MHz`) | `-8.15 ns` (`35.5 MHz`) | `0 / 0 / 0` ✅ |
-| Run 2 (`DELAY 4`) | `SYNTH_STRATEGY="DELAY 4"`, default `tt` RSZ | `158,742` (`0.159 mm²`) | `12,853` | `5.34` | `+7.86 ns` (`82.4 MHz`) | `-3.50 ns` (`42.6 MHz`) | `0 / 0 / 0` ✅ |
-| **Run 3 (Final)** | `DELAY 4` + multi-corner `RSZ_CORNERS` + post-GRT RSZ | **`158,742` (`0.159 mm²`)** | **`12,851`** | **`5.34`** (`4.54` tt) | **`+8.55 ns` (`87.32 MHz`)** | **`-1.96 ns` (`45.54 MHz`)** | **`0 / 0 / 0` ✅** |
+| Run 1 (`AREA 0`) | `SYNTH_STRATEGY="AREA 0"`, default `tt` RSZ | `118,793` (`0.119 mm²`) | `9,241` | `21.57` | `+5.78 ns` (`70.3 MHz`) | `-8.15 ns` (`35.5 MHz`) | `0 / 0 / 0` |
+| Run 2 (`DELAY 4`) | `SYNTH_STRATEGY="DELAY 4"`, default `tt` RSZ | `158,742` (`0.159 mm²`) | `12,853` | `5.34` | `+7.86 ns` (`82.4 MHz`) | `-3.50 ns` (`42.6 MHz`) | `0 / 0 / 0` |
+| **Run 3 (Final)** | `DELAY 4` + multi-corner `RSZ_CORNERS` + post-GRT RSZ | **`158,742` (`0.159 mm²`)** | **`12,851`** | **`5.34`** (`4.54` tt) | **`+8.55 ns` (`87.32 MHz`)** | **`-1.96 ns` (`45.54 MHz`)** | **`0 / 0 / 0`** |
 
 ---
 
-## 6. Side-by-Side Comparison: FPGA (Intel DE1-SoC) vs. ASIC (Sky130a)
+## 6. Comparing the complete FPGA with the ASIC core
 
-Both hardware targets synthesize the **exact same 6 SystemVerilog files in `src/`** with zero vendor primitives and zero RTL modifications. FPGA figures below are from Intel Quartus Prime Lite `25.1std.0 Build 1129` on Cyclone V `5CSEMA5F31C6` with the final DE1-SoC wrapper (`PR #11`, `fpga/reports/`, **16/16** physical board beats verified); ASIC figures are from LibreLane `v3.0.17` (`librelane/signoff_sky130a/`) on Sky130a (`sky130_fd_sc_hd`).
+[Quartus reports](../fpga/reports/) cover the core, PLL, 4,096-bit ROM, button logic and displays. The design uses 419 ALMs, 634 registers, three DSP blocks, one M10K and one PLL. The slow 85 °C estimate is 60.96 MHz and the slow 0 °C estimate is 60.61 MHz. Across four analyzed conditions the minimum setup and hold slacks are +3.502 and +0.172 ns respectively. The [slow 85 °C path](../fpga/reports/de1_soc_ecg.critical_path_slow85c.rpt) runs from `tap_q[2]` to `fmap_mem[10][6]`. Its 16.203 ns data delay includes 7.930 ns of interconnect.
 
-| Comparison Aspect | FPGA — Intel DE1-SoC (Cyclone V, 28 nm) | ASIC — LibreLane (Sky130a, 130 nm) | Engineering Trade-Off & Root Cause |
-| :--- | :--- | :--- | :--- |
-| **Logic Mapping Architecture** | Reconfigurable 6-input ALMs/LUTs, dedicated flip-flops, and hard 18×18/27×27 DSP blocks | Custom-placed CMOS standard cells (`sky130_fd_sc_hd`: `dfrtp_2`, `mux2`, `xor2`/`xnor2`, AOI/OAI) | FPGA maps `ecg_mac` multipliers into hard DSP slices; ASIC folds `CONV_MULT = 47827` directly into dedicated standard-cell logic with zero general-purpose routing fabric overhead. |
-| **Resource / Cell Footprint** | **`419` ALMs** (`1.31%` of 32,070; `418.5` needed: core `343.5` + wrapper `75.0`), **`634` registers** (core `552` + wrapper `82`), **`4,096` bit BRAM (`1` M10K for demo ROM; core `0` bit)**, **`3` DSP blocks**, `1` PLL | **`6,021` synth cells** (`546` DFFs, `0` macros) → **`12,851` post-PnR stdcells** (`31,232` total incl. fill/decap/tap) | Cyclone V absorbs wrapper + 20 ms debouncers + reset sync into 82 extra registers and places the 16-beat demo ROM into 1 M10K block (`u_core` uses `0` BRAM bits); ASIC uses `546` pure `dfrtp`/`dfstp` flip-flops. |
-| **Uniform Target Clock** | `50.0 MHz` (`20.0 ns` via `CLOCK_50` + PLL) | `50.0 MHz` (`20.0 ns` via `constraints.sdc`) | Identical timing target ensures apples-to-apples latency (`628` cycles = `12.56 µs` per heartbeat). |
-| **Maximum Frequency ($F_{\max}$)** | **`60.96 MHz`** (Slow 1100 mV 85°C `divclk`; setup slack `+3.596 ns`, hold `+0.321 ns`; Slow 0°C `60.61 MHz` / `+3.502 ns`; worst hold `+0.172 ns` Fast 0°C) | **`87.32 MHz`** (`nom_tt_025C_1v80`, `+8.548 ns` slack) / **`45.54 MHz`** (`max_ss_100C_1v60` 100°C/1.60 V) | Despite using an older `130 nm` node vs. `28 nm` Cyclone V, the ASIC achieves **1.43× higher typical $F_{\max}$** because direct metal interconnects avoid FPGA programmable switch-matrix routing delays; at worst-case `100°C/1.60 V`, `130 nm` transistor delay makes `ss` slower than `28 nm` Cyclone V Slow 85°C. |
-| **Critical Path Structure** | `u_core\|tap_q[2]` → `mac_req_en` → cascaded 2-DSP requantizer → round/ReLU/sat → MaxPool → `u_conv_pool\|fmap_mem[10][6]`, `16.203 ns` data delay (`51%` cell / `49%` IC, 10 logic levels, `fpga/reports/de1_soc_ecg.critical_path_slow85c.rpt`) | `tap_q[1]` (`dfrtp_2`) → `rq_fire` buffer tree → constant-folded `×47827` requantizer (`xor2`/`xnor2`/AOI/OAI) → `u_conv_pool.fmap_mem[16]` (`dfrtp_2`), `10.95 ns` combinational delay (`nom_tt`) | Both flows hit the exact same architectural bottleneck (`mac_req_en` → requantizer → MaxPool); FPGA hides multiplication inside 2 cascaded DSP blocks yet pays `49%` (`7.93 ns`) in programmable interconnect delay. |
-| **Silicon Area / Footprint** | Fixed Cyclone V SoC die (`5CSEMA5F31C6`, `< 2%` logic utilized; massive unused silicon) | **`393.1 × 403.82 µm` (`0.159 mm²` die)**; `0.145 mm²` core at `58.40%` utilization | ASIC uses only the exact `0.159 mm²` required by `ecg_cnn_core`—orders of magnitude smaller than a discrete FPGA package, enabling miniature wearable ECG patches. |
-| **Power & Energy per Beat** | Board/chip static + dynamic FPGA overhead *(Quartus Power Analyzer optional; Cyclone V static power typically hundreds of mW)* | **`4.54 mW` typical (`5.34 mW` worst `ff` corner)** @ 50 MHz; **`75.8 nW` leakage**; **`56.97 nJ/beat`** | ASIC eliminates FPGA configuration SRAM and unused routing-switch leakage, cutting static leakage to `75.8 nW`—making coin-cell wearable operation feasible. |
-| **Design Iteration & Cost** | **`09:06` (`9m 06s`)** full compile to `.sof` (`fpga/reports/de1_soc_ecg.flow.rpt`); zero NRE; ideal for rapid prototyping and live board verification | **~6 min** (`5m 39s`) local PnR/signoff per iteration; high tapeout NRE & months of fabrication lead time; lowest unit cost & power at volume | Classic FPGA-to-ASIC progression: prototype and validate live ECG classification on DE1-SoC first, then freeze RTL for Sky130a GDSII tapeout. |
+The asynchronous switch inputs and static indicators have timing exceptions. Stabilize the beat selector before pressing KEY1 and hold it through completion. The [board test](../fpga/board_test.md) covers 16 selected beats and five controls. Quantitative power comparison is limited to the ASIC cores because board power was not measured.
 
----
+## 7. ASIC comparison under the 20 ns constraint
 
-## 7. Cross-PDK ASIC Comparison: SkyWater Sky130a vs. IHP SG13G2 (Bonus)
+| Quantity | Sky130a | IHP SG13G2 |
+|---|---:|---:|
+| Executed steps | 78 | 77 |
+| Synthesis cells / flip-flops | 6,021 / 546 | 7,049 / 546 |
+| Synthesis area (µm²) | 65,686.75 | 98,215.32 |
+| Die / core area (mm²) | 0.159 / 0.145 | 0.238 / 0.217 |
+| Placed standard cells / utilization | 12,851 / 58.40% | 13,490 / 65.19% |
+| Wire length (µm) | 226,815 | 311,904 |
+| Setup and hold met | 6/9 | 3/3 |
+| Typical setup WS / estimated frequency | +8.5482 ns / 87.32 MHz | +9.1158 ns / 91.88 MHz |
+| Worst setup WS / estimated frequency | −1.9607 ns / 45.54 MHz | +2.8351 ns / 58.26 MHz |
+| Worst hold WS | +0.1041 ns | +0.1124 ns |
+| Maximum slew / capacitance violations | 2,149 / 0 | 0 / 0 |
+| Fanout violations per corner | 400 | 521 |
+| Typical voltage at 25 °C | 1.80 V | 1.20 V |
+| Typical power / energy per beat | 4.536236 mW / 56.98 nJ | 6.708287 mW / 84.26 nJ |
+| Magic / KLayout DRC violations | 0 / 0 (257 KLayout entries) | 0 / 0 (174 KLayout entries) |
+| Antenna violations / XOR differences / LVS | 0 / 0 / match | 0 / 0 / match |
 
-To validate that `src/` and `librelane/` are truly PDK-agnostic (not only vendor-agnostic between FPGA and ASIC), the **exact same 6 RTL files (`src/*.sv`), `librelane/config.json`, and `librelane/constraints.sdc`** were executed end-to-end on the open-source **IHP SG13G2** `130 nm` BiCMOS PDK (`sg13g2_stdcell`, nominal `1.20 V`, PDK revision `c4b8b4e5`) using LibreLane `v3.0.17`:
+Both runs skipped `RepairDesignPostGRT` and `EQY`. IHP also skipped `ResizerTimingPostGRT`. The comparison uses different libraries, supplies and sets of corners. The smaller Sky130a implementation has lower estimated typical energy. IHP has more setup margin under its tested conditions.
 
-```bash
-nix develop ~/.cache/librelane-devshell --command \
-  librelane --pdk ihp-sg13g2 --run-tag ihp_sg13g2_signoff librelane/config.json
-```
+### IHP timing and power
 
-- **Run Result:** **`80 / 80` stages PASS** on the first try (`13m 13s`), curated artifacts in [`librelane/signoff_ihp_sg13g2/`](../librelane/signoff_ihp_sg13g2/), KLayout GDSII render in [`docs/images/asic_klayout_gdsii_ihp_sg13g2.png`](images/asic_klayout_gdsii_ihp_sg13g2.png). *(The `106` Verilator lint warnings reported inside the flow are solely `%Warning-TIMESCALEMOD` on auto-generated IHP `.bb.v` blackbox stdcell wrappers lacking `` `timescale ``; `src/` remains `0` warnings.)*
+The [fast pre-route corner](../librelane/signoff_ihp_sg13g2/sta_prepnr_summary.rpt) had 464 hold violations, WS −0.0638 ns and TNS −17.1139 ns. The [post-route summary](../librelane/signoff_ihp_sg13g2/sta_postpnr_summary.rpt) shows zero hold violations. At 1.08 V and 125 °C the [slow setup path](../librelane/signoff_ihp_sg13g2/sta_nom_slow_top1.rpt) goes from `_13034_` (tap_q[1]) to `_13131_` (fmap_mem[5]). Data arrives at 17.387 ns, leaving +2.8351 ns slack.
 
-### Side-by-Side 130 nm Cross-PDK Signoff Table (`50 MHz` / `20.0 ns` Target)
+The [typical IHP power report](../librelane/signoff_ihp_sg13g2/power_nom_typ.rpt) gives 3.741890 mW internal, 2.960938 mW switching and 5.459 µW leakage. Combinational cells account for 64.4% of the total.
 
-| Metric | SkyWater Sky130a (`sky130_fd_sc_hd`) | IHP SG13G2 (`sg13g2_stdcell`) | Delta / Engineering Takeaway |
-| :--- | :---: | :---: | :--- |
-| **Nominal $V_{DD}$ / Node** | `1.80 V` / `130 nm` CMOS | `1.20 V` / `130 nm` BiCMOS | Lower core supply on SG13G2, paired with faster standard cells |
-| **Yosys Synth Cells / Area** | `6,021` / **`65,686.75 µm²`** | `7,049` / `98,215.32 µm²` | Sky130a HD library is **1.50× denser** post-synthesis |
-| **Sequential Flip-Flops** | `546` (`21.84%` area) | `546` (`27.23%` area) | Identical architectural register count (`0` latches, `0` macros) |
-| **Die Area / Core Area** | **`0.159 mm²`** / `0.145 mm²` | `0.238 mm²` / `0.217 mm²` | Sky130a die is **33.3% smaller** (`393×404` vs. `479×497 µm`) |
-| **Post-PnR Stdcells / Util** | `12,851` / `58.40%` | `13,490` / `65.19%` | Both comfortably below congestion thresholds |
-| **Total Wirelength** | **`226,815 µm`** | `311,904 µm` | Proportional to die perimeter and standard-cell pitch |
-| **Typical Setup WNS ($F_{\max}$)** | `+8.548 ns` (`87.32 MHz`) | **`+9.116 ns` (`91.88 MHz`)** | IHP SG13G2 is **+5.2% faster** at typical corner |
-| **Worst Slow Setup WNS ($F_{\max}$)** | `-1.961 ns` (`45.54 MHz`, `max_ss` 100°C/1.60 V) | **`+2.835 ns` (`58.26 MHz`, `nom_slow` 125°C/1.08 V)** | **IHP closes 50 MHz across 100% of corners** (`0` setup/hold/cap/slew violations even at 125°C) |
-| **Fast Corner ($F_{\max}$)** | `143.38 MHz` (`min_ff`) | `140.13 MHz` (`nom_fast`) | Comparable peak speed |
-| **Worst Hold WNS / Violations** | `+0.104 ns` / `0` (9 corners) | `+0.112 ns` / `0` (3 corners) | Clean hold closure on both PDKs |
-| **Typical Power @ 50 MHz** | **`4.536 mW`** (`5.339 mW` worst `ff`) | `6.708 mW` (`8.389 mW` worst `ff`) | Sky130a HD consumes **32.4% less active power** |
-| **Typical Static Leakage** | **`75.8 nW`** (`< 0.01%`) | `5,459 nW` (`5.46 µW`, `0.1%`) | Sky130a HD has **~72× lower leakage** (ideal for low-duty-cycle wearables) |
-| **Energy per Beat (`12.56 µs`)** | **`56.97 nJ/beat`** | `84.26 nJ/beat` | Sky130a wins on wearable energy efficiency |
-| **Worst-Case IR Drop** | **`0.288 mV` (`0.02%`)** | `3.94 mV` (`0.33%`) | Both well inside standard `< 5%` IR-drop margin |
-| **DRC (DRT / Magic / KLayout)** | `0 / 0 / 0` (257 rules) | `0 / 0 / 0` (174 rules) | Both tapeout-clean |
-| **XOR / Antenna / LVS** | `0` / `0` (`4,105` diodes) / **Unique match** | `0` / `0` (`5,247` diodes) / **Unique match** (`13,494` dev, `8,257` net) | **100% clean signoff on both PDKs** |
+### Electrical limits and next experiment
 
-### Key Cross-PDK Conclusion
+[Sky130a checks](../librelane/signoff_sky130a/checks_nom.rpt) show 21 loads against a limit of 10 at `_05475_/X`. [IHP checks](../librelane/signoff_ihp_sg13g2/checks_nom.rpt) show 31 against 8 at `clkbuf_leaf_20_clk/X`. The design constraint is 10, but that IHP pin has a stricter reported limit. The counts repeat per corner and cannot be summed as unique nets.
 
-This experiment directly demonstrates the classic **PPA standard-cell library trade-off** within the same `130 nm` node:
-- **SkyWater Sky130a (`sky130_fd_sc_hd`)** is the superior match for our primary **wearable ECG** priority (**Low Power & Small Area**): `33%` smaller die (`0.159 mm²`), `32%` lower active power (`4.54 mW`), and `~72×` lower static leakage (`75.8 nW` vs. `5.46 µW`), giving `~0.13 µW` average power at 60 BPM duty-cycling.
-- **IHP SG13G2 (`sg13g2_stdcell`)** is the superior match when **strict worst-case timing closure** dominates: it closes `50 MHz` with **`+2.835 ns` slack (`58.26 MHz`)** even at `125°C / 1.08 V` with `0` setup, hold, max-cap, or max-slew violations across all corners—at the cost of larger cell pitch and higher leakage/dynamic power.
-
+Review clock-tree loads separately from data and control loads. Test buffer insertion and load splitting, then rerun routing, extraction, STA, power and physical checks. Pipelining the requantizer would also require new latency expectations and functional tests. The existing layouts still have the violations above.
