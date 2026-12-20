@@ -12,6 +12,16 @@ Setiap subfolder bersifat **self-contained** (memiliki `src/`, `tb/`, `fpga/`, `
 | Firdaus Arif Ramadhani | `101032300131` | `ecg_conv_pool/` | Fused MaxPool1D comparator + register file `16×8-bit` |
 | Dio Al Iqbal Framoko | `101032400060` | `ecg_input_buf/` | Buffer register sampel ECG `32×8-bit` (tanpa BRAM/SRAM) |
 
+## Hasil pengujian mandiri
+
+| Modul | Icarus Verilog-2001 | Pelanggaran slew maksimum | Kapasitansi maksimum | Fanout maksimum |
+|---|---:|---:|---:|---:|
+| [de1_soc_debounce](de1_soc_debounce/librelane/signoff_sky130a/metrics.json) | 119/119 | 11 | 0 | 0 |
+| [ecg_conv_pool](ecg_conv_pool/librelane/signoff_sky130a/metrics.json) | 99/99 | 705 | 3 | 45 |
+| [ecg_input_buf](ecg_input_buf/librelane/signoff_sky130a/metrics.json) | 228/228 | 645 | 0 | 91 |
+
+Tiga kolom terakhir menunjukkan jumlah pelanggaran tertinggi per kondisi. Ketiga modul memiliki slack setup dan hold positif serta lulus DRC dan LVS. Hasil ini berlaku untuk implementasi terpisah. [Analisis inti terintegrasi](../docs/log_analysis.md) memakai implementasi fisik tersendiri.
+
 ## Alur Pengerjaan Singkat (Ganti `<modul>` dengan nama modul)
 
 1. **Simulasi Verilog-2001 (Icarus Verilog + GTKWave):**
@@ -47,7 +57,7 @@ Setiap subfolder bersifat **self-contained** (memiliki `src/`, `tb/`, `fpga/`, `
      ghcr.io/librelane/librelane:3.0.17 `
      librelane --pdk sky130A config.json
    ```
-   Buka file `.gds` hasil akhir (`tugas\<modul>\librelane\runs\RUN_*\final\gds\<modul>.gds`) menggunakan KLayout Windows (`C:\Users\Mahesa\AppData\Roaming\KLayout\klayout_app.exe`).
+   Buka GDSII hasil akhir di KLayout. Salinan hasil tiap modul berada di `librelane/signoff_sky130a/` dalam folder modul tersebut.
 4. **Checklist Pengumpulan:**
    - Ambil screenshot sendiri di setiap tahap dengan **nama masing-masing terlihat** (kode RTL, terminal `PASS`, waveform, Quartus Flow Summary + STA, log LibreLane DRC/LVS/STA, dan layout GDSII di KLayout).
    - Susun laporan lengkap dalam **PDF** dan simpan di repo GitHub (beserta kode project saja).
