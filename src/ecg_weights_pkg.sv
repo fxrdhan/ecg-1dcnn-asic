@@ -7,8 +7,8 @@
 //
 // Contract Note (Golden Model Exporter):
 //   Keep the parameter names and function signatures intact when exporting
-//   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The placeholder
-//   values below allow standalone datapath verification & synthesis.
+//   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The tables
+//   below contain the trained parameters used by the reference model.
 // =============================================================================
 
 `timescale 1ns/1ps
@@ -20,7 +20,7 @@ package ecg_weights_pkg;
     // -------------------------------------------------------------------------
     localparam int DATA_W       = 8;                                   // Signed INT8 samples/weights
     localparam int ACC_W        = 32;                                  // Signed INT32 accumulator/bias
-    localparam int MULT_W       = 16;                                  // Unsigned Q0.15 fixed-point M0
+    localparam int MULT_W       = 16;                                  // Unsigned multiplier, separate shift
     localparam int SHIFT_W      = 5;                                   // Right-shift amount (0..31)
 
     localparam int INPUT_LEN    = 32;                                  // 32 INT8 ECG samples per beat
@@ -53,8 +53,8 @@ package ecg_weights_pkg;
     // -------------------------------------------------------------------------
     // Quantization Rescaling Parameters (Jacob et al., CVPR 2018 Eq. 6)
     //   M = 2^(-CONV_SHIFT) * CONV_MULT
-    // Exported by tb/golden/train_golden.py (MIT-BIH DS1 inter-patient):
-    //   CONV_MULT = 16'd47827, CONV_SHIFT = 5'd23 => M = 5.701464e-03
+    // Exported by tb/golden/train_golden.py (MIT-BIH DS1 calibration):
+    //   Real scale 0.005701464, RTL scale 47827 / 2^23 = 0.005701423 (rounded)
     // -------------------------------------------------------------------------
     localparam logic [MULT_W-1:0]  CONV_MULT  = 16'd47827;
     localparam logic [SHIFT_W-1:0] CONV_SHIFT = 5'd23;

@@ -2,9 +2,8 @@
 """Bit-exact integer reference model of ecg_cnn_core (docs/spec.md).
 
 Reads the architecture constants and the constant weight/bias lookup tables
-straight from src/ecg_weights_pkg.sv, so the model always matches whatever the
-RTL currently synthesizes (placeholder weights today, golden-model-exported weights
-later). Pure Python, no third-party dependencies.
+straight from src/ecg_weights_pkg.sv, so the model always matches the trained
+parameters compiled into the RTL. Pure Python, no third-party dependencies.
 
 Pipeline (identical integer arithmetic to the RTL):
   Conv1D (4 filters, kernel 5, INT32 acc + bias)
@@ -24,7 +23,7 @@ PKG = REPO / "src" / "ecg_weights_pkg.sv"
 
 
 def _sv_int(tok: str) -> int:
-    """Parse an SV integer literal such as -8'sd2, 32'sd10, 16'd16384, 5."""
+    """Parse an SV integer literal such as -8'sd2, 32'sd10, 16'd47827, 5."""
     tok = tok.strip().replace("_", "")
     neg = tok.startswith("-")
     tok = tok.lstrip("-+")

@@ -9,7 +9,7 @@ Outputs (tb/vectors/):
   core_meta.txt      beat count + one description per beat
 
 Beat set: edge cases (zeros, saturation, alternating extremes, ramps), synthetic
-ECG-like Normal/PVC shapes, random INT8, and -- if present -- the real MIT-BIH
+ECG-like Normal/PVC shapes, random INT8, and 120 real MIT-BIH
 test beats exported by the golden model (tb/golden/out/test_beats.csv).
 
 Expected values come from ecg_ref_model.py, which reads src/ecg_weights_pkg.sv,
@@ -39,7 +39,7 @@ def g(t: float, mu: float, s: float) -> float:
     return math.exp(-0.5 * ((t - mu) / s) ** 2)
 
 
-def beat_set(n_len: int, n_random: int, seed: int) -> list[tuple[str, list[int]]]:
+def beat_set(n_len: int, n_random: int, seed: int, synthetic: bool) -> list[tuple[str, list[int]]]:
     rng = random.Random(seed)
     beats: list[tuple[str, list[int]]] = [
         ("zeros", [0] * n_len),
@@ -61,13 +61,20 @@ def beat_set(n_len: int, n_random: int, seed: int) -> list[tuple[str, list[int]]
                        for t in range(n_len)]))
     for k in range(n_random):
         beats.append((f"random {k}", [rng.randint(-128, 127) for _ in range(n_len)]))
-    if REAL_BEATS.exists():
+    if not synthetic:
+        labels = []
         with REAL_BEATS.open(newline="") as f:
             for row in csv.reader(f):
                 if not row or row[0].startswith("#"):
                     continue
                 label, rec, samples = row[0], row[1], [int(v) for v in row[2:]]
+                if label not in ("0", "1") or len(samples) != n_len or any(
+                        not -128 <= v <= 127 for v in samples):
+                    raise ValueError(f"invalid MIT-BIH beat from record {rec}")
+                labels.append(label)
                 beats.append((f"MIT-BIH rec {rec} label {label}", samples))
+        if labels.count("0") != 60 or labels.count("1") != 60:
+            raise ValueError("expected 60 Normal and 60 Arrhythmia annotations")
     return beats
 
 
@@ -75,11 +82,17 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--random", type=int, default=150, help="number of random INT8 beats")
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--synthetic", action="store_true", help="experiment only, no MIT-BIH")
+    ap.add_argument("--out-dir", type=Path, default=OUT)
     args = ap.parse_args()
+    if args.random < 0 or (not args.synthetic and args.random != 150):
+        ap.error("final verification requires exactly 150 random beats")
+    if args.synthetic and args.out_dir.resolve() == OUT.resolve():
+        ap.error("synthetic mode requires a separate --out-dir")
+    out = args.out_dir
 
     m = Model.from_pkg()
-    beats = beat_set(m.input_len, args.random, args.seed)
-    OUT.mkdir(parents=True, exist_ok=True)
+    beats = beat_set(m.input_len, args.random, args.seed, args.synthetic)
 
     inputs, expected, meta = [], [], [str(len(beats))]
     n_arr = 0
@@ -90,11 +103,14 @@ def main() -> None:
         expected.append(f"{pred:02x}{sn & 0xFFFFFFFF:08x}{sa & 0xFFFFFFFF:08x}")
         meta.append(f"{desc} | pred={pred} score_normal={sn} score_arrhythmia={sa}")
 
+    if not args.synthetic and (len(beats) != 289 or n_arr in (0, len(beats))):
+        raise ValueError("expected 289 beats with both predicted classes")
+    out.mkdir(parents=True, exist_ok=True)
     # newline="\n": keep LF on Windows so regenerated vectors diff cleanly
-    (OUT / "core_inputs.hex").write_text("\n".join(inputs) + "\n", newline="\n")
-    (OUT / "core_expected.hex").write_text("\n".join(expected) + "\n", newline="\n")
-    (OUT / "core_meta.txt").write_text("\n".join(meta) + "\n", newline="\n")
-    print(f"wrote {len(beats)} beats ({n_arr} predicted Arrhythmia) to {OUT}")
+    (out / "core_inputs.hex").write_text("\n".join(inputs) + "\n", newline="\n")
+    (out / "core_expected.hex").write_text("\n".join(expected) + "\n", newline="\n")
+    (out / "core_meta.txt").write_text("\n".join(meta) + "\n", newline="\n")
+    print(f"wrote {len(beats)} beats ({n_arr} predicted Arrhythmia) to {out}")
 
 
 if __name__ == "__main__":

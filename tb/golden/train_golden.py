@@ -7,11 +7,12 @@ Model (must match docs/spec.md §2):
 
 Data:
   MIT-BIH Arrhythmia Database (PhysioNet `mitdb`), lead MLII, paced records
-  102/104/107/217 excluded. Inter-patient split (de Chazal et al., 2004):
-  DS1 records train, DS2 records test, so no patient appears in both.
+  102/104/107/217 excluded. Record split (de Chazal et al., 2004):
+  DS1: 18 train, 4 validation, all 22 for calibration. DS2: 22 test.
+  Records 201 and 202 share one subject across the two sets.
   AAMI classes: N (N, L, R, e, j) -> label 0 Normal;
                 S (A, a, J, S), V (V, E), F (F) -> label 1 Arrhythmia; Q dropped.
-  Beat = 32 samples at 90 Hz (12 before / 20 after the annotated R peak,
+  Beat = 32 samples at 90 Hz (12 before, annotated index, 19 after,
   ~356 ms) after a 0.5-35 Hz band-pass, max-abs normalized per beat to INT8.
 
 Quantization (integer-only, Jacob et al. 2018), identical to the RTL:
@@ -57,7 +58,7 @@ OUT = REPO / "tb" / "golden" / "out"
 IMG = REPO / "docs" / "images"
 
 FS_IN, DECIM = 360, 4                 # 360 Hz -> 90 Hz
-PRE, POST = 12, 20                    # samples before / after R at 90 Hz
+PRE, POST = 12, 20                    # offsets for [c-12, c+20) at 90 Hz
 INPUT_LEN, FILTERS, KERNEL, POOL, CLASSES = 32, 4, 5, 7, 2
 
 DS1 = [101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 122, 124, 201, 203,
@@ -273,12 +274,10 @@ def export_pkg(q: dict) -> None:
             text = sub_line(rf"^(\s*5'b{c}_{i:04b}:\s*get_fc_weight\s*=\s*)[^;]+;", sv_lit(q["w2_q"][c, i], 8), text)
         text = sub_line(rf"^(\s*1'b{c}:\s*get_fc_bias\s*=\s*)[^;]+;", sv_lit(q["b2_q"][c], 32), text)
 
-    # Comment block: placeholder -> trained
-    text = re.sub(r"\(placeholder[^)]*\)", "(trained, MIT-BIH DS1)", text)
-    text = re.sub(r"// Placeholder values \(overwritten by Python exporter\):\n.*?=> scale 2\^-2\n",
-                  f"// Exported by tb/golden/train_golden.py (MIT-BIH DS1 inter-patient):\n"
-                  f"    //   CONV_MULT = 16'd{q['mult']}, CONV_SHIFT = 5'd{q['shift']} => M = {q['m']:.6e}\n",
-                  text, flags=re.S)
+    scale = q["mult"] / (1 << q["shift"])
+    text = re.sub(r"//   Real scale .*",
+                  f"//   Real scale {q['m']:.9f}, RTL scale {q['mult']} / 2^{q['shift']} = {scale:.9f} (rounded)",
+                  text)
     PKG.write_text(align_cases(text), newline="\n")   # LF: keep the repo's line endings on Windows
 
 
@@ -318,7 +317,7 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
             ax.text(j, i, str(cm[i][j]), ha="center", va="center")
     ax.set_xticks([0, 1], ["Normal", "Arrhythmia"]); ax.set_yticks([0, 1], ["Normal", "Arrhythmia"])
     ax.set_xlabel("INT8 prediction"); ax.set_ylabel("ground truth")
-    ax.set_title("DS2 (inter-patient)"); fig.tight_layout()
+    ax.set_title("DS2 (22 test records)"); fig.tight_layout()
     fig.savefig(IMG / "golden_confusion_int8_ds2.png", dpi=150); plt.close(fig)
 
     fig, axs = plt.subplots(1, 2, figsize=(7, 2.8), sharey=True)
@@ -336,7 +335,7 @@ def main() -> None:
     ap.add_argument("--data", type=Path, required=True, help="folder with MIT-BIH 1xx/2xx .dat/.hea/.atr files")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--no-export", action="store_true", help="evaluate only, do not touch src/")
+    ap.add_argument("--no-export", action="store_true", help="print metrics only, write no project files")
     args = ap.parse_args()
 
     rng = np.random.default_rng(args.seed)
@@ -344,7 +343,7 @@ def main() -> None:
     x2, y2, m2 = load_split(args.data, DS2)
     print(f"DS1: {len(y1)} beats ({y1.sum()} arrhythmia) | DS2: {len(y2)} beats ({y2.sum()} arrhythmia)")
 
-    # Validation = 4 held-out DS1 records (still inter-patient)
+    # Validation = 4 held-out DS1 records
     val_recs = {207, 215, 220, 223}
     vm = np.array([r in val_recs for r, _ in m1])
     model, hist = train(x1[~vm], y1[~vm], x1[vm], y1[vm], args.epochs, args.seed)
@@ -357,7 +356,7 @@ def main() -> None:
     pi_tr, _ = int_infer(x1, q)
 
     metrics = {
-        "dataset": "MIT-BIH Arrhythmia (mitdb), lead MLII, inter-patient DS1->DS2, paced records excluded",
+        "dataset": "MIT-BIH Arrhythmia (mitdb), lead MLII, DS1->DS2 record split (201 and 202 share a subject), paced records excluded",
         "classes": "0 = Normal (AAMI N), 1 = Arrhythmia (AAMI S+V+F)",
         "beats": {"ds1": int(len(y1)), "ds1_arrhythmia": int(y1.sum()), "ds2": int(len(y2)), "ds2_arrhythmia": int(y2.sum())},
         "float_ds2": report(y2, pf, groups),
@@ -367,10 +366,13 @@ def main() -> None:
         "quant": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in q.items()},
         "epochs": args.epochs, "seed": args.seed,
     }
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", newline="\n")
     print(json.dumps({k: metrics[k] for k in ("float_ds2", "int8_ds2", "float_int8_agreement_ds2")}, indent=2))
     print(f"CONV_MULT={q['mult']} CONV_SHIFT={q['shift']} (M={q['m']:.6e})")
+
+    if args.no_export:
+        return
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", newline="\n")
 
     # Balanced DS2 beats for the RTL testbench (correct and incorrect alike)
     sel = np.concatenate([rng.choice(np.where(y2 == c)[0], 60, replace=False) for c in (0, 1)])
@@ -402,17 +404,16 @@ def main() -> None:
 
     plots(hist, metrics["int8_ds2"]["confusion"], x2, y2, pi)
 
-    if not args.no_export:
-        export_pkg(q)
-        # Cross-check: the exported package through the independent reference model
-        import sys
-        sys.path.insert(0, str(Path(__file__).parent))
-        from ecg_ref_model import Model
-        ref = Model.from_pkg()
-        chk = rng.choice(len(x2), 3000, replace=False)
-        bad = sum(ref.infer(list(map(int, x2[i]))) != (int(pi[i]), int(scores[i, 0]), int(scores[i, 1])) for i in chk)
-        print(f"exported {PKG.relative_to(REPO)}; ref-model cross-check on 3000 DS2 beats: {bad} mismatches")
-        assert bad == 0
+    export_pkg(q)
+    # Cross-check: the exported package through the independent reference model
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from ecg_ref_model import Model
+    ref = Model.from_pkg()
+    chk = rng.choice(len(x2), 3000, replace=False)
+    bad = sum(ref.infer(list(map(int, x2[i]))) != (int(pi[i]), int(scores[i, 0]), int(scores[i, 1])) for i in chk)
+    print(f"exported {PKG.relative_to(REPO)}; ref-model cross-check on 3000 DS2 beats: {bad} mismatches")
+    assert bad == 0
 
 
 if __name__ == "__main__":
