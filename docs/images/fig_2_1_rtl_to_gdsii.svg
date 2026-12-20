@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="396pt" height="188.25pt" viewBox="0 0 396 188.25">
+<title>Alur dari RTL ke FPGA dan tata letak ASIC</title>
+<rect width="396" height="188.25" fill="white"/>
+<polygon points="3.000,3.000 76.000,3.000 76.000,36.000 3.000,36.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="39.5" y="16.499" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.55" font-weight="bold">Spesifikasi</text>
+<text x="39.5" y="28.085" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.55">INT8, 50 MHz</text>
+<polygon points="89.000,3.000 170.000,3.000 170.000,36.000 89.000,36.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="129.5" y="16.499" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.55" font-weight="bold">Model acuan</text>
+<text x="129.5" y="28.085" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.55">MIT-BIH, DS1/DS2</text>
+<polyline points="76.000,19.500 85.204,19.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="89.000,19.500 83.800,17.628 83.800,21.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="183.000,3.000 276.000,3.000 276.000,36.000 183.000,36.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="229.5" y="16.499" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.55" font-weight="bold">Inti RTL portabel</text>
+<text x="229.5" y="28.085" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.55">6 berkas SystemVerilog</text>
+<polyline points="170.000,19.500 179.204,19.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="183.000,19.500 177.800,17.628 177.800,21.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="289.000,3.000 393.000,3.000 393.000,36.000 289.000,36.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="341.0" y="16.499" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.55" font-weight="bold">Lint dan simulasi</text>
+<text x="341.0" y="28.085" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.55">755 uji unit, 289 vektor</text>
+<polyline points="276.000,19.500 285.204,19.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="289.000,19.500 283.800,17.628 283.800,21.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polyline points="341.000,36.000 341.000,47.000 298.000,47.000" fill="none" stroke="#000000" stroke-width="0.68"/>
+<circle cx="298" cy="47" r="1.38"/>
+<polyline points="298.000,47.000 98.000,47.000 98.000,55.204" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="98.000,59.000 99.872,53.800 96.128,53.800" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polyline points="298.000,47.000 298.000,55.204" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="298.000,59.000 299.872,53.800 296.128,53.800" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="3.000,59.000 193.000,59.000 193.000,98.000 3.000,98.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="98" y="73.046" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.7" font-weight="bold">FPGA  (Quartus Prime Lite 25.1)</text>
+<text x="98" y="87.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2">Inti, PLL, ROM dan antarmuka papan</text>
+<polyline points="98.000,98.000 98.000,108.204" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="98.000,112.000 99.872,106.800 96.128,106.800" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="3.000,112.000 193.000,112.000 193.000,184.500 3.000,184.500" fill="none" stroke="#000000" stroke-width="0.74"/>
+<polyline points="3.000,130.000 193.000,130.000" fill="none" stroke="#000000" stroke-width="0.48"/>
+<polygon points="203.000,59.000 393.000,59.000 393.000,98.000 203.000,98.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="298" y="73.046" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.7" font-weight="bold">ASIC  (LibreLane 3.0.17)</text>
+<text x="298" y="87.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2">Sintesis, penempatan, CTS dan perutean</text>
+<polyline points="298.000,98.000 298.000,108.204" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="298.000,112.000 299.872,106.800 296.128,106.800" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="203.000,112.000 393.000,112.000 393.000,184.500 203.000,184.500" fill="none" stroke="#000000" stroke-width="0.74"/>
+<polyline points="203.000,130.000 393.000,130.000" fill="none" stroke="#000000" stroke-width="0.48"/>
+<text x="98" y="124.109" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.9" font-weight="bold">Intel DE1-SoC (.sof)</text>
+<text x="298" y="124.109" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.9" font-weight="bold">Tata letak ASIC (GDSII)</text>
+<text x="98" y="143.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2">419 ALM, 634 register, 3 DSP dan 1 M10K</text>
+<text x="98" y="159.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2">Setup dan hold terpenuhi pada 4/4 kondisi</text>
+<text x="98" y="175.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2">16 detak terpilih dan 5 uji kendali</text>
+<text x="211" y="140.779" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85" font-style="italic">Teknologi</text>
+<text x="297" y="140.779" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85" font-style="italic">Tahap aktif</text>
+<text x="356" y="140.779" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85" font-style="italic">Setup dan hold</text>
+<text x="211" y="152.779" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">Sky130a</text>
+<text x="297" y="152.779" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">78 dari 80</text>
+<text x="356" y="152.779" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">6/9 kondisi</text>
+<text x="211" y="164.779" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">IHP SG13G2</text>
+<text x="297" y="164.779" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">77 dari 80</text>
+<text x="356" y="164.779" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">3/3 kondisi</text>
+<polyline points="209.000,169.000 387.000,169.000" fill="none" stroke="#000000" stroke-width="0.42"/>
+<text x="298" y="179.263" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.8">DRC dan LVS lulus. Fanout melampaui batas.</text>
+</svg>

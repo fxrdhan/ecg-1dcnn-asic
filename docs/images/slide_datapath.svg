@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="572pt" height="150.75pt" viewBox="0 0 572 150.75">
+<title>Konvolusi dan penggunaan ulang MAC</title>
+<rect width="572" height="150.75" fill="white"/>
+<polygon points="4.000,10.000 112.000,10.000 112.000,78.000 4.000,78.000" fill="none" stroke="#000000" stroke-width="1.05"/>
+<text x="58.0" y="29.522" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="14.4" font-weight="bold">Masukan</text>
+<text x="58.0" y="50.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">32 sampel</text>
+<text x="58.0" y="68.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">INT8</text>
+<polygon points="142.000,10.000 267.000,10.000 267.000,78.000 142.000,78.000" fill="none" stroke="#000000" stroke-width="1.05"/>
+<text x="204.5" y="29.522" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="14.4" font-weight="bold">MAC bersama</text>
+<text x="204.5" y="50.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">5 tap per posisi</text>
+<text x="204.5" y="68.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">Akumulasi INT32</text>
+<polyline points="112.000,44.000 136.890,44.000" fill="none" stroke="#000000" stroke-width="1.02"/>
+<polygon points="142.000,44.000 135.000,41.480 135.000,46.520" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="297.000,10.000 433.000,10.000 433.000,78.000 297.000,78.000" fill="none" stroke="#000000" stroke-width="1.05"/>
+<text x="365.0" y="29.522" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="14.4" font-weight="bold">Penskalaan</text>
+<text x="365.0" y="50.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">× 47 827, geser 23 bit</text>
+<text x="365.0" y="68.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">ReLU [0, 127]</text>
+<polyline points="267.000,44.000 291.890,44.000" fill="none" stroke="#000000" stroke-width="1.02"/>
+<polygon points="297.000,44.000 290.000,41.480 290.000,46.520" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polygon points="463.000,10.000 568.000,10.000 568.000,78.000 463.000,78.000" fill="none" stroke="#000000" stroke-width="1.05"/>
+<text x="515.5" y="29.522" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="14.4" font-weight="bold">Max pooling</text>
+<text x="515.5" y="50.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">7 nilai per blok</text>
+<text x="515.5" y="68.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15">16 fitur INT8</text>
+<polyline points="433.000,44.000 457.890,44.000" fill="none" stroke="#000000" stroke-width="1.02"/>
+<polygon points="463.000,44.000 456.000,41.480 456.000,46.520" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polyline points="516.000,78.000 516.000,113.000 235.000,113.000 235.000,83.110" fill="none" stroke="#000000" stroke-width="1.02"/>
+<polygon points="235.000,78.000 232.480,85.000 237.520,85.000" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="375" y="136.129" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.15" font-style="italic">Lapisan akhir mengirim 16 fitur kembali ke MAC</text>
+<polyline points="174.000,78.000 174.000,113.000 119.110,113.000" fill="none" stroke="#000000" stroke-width="1.02"/>
+<polygon points="114.000,113.000 121.000,115.520 121.000,110.480" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="56" y="109.176" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.3" font-weight="bold">Dua skor INT32</text>
+<text x="56" y="126.176" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="13.3">ke argmax</text>
+</svg>

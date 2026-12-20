@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="396pt" height="197.25pt" viewBox="0 0 396 197.25">
+<title>Jalur data dan kendali akselerator 1D-CNN</title>
+<rect width="396" height="197.25" fill="white"/>
+<polygon points="78.000,3.000 318.000,3.000 318.000,41.000 78.000,41.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="198" y="17.503" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="10.2" font-weight="bold">Pengendali Moore dan pencacah 16 bit</text>
+<text x="198" y="31.653" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.45">IDLE → LOAD → CONV_POOL → FC → ARGMAX → DONE</text>
+<text x="38.5" y="14.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2" font-style="italic">clk, rst_n, start</text>
+<polyline points="3.000,21.500 74.204,21.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="78.000,21.500 72.800,19.628 72.800,23.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="38.5" y="33.889" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2" font-style="italic">sample_valid</text>
+<text x="356" y="9.310" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95" font-style="italic">sample_ready</text>
+<text x="356" y="19.410" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95" font-style="italic">busy, done</text>
+<polyline points="318.000,24.500 389.204,24.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="393.000,24.500 387.800,22.628 387.800,26.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="356" y="37.510" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95" font-style="italic">cycle_count [15:0]</text>
+<polyline points="198.000,41.000 198.000,53.000" fill="none" stroke="#000000" stroke-width="0.63" stroke-dasharray="3 2"/>
+<polyline points="41.000,53.000 355.000,53.000" fill="none" stroke="#000000" stroke-width="0.63" stroke-dasharray="3 2"/>
+<circle cx="198" cy="53" r="1.19"/>
+<circle cx="145" cy="53" r="1.19"/>
+<circle cx="254" cy="53" r="1.19"/>
+<polyline points="41.000,53.000 41.000,70.496" fill="none" stroke="#000000" stroke-width="0.63" stroke-dasharray="3 2"/>
+<polygon points="41.000,74.000 42.728,69.200 39.272,69.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="45" y="64.653" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.45" font-style="italic">tulis</text>
+<polyline points="145.000,53.000 145.000,70.496" fill="none" stroke="#000000" stroke-width="0.63" stroke-dasharray="3 2"/>
+<polygon points="145.000,74.000 146.728,69.200 143.272,69.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="149" y="64.653" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.45" font-style="italic">operasi</text>
+<polyline points="254.000,53.000 254.000,70.496" fill="none" stroke="#000000" stroke-width="0.63" stroke-dasharray="3 2"/>
+<polygon points="254.000,74.000 255.728,69.200 252.272,69.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="258" y="64.653" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.45" font-style="italic">pooling</text>
+<polyline points="355.000,53.000 355.000,70.496" fill="none" stroke="#000000" stroke-width="0.63" stroke-dasharray="3 2"/>
+<polygon points="355.000,74.000 356.728,69.200 353.272,69.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="351" y="64.653" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.45" font-style="italic">pilih kelas</text>
+<polygon points="3.000,74.000 79.000,74.000 79.000,129.000 3.000,129.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="41.0" y="86.967" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.45" font-weight="bold">Buffer masukan</text>
+<text x="41.0" y="99.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">32 × 8 bit</text>
+<text x="41.0" y="111.310" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">INT8 [−128, 127]</text>
+<text x="41.0" y="122.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">256 DFF</text>
+<polygon points="101.000,74.000 191.000,74.000 191.000,129.000 101.000,129.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="146.0" y="84.967" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.45" font-weight="bold">MAC bersama</text>
+<text x="146.0" y="94.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">INT8 × INT8</text>
+<text x="146.0" y="105.010" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">Akumulasi INT32</text>
+<text x="146.0" y="115.210" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">Penskalaan 49 bit</text>
+<text x="146.0" y="125.410" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">ReLU [0, 127]</text>
+<polygon points="213.000,74.000 294.000,74.000 294.000,129.000 213.000,129.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="253.5" y="86.967" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.45" font-weight="bold">Max pooling</text>
+<text x="253.5" y="99.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">16 fitur × 8 bit</text>
+<text x="253.5" y="111.310" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">Maksimum 8 bit</text>
+<text x="253.5" y="122.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">136 DFF</text>
+<polygon points="316.000,74.000 393.000,74.000 393.000,129.000 316.000,129.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="354.5" y="86.967" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.45" font-weight="bold">Skor dan argmax</text>
+<text x="354.5" y="99.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">2 skor INT32</text>
+<text x="354.5" y="111.310" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">Aritmia jika</text>
+<text x="354.5" y="122.810" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.95">skor A &gt; skor N</text>
+<polyline points="79.000,101.500 97.204,101.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="101.000,101.500 95.800,99.628 95.800,103.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polyline points="86.600,105.000 90.400,98.000" fill="none" stroke="#000000" stroke-width="0.61"/>
+<text x="88.5" y="95.200" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.6">8</text>
+<polyline points="191.000,101.500 209.204,101.500" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="213.000,101.500 207.800,99.628 207.800,103.372" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polyline points="198.600,105.000 202.400,98.000" fill="none" stroke="#000000" stroke-width="0.61"/>
+<text x="200.5" y="95.200" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.6">8</text>
+<polyline points="41.000,144.000 41.000,132.796" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="41.000,129.000 39.128,134.200 42.872,134.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="41" y="153.826" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9" font-style="italic">sample_in [7:0]</text>
+<polyline points="254.000,129.000 254.000,147.000 176.000,147.000 176.000,132.796" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="176.000,129.000 174.128,134.200 177.872,134.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="215" y="141.763" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.8" font-style="italic">Fitur untuk FC</text>
+<polyline points="145.000,129.000 145.000,160.000 334.000,160.000 334.000,132.796" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="334.000,129.000 332.128,134.200 335.872,134.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="237" y="156.748" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.75" font-style="italic">Akumulator INT32</text>
+<polygon points="3.000,163.000 131.000,163.000 131.000,194.000 3.000,194.000" fill="none" stroke="#000000" stroke-width="0.74"/>
+<text x="67" y="173.936" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.35" font-weight="bold">Bobot, bias dan skala</text>
+<text x="67" y="186.185" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.55">52 bobot, 6 bias, M = 47 827 / 2²³</text>
+<polyline points="115.000,163.000 115.000,132.796" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="115.000,129.000 113.128,134.200 116.872,134.200" fill="#000000" stroke="#000000" stroke-width="0"/>
+<polyline points="363.000,129.000 363.000,165.204" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="363.000,169.000 364.872,163.800 361.128,163.800" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="360" y="179.920" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.3">Dua skor INT32</text>
+<text x="360" y="191.452" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.4" font-style="italic">pred_class</text>
+<polyline points="151.000,181.000 171.496,181.000" fill="none" stroke="#000000" stroke-width="0.71"/>
+<polygon points="175.000,181.000 170.200,179.272 170.200,182.728" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="181" y="183.779" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">Data</text>
+<polyline points="222.000,181.000 242.496,181.000" fill="none" stroke="#000000" stroke-width="0.71" stroke-dasharray="3 2"/>
+<polygon points="246.000,181.000 241.200,179.272 241.200,182.728" fill="#000000" stroke="#000000" stroke-width="0"/>
+<text x="252" y="183.779" text-anchor="start" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.85">Kendali</text>
+</svg>
