@@ -87,7 +87,7 @@ Pada Slow 85 °C, Fmax 60,96 MHz. Pada Slow 0 °C hasilnya 60,61 MHz. Jalur dari
 
 **Firdaus · 60 detik**
 
-Sky130a menjalankan 78 tahap dan melewati RepairDesignPostGRT serta EQY. Dua perubahan diterapkan bersama, yaitu strategi DELAY 4 dan optimasi pewaktuan. Riwayat memperlihatkan daya maksimum 21,57 ke 5,34 mW, turun 75,2%. Luas die naik dari 0,119 ke 0,159 mm². Daya tipikal akhir 4,536236 mW dibahas terpisah. Riwayat ini tidak mengisolasi aktivitas glitch. Porsi 21,84% dihitung dari luas sel sekuensial.
+Pada Sky130a, 78 dari 80 tahap dijalankan. RepairDesignPostGRT dan EQY tidak dijalankan. Dua perubahan diterapkan bersama, yaitu strategi DELAY 4 dan optimasi pewaktuan. Riwayat memperlihatkan daya maksimum 21,57 ke 5,34 mW, turun 75,2%. Luas die naik dari 0,119 ke 0,159 mm². Daya tipikal akhir 4,536236 mW dibahas terpisah. Riwayat ini tidak mengisolasi aktivitas glitch. Porsi 21,84% dihitung dari luas sel sekuensial.
 
 ### 11. Sky130a memenuhi setup dan hold di 6 dari 9 kondisi
 
@@ -99,7 +99,7 @@ Periksa tiga kondisi lambat pada 100 °C dan 1,60 V. Pada max_ss, TNS setup −2
 
 **Firdaus · 60 detik**
 
-Setup dan hold memenuhi 50 MHz pada empat kondisi FPGA, enam dari sembilan Sky130a, dan tiga IHP. Nilai Fmax pada kondisi tipikal dan lambat tidak langsung sebanding. IHP menjalankan 77 tahap dan melewati tiga, termasuk EQY. Pada kondisi cepat, 464 pelanggaran hold sebelum penempatan dan perutean hilang setelahnya. Jalur lambat dari tap_q[1] ke fmap_mem[5] mencapai +2,8351 ns. IHP mencatat 521 pelanggaran fanout per kondisi dengan batas efektif 8 pada laporan tipikal. Luas die Sky130a 0,159 mm² dan IHP 0,238 mm².
+Setup dan hold memenuhi 50 MHz pada empat kondisi FPGA, enam dari sembilan Sky130a, dan tiga IHP. Nilai Fmax pada kondisi tipikal dan lambat tidak langsung sebanding. Pada IHP, 77 dari 80 tahap dijalankan. RepairDesignPostGRT, EQY, dan ResizerTimingPostGRT tidak dijalankan. Pada kondisi cepat, 464 pelanggaran hold sebelum penempatan dan perutean hilang setelahnya. Jalur lambat dari tap_q[1] ke fmap_mem[5] mencapai +2,8351 ns. IHP mencatat 521 pelanggaran fanout per kondisi dengan batas efektif 8 pada laporan tipikal. Luas die Sky130a 0,159 mm² dan IHP 0,238 mm².
 
 ### 13. Demo langsung dan pembacaan hasil fisik
 
