@@ -65,9 +65,13 @@ DS1 = [101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 122, 124, 201, 203,
        205, 207, 208, 209, 215, 220, 223, 230]
 DS2 = [100, 103, 105, 111, 113, 117, 121, 123, 200, 202, 210, 212, 213, 214,
        219, 221, 222, 228, 231, 232, 233, 234]
-# wfdb >= 6 renamed rdrecord/rdann; keep working on older releases too
-_read_record = getattr(wfdb, "read_record", None) or wfdb.rdrecord
-_read_ann = getattr(wfdb, "read_annotations", None) or wfdb.rdann
+
+
+def read_atr(stem: str):
+    if hasattr(wfdb, "read_annotations"):
+        return wfdb.read_annotations(stem, annotator="atr")
+    return wfdb.rdann(stem, "atr")
+
 
 AAMI = {**{s: 0 for s in "NLRej"}, **{s: 1 for s in "AaJS"}, **{s: 1 for s in "VE"}, "F": 1}
 
@@ -76,11 +80,18 @@ AAMI = {**{s: 0 for s in "NLRej"}, **{s: 1 for s in "AaJS"}, **{s: 1 for s in "V
 # Data
 # ---------------------------------------------------------------------------
 def load_record(data_dir: Path, rec: int) -> tuple[np.ndarray, np.ndarray, list[int]]:
-    r = _read_record(str(data_dir / str(rec)))
-    ann = _read_ann(str(data_dir / str(rec)), "atr")
-    ch = r.sig_name.index("MLII") if "MLII" in r.sig_name else 0
+    stem = str(data_dir / str(rec))
+    if hasattr(wfdb, "read_record"):
+        r = wfdb.read_record(stem, layout="uniform")
+        names = [ch.logical.name for ch in r.metadata.channels]
+        samples = r.signals.values
+    else:
+        r = wfdb.rdrecord(stem)
+        names, samples = r.sig_name, r.p_signal
+    ann = read_atr(stem)
+    ch = names.index("MLII")
     b, a = butter(2, [0.5, 35.0], btype="band", fs=FS_IN)
-    sig = filtfilt(b, a, r.p_signal[:, ch])[::DECIM]
+    sig = filtfilt(b, a, samples[:, ch])[::DECIM]
 
     beats, labels, idx = [], [], []
     for k, (pos, sym) in enumerate(zip(ann.sample, ann.symbol)):
@@ -240,7 +251,7 @@ def aami_groups(data_dir: Path, meta) -> dict:
     cache = {}
     for rec, i in meta:
         if rec not in cache:
-            cache[rec] = _read_ann(str(data_dir / str(rec)), "atr").symbol
+            cache[rec] = read_atr(str(data_dir / str(rec))).symbol
         s = cache[rec][i]
         g = "N" if s in "NLRej" else "S" if s in "AaJS" else "V" if s in "VE" else "F"
         for k in groups:
@@ -314,7 +325,9 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
     ax.imshow(cm, cmap="Blues")
     for i in range(2):
         for j in range(2):
-            ax.text(j, i, str(cm[i][j]), ha="center", va="center")
+            ax.text(j, i, f"{cm[i][j]:,}", ha="center", va="center",
+                    color="white" if cm[i][j] > np.max(cm) / 2 else "#102940",
+                    fontsize=15, fontweight="bold")
     ax.set_xticks([0, 1], ["Normal", "Arrhythmia"]); ax.set_yticks([0, 1], ["Normal", "Arrhythmia"])
     ax.set_xlabel("INT8 prediction"); ax.set_ylabel("ground truth")
     ax.set_title("DS2 (22 test records)"); fig.tight_layout()
