@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="396pt" height="336.75pt" viewBox="0 0 396 336.75">
-<title>Akhir inferensi dan reset asinkron pada jejak VCD</title>
+<title>Inference completion and asynchronous reset in the VCD trace</title>
 <rect width="396" height="336.75" fill="white"/>
-<text x="198" y="11.266" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="10.4" font-weight="bold">(a)  Akhir inferensi tanpa jeda</text>
-<text x="66" y="26.857" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.1">Waktu (ns)</text>
+<text x="198" y="11.266" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="10.4" font-weight="bold">(a)  Inference completion with no input stalls</text>
+<text x="66" y="26.857" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.1">Time (ns)</text>
 <polyline points="73.000,32.000 389.000,32.000" fill="none" stroke="#000000" stroke-width="0.5"/>
 <text x="97.3076923076923" y="26.716" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.65">12 670</text>
 <polyline points="97.308,29.000 97.308,32.000" fill="none" stroke="#000000" stroke-width="0.58"/>
@@ -102,9 +102,9 @@
 <polyline points="73.000,129.850 243.154,129.850 243.154,121.550 389.000,121.550" fill="none" stroke="#000000" stroke-width="0.92"/>
 <text x="66" y="142.839" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2" font-style="italic">pred_class</text>
 <polyline points="73.000,144.100 243.154,144.100 243.154,135.800 389.000,135.800" fill="none" stroke="#000000" stroke-width="0.92"/>
-<text x="198" y="159.905" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.25">Pada 12 730 ns, sinyal done aktif dan pencacah bertahan pada 628.</text>
-<text x="198" y="183.266" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="10.4" font-weight="bold">(b)  Reset asinkron dan pemulihan</text>
-<text x="66" y="198.857" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.1">Waktu (ns)</text>
+<text x="198" y="159.905" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.25">At 12 730 ns, done goes high and the counter holds at 628.</text>
+<text x="198" y="183.266" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="10.4" font-weight="bold">(b)  Asynchronous reset and recovery</text>
+<text x="66" y="198.857" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.1">Time (ns)</text>
 <polyline points="73.000,204.000 389.000,204.000" fill="none" stroke="#000000" stroke-width="0.5"/>
 <text x="90.55555555555556" y="198.716" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="8.65">3 685 510</text>
 <polyline points="90.556,201.000 90.556,204.000" fill="none" stroke="#000000" stroke-width="0.58"/>
@@ -214,5 +214,5 @@
 <polyline points="73.000,293.550 143.222,293.550 143.222,301.850 301.222,301.850 301.222,293.550 389.000,293.550" fill="none" stroke="#000000" stroke-width="0.92"/>
 <text x="66" y="314.839" text-anchor="end" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.2" font-style="italic">done</text>
 <polyline points="73.000,316.100 389.000,316.100" fill="none" stroke="#000000" stroke-width="0.92"/>
-<text x="198" y="331.904" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.25">Inti kembali ke LOAD pada 3 685 630 ns dan menyelesaikan inferensi pada 3 698 170 ns.</text>
+<text x="198" y="331.904" text-anchor="middle" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="9.25">The core reenters LOAD at 3 685 630 ns and completes inference at 3 698 170 ns.</text>
 </svg>
