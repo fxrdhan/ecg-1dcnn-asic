@@ -539,13 +539,15 @@ module tb_datapath_unit;
 
         // Final Summary
         $display("============================================================");
+        if (check_cnt != 755) $fatal(1, "expected 755 checks, got %0d", check_cnt);
         if (err_cnt == 0) begin
             $display("PASS: All %0d datapath bit-exact checks passed (0 errors).", check_cnt);
         end else begin
-            $display("FAIL: %0d errors out of %0d checks.", err_cnt, check_cnt);
+            $fatal(1, "FAIL: %0d errors out of %0d checks.", err_cnt, check_cnt);
         end
         $display("============================================================");
         $finish;
     end
 
+    initial #5ms $fatal(1, "datapath timeout");
 endmodule

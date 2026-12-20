@@ -89,9 +89,19 @@ module tb_de1_soc_wrapper;
     logic       labels [0:15];
     logic [71:0] expected [0:15];   // {pred[7:0], score_normal, score_arrhythmia}
     initial begin
+        int fd;
+        fd = $fopen(ROM_FILE, "r");
+        if (fd == 0) $fatal(1, "missing ROM");
+        $fclose(fd);
+        fd = $fopen(LABEL_FILE, "r");
+        if (fd == 0) $fatal(1, "missing labels");
+        $fclose(fd);
         $readmemh(ROM_FILE, rom);
         $readmemb(LABEL_FILE, labels);
 `ifndef STUB_CORE
+        fd = $fopen(EXP_FILE, "r");
+        if (fd == 0) $fatal(1, "missing scores");
+        $fclose(fd);
         $readmemh(EXP_FILE, expected);
 `endif
     end
@@ -106,6 +116,18 @@ module tb_de1_soc_wrapper;
     logic signed [7:0] got [0:31];
     longint      cyc = 0;
     longint      last_accept_cyc;
+`ifndef STUB_CORE
+    longint      start_cyc;
+    // At the first negedge after done, cyc already includes the final edge.
+    always @(posedge dut.clk)
+        if (dut.core_start) start_cyc <= cyc;
+    always @(posedge dut.done) begin
+        @(negedge dut.clk);
+        if (cyc - start_cyc != 628 || dut.cycle_count !== 16'd628)
+            $fatal(1, "latency: elapsed=%0d counter=%0d expected=628",
+                   cyc - start_cyc, dut.cycle_count);
+    end
+`endif
 
     always @(posedge dut.clk) begin
         cyc <= cyc + 1;
@@ -285,7 +307,8 @@ module tb_de1_soc_wrapper;
         wait_cycles(2);
         check(start_pulses == 1 && n_samples == 32, "inference after KEY[0] reset did not run");
 `ifndef STUB_CORE
-        check(dut.pred_class === expected[0][64] && dut.score_normal === $signed(expected[0][63:32]),
+        check(dut.pred_class === expected[0][64] && dut.score_normal === $signed(expected[0][63:32]) &&
+              dut.score_arrhythmia === $signed(expected[0][31:0]),
               "inference after KEY[0] reset differs from the golden model");
 `endif
 
@@ -293,15 +316,14 @@ module tb_de1_soc_wrapper;
         if (errors == 0)
             $display("PASS: DE1-SoC wrapper, 16 beats, 0 errors.");
         else
-            $display("FAIL: DE1-SoC wrapper, %0d errors.", errors);
+            $fatal(1, "FAIL: DE1-SoC wrapper, %0d errors.", errors);
         $display("============================================================");
         $finish;
     end
 
     initial begin
         #5ms;
-        $display("[FAIL] timeout");
-        $finish;
+        $fatal(1, "timeout");
     end
 
 endmodule
