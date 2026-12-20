@@ -40,6 +40,10 @@ Masukkan `0` dan `15` untuk mengamati kelas Normal dan Aritmia, `16` untuk melih
 
 Kecocokan 289/289 menyatakan kesamaan dua skor dan kelas RTL dengan acuan INT8. Pada DS2, akurasi INT8 sebesar 86,37% masih di bawah target 90% dan sensitivitasnya 54,10%. Uji papan menggunakan 16 detak pilihan. Waktu 12,56 µs berlaku untuk inti pada 50 MHz dengan data siap tanpa jeda.
 
+### Uji tambahan di repositori
+
+Di luar 289 kasus utama, [pengujian Verilator pada seluruh DS2](evidence/ds2_rtl.txt) mencocokkan kelas, dua skor dan 628 siklus tanpa jeda pada 49.696 detak. Matriks prediksi terhadap anotasi sama dengan Tabel 6.6. [Petunjuk reproduksi](../README.md#supplemental-full-ds2-check) menggunakan data MIT-BIH asli yang diperoleh terpisah.
+
 ## Hasil akhir LibreLane dalam arsip
 
 - `librelane/runs/t10_sky130a_final/final/` memuat hasil Sky130a. Enam dari sembilan kondisi memenuhi setup dan hold. Tiga kondisi lambat gagal setup dan slew. Ada 400 pelanggaran fanout per kondisi.

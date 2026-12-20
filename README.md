@@ -118,6 +118,16 @@ The runner uses a temporary directory. It regenerates six fixtures, runs lint, t
 
 For the interactive demonstration enter `0`, `15`, `16`, `17`, then `99` on separate lines. It drives the real RTL with a simulated PLL and shortened debounce. See [hardware programming](fpga/README.md#programming) for the physical board.
 
+### Supplemental full-DS2 check
+
+The report and slides use the 289-case SystemVerilog regression. A [separate Verilator check](docs/evidence/ds2_rtl.txt) also streams all 49,696 DS2 beats through the unchanged core without stalls. The driver counts clock edges independently and checks the 16-bit output. Python compares both scores and the class to NumPy using the saved quantization parameters, then compares predictions to annotations.
+
+To reproduce this check on Linux, WSL or macOS, install [the Python dependencies](tb/requirements.txt), supply the [MIT-BIH v1.0.0 records](https://physionet.org/content/mitdb/1.0.0/) and set `MITDB` to their directory. No training step is required.
+
+```bash
+python3 tb/verify_ds2.py --data "$MITDB"
+```
+
 ---
 
 ## Team Members & Responsibilities
