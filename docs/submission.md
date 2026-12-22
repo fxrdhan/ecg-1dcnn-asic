@@ -9,7 +9,7 @@ Arsip `APSISDIG-Siap-Kumpul.zip` memuat salinan final yang dapat dibuka tanpa ko
 
 | Berkas di dalam arsip | Isi | Sumber |
 |---|---|---|
-| `docs/Laporan-APSISDIG.pdf` | 130 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–130. Lampiran F berisi 21 gambar pada hlm. 121–130. | [Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit?tab=t.0) |
+| `docs/Laporan-APSISDIG.pdf` | 126 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–126. Lampiran F berisi 21 gambar pada hlm. 117–126. | [Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit?tab=t.0) |
 | `docs/Slide-APSISDIG.pdf` | 14 slide utama untuk 14 menit termasuk demo dan 10 slide cadangan A1–A10 untuk tanya jawab | [Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) dan [catatan pemateri](slide_outline.md) |
 | `fpga/Demo-DE1-SoC.mp4` | Rekaman cadangan dalam H.264 | [Video papan](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
 
