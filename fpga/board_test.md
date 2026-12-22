@@ -75,3 +75,16 @@ Additional checks:
 | `docs/images/fpga_de1soc_normal.jpg` | Board photo with a Normal result (`nor`, `LEDR[9]` off), HEX and LEDR readable |
 | `docs/images/fpga_de1soc_arrhythmia.jpg` | Board photo with an Arrhythmia result (`Arr`, `LEDR[9]` on), HEX and LEDR readable |
 | Demo video (10–30 s) | [Video Demo Alat Tubes Apsisdig (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
+
+### Frames from the recorded demo
+
+The timestamps below refer to the 21-second video included as `fpga/Demo-DE1-SoC.mp4` in the submission. Each frame is cropped to the switches and displays and rotated for readability. The display values are unchanged.
+
+| Time | Display | Observation |
+|---|---|---|
+| [0.50 s](../docs/images/board_00_clear.png) | `00 ----` | No class is displayed yet. |
+| [3.50 s](../docs/images/board_01_normal.png) | `01 nor` | Beat 01 is classified as Normal. |
+| [4.50 s](../docs/images/board_02_change.png) | `02 ----` | Changing the index hides the previous class. |
+| [9.50 s](../docs/images/board_15_arrhythmia.png) | `15 Arr` | Beat 15 is classified as Arrhythmia. |
+
+The SW[9] reading in section 3 comes from the board test log. The archived video does not clearly show the counter. The [separate simulation capture](../docs/images/t09_01_demo.png) reproduces `0274` using the wrapper, a PLL model and a shorter debounce interval.
