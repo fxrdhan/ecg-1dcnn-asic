@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : src/ecg_input_buf.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
@@ -7,7 +7,7 @@
 //
 // Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
 //               zero latches, active-low async reset.
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 

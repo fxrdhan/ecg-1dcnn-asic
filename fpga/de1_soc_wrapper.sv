@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : fpga/de1_soc_wrapper.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Course      : Digital System Applications (Telkom University)
@@ -25,7 +25,7 @@
 //   HEX3..HEX0 "nor " (Normal) / "Arr " (Arrhythmia) once the selected beat
 //              has been classified, otherwise "----"; with SW[9]=1 they show
 //              cycle_count in hexadecimal.
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 
@@ -51,9 +51,9 @@ module de1_soc_wrapper
     localparam int NUM_BEATS = 16;
     localparam int BEAT_LEN  = 32;   // ecg_weights_pkg::INPUT_LEN
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Clock & reset
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic clk;
     logic pll_locked;
     logic key0_pressed;
@@ -91,9 +91,9 @@ module de1_soc_wrapper
     end
     assign rst_n = rst_sync[1];
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Start button: synchronise + debounce + press-edge pulse
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic start_press;
 
     de1_soc_debounce #(
@@ -106,9 +106,9 @@ module de1_soc_wrapper
         .press   (start_press)
     );
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Core
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic               core_start;
     logic signed [7:0]  sample_in;
     logic               sample_valid;
@@ -135,12 +135,12 @@ module de1_soc_wrapper
         .cycle_count      (cycle_count)
     );
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Sample feeder: streams the 32 samples of the latched beat, one per
     // cycle while the core is in ST_LOAD. The ROM read is registered (M10K
     // friendly); its address uses next-state values so rom_q always holds
     // rom[{beat_q, idx_q}] with no stall cycles.
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic [3:0] beat_q, beat_d;
     logic [5:0] idx_q,  idx_d;       // 0..32
     logic       feeding_q, feeding_d;
@@ -200,9 +200,9 @@ module de1_soc_wrapper
     assign sample_in    = rom_q;
     assign sample_valid = feeding_q;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // LEDs
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic result_valid;
     assign result_valid = done && has_result_q;
 
@@ -213,9 +213,9 @@ module de1_soc_wrapper
     assign LEDR[5]   = result_valid && (pred_class == label);
     assign LEDR[4:0] = last_idx_q;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // 7-segment displays
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     seg_code_t code [5:0];
     logic      show_result;
 

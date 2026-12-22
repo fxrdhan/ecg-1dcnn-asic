@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : tb/tb_datapath_unit.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
@@ -6,7 +6,7 @@
 //               (ecg_weights_pkg, ecg_mac, ecg_input_buf, ecg_conv_pool,
 //               ecg_fc_argmax) bit-exact against reference integer arithmetic.
 //               Note: Full top-level core TB is tb/tb_ecg_cnn_core.sv.
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 
@@ -21,9 +21,9 @@ module tb_datapath_unit;
     initial clk = 1'b0;
     always #10 clk = ~clk;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // DUT 1: ecg_mac
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic                     mac_acc_clear;
     logic                     mac_acc_load;
     logic signed [ACC_W-1:0]  mac_bias_in;
@@ -59,9 +59,9 @@ module tb_datapath_unit;
         .q_out     (mac_q_out)
     );
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // DUT 2: ecg_input_buf
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic                     ibuf_clr_en;
     logic                     ibuf_wr_en;
     logic [IN_ADDR_W-1:0]     ibuf_wr_addr;
@@ -84,9 +84,9 @@ module tb_datapath_unit;
         .rd_data (ibuf_rd_data)
     );
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // DUT 3: ecg_conv_pool
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic                     pool_clr_en;
     logic                     pool_init;
     logic                     pool_update;
@@ -115,9 +115,9 @@ module tb_datapath_unit;
         .pool_max_dbg (pool_max_dbg)
     );
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // DUT 4: ecg_fc_argmax
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic                    fc_score_clear;
     logic                    fc_latch_en;
     logic                    fc_class_sel;
@@ -144,9 +144,9 @@ module tb_datapath_unit;
         .score_margin     (fc_score_margin)
     );
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Reference Golden Integer Requantizer (matches Jacob et al., CVPR 2018)
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     function automatic logic signed [7:0] ref_requant(
         input logic signed [31:0] acc,
         input logic [15:0]        mult,
@@ -391,9 +391,9 @@ module tb_datapath_unit;
                  fc_pred_class ? "ARRHYTHMIA" : "NORMAL");
     endtask
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Main Verification Sequence
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     initial begin
         $dumpfile("tb/datapath_unit.vcd");
         $dumpvars(0, tb_datapath_unit);
@@ -406,9 +406,9 @@ module tb_datapath_unit;
         #1;
         rst_n = 1'b1;
 
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         // SUITE 1: ecg_mac unit tests (MAC, operand isolation, rounding, clamp)
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         @(negedge clk);
         mac_acc_load = 1'b1;
         mac_bias_in  = 32'sd100;
@@ -471,9 +471,9 @@ module tb_datapath_unit;
         check_int8("MAC signed clamp -128", mac_q_out, -8'sd128);
         mac_req_en   = 1'b0;
 
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         // SUITE 2: ecg_input_buf extreme values & clear
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         for (int i = 0; i < INPUT_LEN; i++) begin
             @(negedge clk);
             ibuf_wr_en   = 1'b1;
@@ -496,9 +496,9 @@ module tb_datapath_unit;
         #1;
         check_int8("IBUF clear", ibuf_rd_data, 8'sd0);
 
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         // SUITE 3: ecg_fc_argmax edge cases (normal, arrhythmia, negative, tie)
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         // Case A: Tie (-42 == -42) -> must pick Normal (0) matching np.argmax
         @(negedge clk); fc_latch_en = 1'b1; fc_class_sel = 1'b0; fc_acc_in = -32'sd42; @(posedge clk); #1;
         @(negedge clk); fc_latch_en = 1'b1; fc_class_sel = 1'b1; fc_acc_in = -32'sd42; @(posedge clk); #1;
@@ -514,9 +514,9 @@ module tb_datapath_unit;
         check_bit("ARGMAX -10 > -50 -> 1", fc_pred_class, 1'b1);
         check_int32("ARGMAX margin", fc_score_margin, 32'sd40);
 
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         // SUITE 4: End-to-End Datapath Pipeline (Normal-like & Arrhythmia-like)
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------
         // Synthetic sharp upright QRS (Normal-like)
         for (int i = 0; i < INPUT_LEN; i++) begin
             beat_buf[i] = 8'sd0;
