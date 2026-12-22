@@ -9,13 +9,17 @@ Arsip `APSISDIG-Siap-Kumpul.zip` memuat salinan final yang dapat dibuka tanpa ko
 
 | Berkas di dalam arsip | Isi | Sumber |
 |---|---|---|
-| `docs/Laporan-APSISDIG.pdf` | 120 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–120. | [Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit?tab=t.0) |
-| `docs/Slide-APSISDIG.pdf` | 14 slide, dengan alokasi 14 menit termasuk demo | [Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) dan [catatan pemateri](slide_outline.md) |
+| `docs/Laporan-APSISDIG.pdf` | 130 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–130. Lampiran F berisi 21 gambar pada hlm. 121–130. | [Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit?tab=t.0) |
+| `docs/Slide-APSISDIG.pdf` | 14 slide utama untuk 14 menit termasuk demo dan 10 slide cadangan A1–A10 untuk tanya jawab | [Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) dan [catatan pemateri](slide_outline.md) |
 | `fpga/Demo-DE1-SoC.mp4` | Rekaman cadangan dalam H.264 | [Video papan](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
 
 Berkas `REVISION.txt` dalam arsip mencatat commit sumber. `SHA256SUMS.txt` memuat checksum seluruh berkas lain. Repositori menyimpan kode, hasil uji, gambar, bitstream dan laporan terpilih. PDF, video dan direktori keluaran lengkap `final/` disertakan di arsip.
 
 ## Peta bukti
+
+[Galeri bukti](evidence/README.md) menghubungkan setiap cuplikan dengan rekaman sinyal atau laporan asalnya. [Empat cuplikan video papan](../fpga/board_test.md#frames-from-the-recorded-demo) memperlihatkan tampilan awal, dua kelas, dan penghapusan hasil saat indeks diubah.
+
+[Catatan proyek di Notion](https://harmless-port-162.notion.site/APSISDIG-Akselerator-1D-CNN-INT8-EKG-FPGA-ASIC-42ef9660f77681249179c028b90f8f2c) memuat [literatur dan sumber persamaan](https://harmless-port-162.notion.site/42ef9660f776816bbcb8cb4bee112c06) serta [panduan demonstrasi](https://harmless-port-162.notion.site/42ef9660f77681648a14e0c7a6221f44). Seluruh hasil utama juga dapat diperiksa dari paket luring.
 
 | Bagian | Berkas dan pemeriksaan |
 |---|---|
