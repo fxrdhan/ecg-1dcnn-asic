@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : src/ecg_weights_pkg.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Course      : Digital System Applications (Telkom University)
@@ -9,15 +9,15 @@
 //   Keep the parameter names and function signatures intact when exporting
 //   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The tables
 //   below contain the trained parameters used by the reference model.
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 
 package ecg_weights_pkg;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Architecture Dimensions (Parameterized for Zero-SRAM Sky130a Target)
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     localparam int DATA_W       = 8;                                   // Signed INT8 samples/weights
     localparam int ACC_W        = 32;                                  // Signed INT32 accumulator/bias
     localparam int MULT_W       = 16;                                  // Unsigned multiplier, separate shift
@@ -38,9 +38,9 @@ package ecg_weights_pkg;
     localparam int KERN_W       = $clog2(KERNEL_SIZE);                 // 3 bits (0..4)
     localparam int FC_ADDR_W    = $clog2(FC_IN_LEN);                   // 4 bits (0..15)
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Shared 6-State Control FSM Encoding (Used by Control FSM)
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     typedef enum logic [2:0] {
         ST_IDLE      = 3'd0,
         ST_LOAD      = 3'd1,
@@ -50,19 +50,19 @@ package ecg_weights_pkg;
         ST_DONE      = 3'd5
     } ecg_state_t;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Quantization Rescaling Parameters (Jacob et al., CVPR 2018 Eq. 6)
     //   M = 2^(-CONV_SHIFT) * CONV_MULT
     // Exported by tb/golden/train_golden.py (MIT-BIH DS1 calibration):
     //   Real scale 0.005701464, RTL scale 47827 / 2^23 = 0.005701423 (rounded)
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     localparam logic [MULT_W-1:0]  CONV_MULT  = 16'd47827;
     localparam logic [SHIFT_W-1:0] CONV_SHIFT = 5'd23;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Layer 1 Conv1D Constant Weights: [filter 0..3][kernel tap 0..4]
     // Synthesizes cleanly to pure combinational standard cells (no BRAM/SRAM).
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     function automatic logic signed [DATA_W-1:0] get_conv_weight(
         input logic [FILT_W-1:0] filter_idx,
         input logic [KERN_W-1:0] kernel_idx
@@ -98,9 +98,9 @@ package ecg_weights_pkg;
         endcase
     endfunction
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Layer 1 Conv1D Constant Biases (INT32): [filter 0..3]
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     function automatic logic signed [ACC_W-1:0] get_conv_bias(
         input logic [FILT_W-1:0] filter_idx
     );
@@ -113,10 +113,10 @@ package ecg_weights_pkg;
         endcase
     endfunction
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Layer 2 Fully Connected Constant Weights: [class 0..1][feature 0..15]
     // Feature index layout: {filter_idx[1:0], pool_bin[1:0]}
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     function automatic logic signed [DATA_W-1:0] get_fc_weight(
         input logic                 class_idx,
         input logic [FC_ADDR_W-1:0] feat_idx
@@ -162,9 +162,9 @@ package ecg_weights_pkg;
         endcase
     endfunction
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Layer 2 Fully Connected Constant Biases (INT32): [class 0..1]
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     function automatic logic signed [ACC_W-1:0] get_fc_bias(
         input logic class_idx
     );

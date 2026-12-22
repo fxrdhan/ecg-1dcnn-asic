@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : src/ecg_mac.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
@@ -9,7 +9,7 @@
 //
 // Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
 //               zero latches, active-low async reset.
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 
@@ -44,9 +44,9 @@ module ecg_mac #(
     localparam int PROD_W = 2 * DATA_W;               // 16-bit product
     localparam int SCAL_W = ACC_W + MULT_W + 1;       // 49-bit signed product (acc * unsigned M0)
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // 1. Sequential INT8 x INT8 -> INT32 Accumulator
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic signed [ACC_W-1:0]  acc_reg;
     logic signed [PROD_W-1:0] mul_prod;
     logic signed [ACC_W-1:0]  mul_prod_ext;
@@ -78,10 +78,10 @@ module ecg_mac #(
 
     assign acc_out = acc_reg;
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // 2. Operand-Isolated Fixed-Point Requantizer + ReLU + INT8 Saturation
     //    y = clamp(round_half_up((acc * M0) / 2^shift))
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic signed [ACC_W-1:0]    req_acc;
     logic signed [MULT_W:0]     mult_signed;
     logic signed [SCAL_W-1:0]   scaled_prod;

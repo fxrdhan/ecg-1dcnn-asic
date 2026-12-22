@@ -9,13 +9,17 @@ Arsip `APSISDIG-Siap-Kumpul.zip` memuat salinan final yang dapat dibuka tanpa ko
 
 | Berkas di dalam arsip | Isi | Sumber |
 |---|---|---|
-| `docs/Laporan-APSISDIG.pdf` | 120 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–120. | [Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit?tab=t.0) |
-| `docs/Slide-APSISDIG.pdf` | 14 slide, dengan alokasi 14 menit termasuk demo | [Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) dan [catatan pemateri](slide_outline.md) |
+| `docs/Laporan-APSISDIG.pdf` | 126 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–126. Lampiran F berisi 21 gambar pada hlm. 117–126. | [Google Docs](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit?tab=t.0) |
+| `docs/Slide-APSISDIG.pdf` | 14 slide utama untuk 14 menit termasuk demo dan 10 slide cadangan A1–A10 untuk tanya jawab | [Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) dan [catatan pemateri](slide_outline.md) |
 | `fpga/Demo-DE1-SoC.mp4` | Rekaman cadangan dalam H.264 | [Video papan](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
 
 Berkas `REVISION.txt` dalam arsip mencatat commit sumber. `SHA256SUMS.txt` memuat checksum seluruh berkas lain. Repositori menyimpan kode, hasil uji, gambar, bitstream dan laporan terpilih. PDF, video dan direktori keluaran lengkap `final/` disertakan di arsip.
 
 ## Peta bukti
+
+[Galeri bukti](evidence/README.md) menghubungkan setiap cuplikan dengan rekaman sinyal atau laporan asalnya. [Empat cuplikan video papan](../fpga/board_test.md#frames-from-the-recorded-demo) memperlihatkan tampilan awal, dua kelas, dan penghapusan hasil saat indeks diubah.
+
+[Catatan proyek di Notion](https://harmless-port-162.notion.site/APSISDIG-Akselerator-1D-CNN-INT8-EKG-FPGA-ASIC-42ef9660f77681249179c028b90f8f2c) memuat [literatur dan sumber persamaan](https://harmless-port-162.notion.site/42ef9660f776816bbcb8cb4bee112c06) serta [panduan demonstrasi](https://harmless-port-162.notion.site/42ef9660f77681648a14e0c7a6221f44). Seluruh hasil utama juga dapat diperiksa dari paket luring.
 
 | Bagian | Berkas dan pemeriksaan |
 |---|---|
@@ -40,9 +44,9 @@ Masukkan `0` dan `15` untuk mengamati kelas Normal dan Aritmia, `16` untuk melih
 
 Kecocokan 289/289 menyatakan kesamaan dua skor dan kelas RTL dengan acuan INT8. Pada DS2, akurasi INT8 sebesar 86,37% masih di bawah target 90% dan sensitivitasnya 54,10%. Uji papan menggunakan 16 detak pilihan. Waktu 12,56 µs berlaku untuk inti pada 50 MHz dengan data siap tanpa jeda.
 
-### Uji tambahan di repositori
+### Verifikasi tambahan pada seluruh DS2
 
-Di luar 289 kasus utama, [pengujian Verilator pada seluruh DS2](evidence/ds2_rtl.txt) mencocokkan kelas, dua skor dan 628 siklus tanpa jeda pada 49.696 detak. Matriks prediksi terhadap anotasi sama dengan Tabel 6.6. [Petunjuk reproduksi](../README.md#supplemental-full-ds2-check) menggunakan data MIT-BIH asli yang diperoleh terpisah.
+Subbab 6.5 melaporkan [pengujian Verilator pada seluruh DS2](evidence/ds2_rtl.txt) secara terpisah dari 289 kasus utama. Pada 49.696 detak, kelas dan kedua skor RTL cocok dengan acuan INT8. Setiap inferensi tanpa jeda membutuhkan 628 siklus. Matriks prediksi terhadap anotasi sama dengan Tabel 6.6. [Petunjuk reproduksi](../README.md#supplemental-full-ds2-check) menggunakan data MIT-BIH asli yang diperoleh terpisah.
 
 ## Hasil akhir LibreLane dalam arsip
 

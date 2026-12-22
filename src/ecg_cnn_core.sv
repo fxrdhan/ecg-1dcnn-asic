@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : src/ecg_cnn_core.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Course      : Digital System Applications (Telkom University)
@@ -23,7 +23,7 @@
 // Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
 //               zero latches, active-low async reset. CONV_MULT/CONV_SHIFT are
 //               tied as constants so ecg_mac's requantizer constant-folds.
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 
@@ -49,9 +49,9 @@ module ecg_cnn_core
     localparam int PB_W   = $clog2(POOL_OUT_LEN);   // 2 bits (0..3)
     localparam int CLS_W  = $clog2(NUM_CLASSES);    // 1 bit  (0..1)
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // State & counters
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     ecg_state_t state_q, state_d;
 
     logic [IN_ADDR_W-1:0] wr_addr_q;     // ST_LOAD sample index
@@ -71,9 +71,9 @@ module ecg_cnn_core
     logic                 cls_q;         // ST_FC class (0 Normal, 1 Arrhythmia)
     logic                 fc_last_q;     // final Arrhythmia latch pending
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Datapath control nets
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic                     ib_wr_en;
     logic [IN_ADDR_W-1:0]     ib_rd_addr;
     logic signed [DATA_W-1:0] ib_rd_data;
@@ -104,9 +104,9 @@ module ecg_cnn_core
     logic signed [ACC_W-1:0]  score_margin;
     /* verilator lint_on UNUSEDSIGNAL */
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Status outputs
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic start_accept;
     assign start_accept = start && ((state_q == ST_IDLE) || (state_q == ST_DONE));
 
@@ -115,9 +115,9 @@ module ecg_cnn_core
                           (state_q == ST_FC)   || (state_q == ST_ARGMAX);
     assign done         = (state_q == ST_DONE);
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Next-state logic
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic conv_issue;      // a kernel tap is issued this cycle
     logic conv_tap_last;   // ... and it is the last tap of the position
     logic fc_issue;        // an FC multiply-accumulate is issued this cycle
@@ -140,9 +140,9 @@ module ecg_cnn_core
         endcase
     end
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Sequential control
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state_q     <= ST_IDLE;
@@ -231,9 +231,9 @@ module ecg_cnn_core
         end
     end
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Datapath control decode
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic rq_fire;   // requantize + pool step for the pending position
     assign rq_fire = (state_q == ST_CONV_POOL) && rq_valid_q &&
                      (conv_last_q || (tap_q == '0));
@@ -281,9 +281,9 @@ module ecg_cnn_core
         fc_argmax_en   = (state_q == ST_ARGMAX);
     end
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Datapath instances
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     ecg_input_buf #(
         .INPUT_LEN (INPUT_LEN),
         .DATA_W    (DATA_W)

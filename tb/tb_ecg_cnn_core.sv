@@ -1,4 +1,4 @@
-// =============================================================================
+// =============================================================
 // File        : tb/tb_ecg_cnn_core.sv
 // Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
 // Course      : Digital System Applications (Telkom University)
@@ -21,13 +21,13 @@
 //   iverilog -g2012 -o build/tb_core.vvp src/ecg_weights_pkg.sv src/ecg_mac.sv \
 //       src/ecg_input_buf.sv src/ecg_conv_pool.sv src/ecg_fc_argmax.sv \
 //       src/ecg_cnn_core.sv tb/tb_ecg_cnn_core.sv
-//   vvp build/tb_core.vvp +vcd          # writes tb/tb_ecg_cnn_core.vcd (beats 0-2, reset and recovery)
+//   vvp build/tb_core.vvp +vcd          # beats 0-2, 171, 229, reset and recovery
 //
 //   $ verilator --binary --timing -Wall --top-module tb_ecg_cnn_core \
 //       src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
 //       src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv \
 //       tb/tb_ecg_cnn_core.sv && ./obj_dir/Vtb_ecg_cnn_core
-// =============================================================================
+// =============================================================
 
 `timescale 1ns/1ps
 
@@ -41,9 +41,9 @@ module tb_ecg_cnn_core;
     localparam string EXP_FILE      = "tb/vectors/core_expected.hex";
     localparam string META_FILE     = "tb/vectors/core_meta.txt";
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // DUT
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic               clk;
     logic               rst_n;
     logic               start;
@@ -62,9 +62,9 @@ module tb_ecg_cnn_core;
 
     ecg_cnn_core dut (.*);
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Vectors
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     logic [7:0]  vin  [0:MAX_BEATS*INPUT_LEN-1];
     logic [71:0] vexp [0:MAX_BEATS-1];
     int          n_beats;
@@ -108,9 +108,9 @@ module tb_ecg_cnn_core;
         $fclose(fd);
     end
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Protocol monitors (checked every cycle)
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     int errors;
     int checks;
     int accepted;
@@ -145,9 +145,9 @@ module tb_ecg_cnn_core;
     /* verilator lint_on SYNCASYNCNET */
     /* verilator lint_on BLKSEQ */
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Helpers
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     task automatic pulse_start();
         @(negedge clk) start = 1'b1;
         @(negedge clk) start = 1'b0;
@@ -195,9 +195,9 @@ module tb_ecg_cnn_core;
             fail($sformatf("beat %0d: cycle_count=%0d expected %0d", b, cycle_count, exp_cycles));
     endtask
 
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     // Stimulus
-    // -------------------------------------------------------------------------
+    // ---------------------------------------------------------
     initial begin
         int bub, n_arr;
         logic               hold_pred;
@@ -222,10 +222,10 @@ module tb_ecg_cnn_core;
         if (accepted != 0)
             fail("samples accepted while IDLE");
         sample_valid = 1'b0;
-
         n_arr = 0;
         for (int b = 0; b < n_beats; b++) begin
             accepted = 0;
+            if ((b == 171 || b == 229) && $test$plusargs("vcd")) $dumpon;
             raise_start();
             stream_beat(b, (b % 3) == 2, bub);
 
@@ -252,9 +252,9 @@ module tb_ecg_cnn_core;
                 score_arrhythmia !== hold_sa || cycle_count !== hold_cc)
                 fail($sformatf("beat %0d: outputs changed while in ST_DONE", b));
 
-            // Keep the waveform small: beats 0-2 cover continuous streaming,
-            // a start pulse while busy (beat 1) and valid bubbles (beat 2).
-            if (b == 2 && $test$plusargs("vcd")) $dumpoff;
+            // Beats 0-2 cover protocol tests. Record both MIT-BIH classes too.
+            if ((b == 2 || b == 171 || b == 229) && $test$plusargs("vcd"))
+                $dumpoff;
         end
 
         // Asynchronous reset in the middle of an inference

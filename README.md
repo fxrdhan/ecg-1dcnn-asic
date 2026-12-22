@@ -13,6 +13,8 @@ All core inference logic is written as a **single portable SystemVerilog RTL cor
 
 ### Submission and evidence
 
+- [Visual evidence and source logs](docs/evidence/README.md) · [Project logbook on Notion](https://harmless-port-162.notion.site/APSISDIG-Akselerator-1D-CNN-INT8-EKG-FPGA-ASIC-42ef9660f77681249179c028b90f8f2c) · [Literature and equations](https://harmless-port-162.notion.site/42ef9660f776816bbcb8cb4bee112c06) · [Demo guide](https://harmless-port-162.notion.site/42ef9660f77681648a14e0c7a6221f44)
+
 - [Submission index](docs/submission.md) · [Report](https://docs.google.com/document/d/1vpX1ymqf0efkonEVKApLWnMwP-ekSHtY8SGBUZSfCTI/edit) · [Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) · [Board video](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view)
 - [Interface specification](docs/spec.md) · [FPGA instructions](fpga/README.md) · [ASIC instructions](librelane/README.md) · [Log analysis and comparison](docs/log_analysis.md)
 - [Presentation notes and live demo](docs/slide_outline.md) · [References](docs/references.bib) · [Contribution guide](CONTRIBUTING.md)
