@@ -15,6 +15,20 @@ Arsip `APSISDIG-Siap-Kumpul.zip` memuat salinan final yang dapat dibuka tanpa ko
 
 Berkas `REVISION.txt` dalam arsip mencatat commit sumber. `SHA256SUMS.txt` memuat checksum seluruh berkas lain. Repositori menyimpan kode, hasil uji, gambar, bitstream dan laporan terpilih. PDF, video dan direktori keluaran lengkap `final/` disertakan di arsip.
 
+## Memperbarui PDF dan ZIP
+
+Jalankan [skrip pengumpulan](../tools/final) dari akar repositori di macOS atau Linux setelah menyimpan perubahan master dan melakukan commit atas perubahan berkas yang dilacak Git.
+
+```bash
+./tools/final
+```
+
+Skrip memakai `uv`, `curl` dan Git. Siapkan video di `~/Downloads/Documents/APSISDIG-Final/Demo-DE1-SoC.mp4` dan kedua direktori `final/` LibreLane yang tercantum di bawah. Jika tersedia, FFmpeg juga memeriksa video hingga akhir. Ekspor langsung memerlukan akses unduh melalui tautan kedua master. Skrip tidak mengubah izin berbagi, melakukan push, atau mengunggah hasil.
+
+Skrip memeriksa semua halaman, daftar otomatis, jumlah slide, berkas implementasi dan checksum sebelum mengganti PDF serta `~/Downloads/Documents/APSISDIG-Siap-Kumpul.zip`. Ringkasan tersimpan di `APSISDIG-Final/Pemeriksaan-Paket.txt`. Jika jumlah halaman atau slide berubah, perbarui indeks ini. Jika judul atau halaman tujuan berubah, segarkan daftar terkait di Google Docs.
+
+Gunakan `./tools/final --dry-run` untuk menguji tanpa mengganti keluaran. Opsi `--pdf-dir` menerima folder berisi kedua PDF dengan nama seperti pada tabel untuk pemrosesan luring. Opsi `--out` dan `--video` mengatur lokasi keluaran dan sumber video. Catatan pembicara ada di master dan [naskah presentasi](slide_outline.md). Selaraskan naskah tersebut bila catatan diubah.
+
 ## Peta bukti
 
 [Galeri bukti](evidence/README.md) menghubungkan setiap cuplikan dengan rekaman sinyal atau laporan asalnya. [Empat cuplikan video papan](../fpga/board_test.md#frames-from-the-recorded-demo) memperlihatkan tampilan awal, dua kelas, dan penghapusan hasil saat indeks diubah.

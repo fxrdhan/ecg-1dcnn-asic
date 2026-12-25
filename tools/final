@@ -1,0 +1,270 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pymupdf>=1.26,<3"]
+# ///
+"""Export both Google masters, check every page, then publish an offline submission."""
+import argparse
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+import pymupdf as pdf
+
+ROOT = Path(__file__).resolve().parents[1]
+DEST = Path.home() / "Downloads" / "Documents"
+FOLDER = "APSISDIG-Final"
+REPORT = "Laporan-APSISDIG.pdf"
+SLIDES = "Slide-APSISDIG.pdf"
+VIDEO = "Demo-DE1-SoC.mp4"
+ARCHIVE = "APSISDIG-Siap-Kumpul.zip"
+MANIFEST = "SHA256SUMS.txt"
+RECEIPT = "Pemeriksaan-Paket.txt"
+RUNS = {"t10_sky130a_final": ("sky130a", 37), "t13_ihp_sg13g2_v1": ("ihp_sg13g2", 23)}
+PREFIX = "APSISDIG/"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def master(index, kind, suffix):
+    # The submission index is the source of truth for the two public master IDs.
+    ids = set(re.findall(r"https://docs\.google\.com/" + kind + r"/d/([\w-]+)", index))
+    require(len(ids) == 1, f"Periksa tautan {kind} di docs/submission.md")
+    return f"https://docs.google.com/{kind}/d/{ids.pop()}/export{suffix}"
+
+
+def download(url, target):
+    # No browser profile, credentials or curl configuration are needed.
+    result = subprocess.run([
+        "curl", "-q", "--fail", "--silent", "--location", "--proto", "=https",
+        "--retry", "2", "--connect-timeout", "15", "--max-time", "150",
+        "--max-redirs", "6", "-H", "Cache-Control: no-cache", "-o", target, url,
+    ])
+    require(result.returncode == 0, f"Ekspor gagal untuk {target.name}. Periksa akses master atau gunakan --pdf-dir.")
+
+
+def normalized(s):
+    return re.sub(r"[\s\u200b]+", "", s).rstrip(".")
+
+
+def validate(path, report):
+    with path.open("rb") as f:
+        require(f.read(5) == b"%PDF-", f"{path.name} bukan PDF. Periksa akses master.")
+    with pdf.open(path) as doc:
+        require(doc.is_pdf and not doc.needs_pass and len(doc) > 0, f"{path.name} tidak dapat dibuka")
+        toc = doc.get_toc()
+        headings = {(normalized(title), n) for _, title, n in toc}
+        targets, labels = set(), set()
+        for i, page in enumerate(doc, 1):
+            where = f"{path.name} hlm. {i}"
+            rect = page.rect
+            if report:
+                require(abs(rect.width - 595) < 2 and abs(rect.height - 842) < 2, f"Ukuran A4 berubah di {where}")
+            else:
+                require(abs(rect.width / rect.height - 16 / 9) < 0.01, f"Rasio slide berubah di {where}")
+            text = page.get_text()
+            require(text.strip() and "\ufffd" not in text, f"Teks kosong/rusak di {where}")
+            require(not re.search(r"\b(?:ZOTERO_ITEM|ADDIN ZOTERO|CSL_CITATION)\b", text), f"Kode sitasi di {where}")
+            if report and i > 1:
+                require(text.split()[-1] == str(i), f"Periksa nomor halaman di {where}")
+            bounds = rect + (-1, -1, 1, 1)
+            require(all(pdf.Rect(*word[:4]) in bounds for word in page.get_text("words")),
+                    f"Teks melewati tepi di {where}")
+            pix = page.get_pixmap(dpi=85, colorspace=pdf.csGRAY, alpha=False)
+            require(not pix.is_unicolor, f"Halaman kosong di {where}")
+            for link in page.get_links():
+                if "page" in link:
+                    require(0 <= link["page"] < len(doc), f"Tujuan tautan rusak di {where}")
+                if not report or "nameddest" not in link:
+                    continue
+                target = link["page"] + 1
+                label = normalized(page.get_textbox(link["from"] + (-1, -2, 2, 2)))
+                title = normalized(label.removesuffix(str(target)))
+                require(label.endswith(str(target)) and (title, target) in headings,
+                        f"Segarkan daftar otomatis Google Docs di {where} ({label[:65]}).")
+                targets.add(link["nameddest"])
+                labels.add((title, target))
+        if report:
+            require(headings and labels == headings and len(targets) == len(toc),
+                    "Daftar dan tujuan PDF tidak cocok. Segarkan keempat daftar di Google Docs.")
+            require(all(any(title.startswith(f"Lampiran{x}.") for title, _ in headings) for x in "ABCDEF"),
+                    "Lampiran A–F tidak lengkap.")
+        return len(doc), len(targets)
+
+
+def sources(rev):
+    # Only regular files from this commit, never arbitrary untracked workspace data.
+    for record in git("ls-tree", "-r", "-z", rev).split(b"\0"):
+        if not record:
+            continue
+        info, name = record.decode().split("\t", 1)
+        mode, kind, oid = info.split()
+        path = ROOT / name
+        require(kind == "blob" and mode in {"100644", "100755"} and not path.is_symlink(),
+                f"Berkas Git tidak didukung: {name}")
+        require(not any(c in name for c in "\r\n\\") and path.resolve().is_relative_to(ROOT),
+                f"Jalur tidak aman: {name}")
+        data = path.read_bytes()
+        h = hashlib.new("sha1" if len(oid) == 40 else "sha256")
+        h.update(f"blob {len(data)}\0".encode())
+        h.update(data)
+        require(h.hexdigest() == oid, f"Simpan dan commit perubahan {name} dahulu.")
+        yield name, data, int(mode, 8)
+    for tag, (tech, count) in RUNS.items():
+        folder = ROOT / "librelane" / "runs" / tag / "final"
+        signoff = ROOT / "librelane" / ("signoff_" + tech)
+        files = sorted(p for p in folder.rglob("*") if p.is_file() and not p.name.startswith("."))
+        require(len(files) == count and (folder / "gds/ecg_cnn_core.gds").is_file()
+                and (folder / "metrics.json").is_file(), f"Periksa {folder.relative_to(ROOT)} ({len(files)}/{count})")
+        for p in files:
+            require(p.resolve() == p and (p.name in {"metrics.json", "metrics.csv"}
+                    or p.name.startswith("ecg_cnn_core.") or p.name.startswith("ecg_cnn_core__")),
+                    f"Periksa berkas hasil implementasi: {p.name}")
+            data = p.read_bytes()
+            if p.name in {"metrics.json", "ecg_cnn_core.gds"}:
+                require(data == (signoff / p.name).read_bytes(), f"Signoff {tech} tidak cocok: {p.name}")
+            yield p.relative_to(ROOT).as_posix(), data, 0o100644
+
+
+def package(work, rev, video):
+    hashes = {}
+    revision = (
+        "APSISDIG | Akselerator 1D-CNN INT8 untuk klasifikasi detak jantung\n"
+        f"https://github.com/fxrdhan/ecg-1dcnn-asic/commit/{rev}\n\n"
+        "Mulai dari docs/submission.md untuk peta bukti.\n"
+        f"Laporan dan presentasi tersedia di docs/{REPORT} dan docs/{SLIDES}.\n"
+        f"Video cadangan tersedia di fpga/{VIDEO}.\n"
+        "Kedua direktori librelane/runs/<tag>/final/ berasal dari run implementasi yang dianalisis.\n"
+        f"Untuk memeriksa integritas setelah ekstraksi, jalankan shasum -a 256 -c {MANIFEST} dari akar proyek.\n"
+    )
+    with zipfile.ZipFile(work / ARCHIVE, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        def put(name, data, mode=0o100644):
+            require(name not in hashes, f"Duplikasi berkas: {name}")
+            entry = zipfile.ZipInfo(PREFIX + name)
+            entry.external_attr = mode << 16
+            entry.create_system = 3
+            z.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
+            hashes[name] = digest(data)
+
+        for name, data, mode in sources(rev):
+            put(name, data, mode)
+        for f in (REPORT, SLIDES):
+            put("docs/" + f, (work / f).read_bytes())
+        put("fpga/" + VIDEO, video.read_bytes())
+        put("REVISION.txt", revision.encode())
+        lines = "".join(f"{hashes[k]}  {k}\n" for k in sorted(hashes))
+        put(MANIFEST, lines.encode())
+    with zipfile.ZipFile(work / ARCHIVE) as z:
+        require(len(z.infolist()) == len(hashes), "Jumlah berkas ZIP tidak cocok.")
+        for name, expected in hashes.items():
+            require(digest(z.read(PREFIX + name)) == expected, f"Checksum tidak cocok: {name}")
+    return len(hashes) - 1
+
+
+def install(work, out):
+    # Stage on the same volume. Restore replaced files if publication fails.
+    final = out / FOLDER
+    require(not final.is_symlink(), "Folder keluaran tidak boleh berupa symlink.")
+    final.mkdir(exist_ok=True)
+    changes = []
+    try:
+        for name in (REPORT, SLIDES, RECEIPT, ARCHIVE):
+            dest = (out if name == ARCHIVE else final) / name
+            require(not dest.is_symlink(), f"Symlink keluaran: {name}")
+            backup = work / ("old-" + name)
+            if dest.exists():
+                shutil.copy2(dest, backup)
+            os.replace(work / name, dest)
+            changes.append((dest, backup))
+    except BaseException:
+        for dest, backup in reversed(changes):
+            if backup.exists():
+                os.replace(backup, dest)
+            else:
+                dest.unlink(missing_ok=True)
+        raise
+
+
+def build(args, work):
+    rev = git("rev-parse", "HEAD").decode().strip()
+    require(not git("status", "--porcelain", "--untracked-files=no"), "Commit perubahan terlacak dahulu.")
+    index = (ROOT / "docs/submission.md").read_text()
+    video = args.video
+    require(video.is_file() and not video.is_symlink(), f"Video tidak tersedia. Gunakan --video atau simpan {VIDEO} di {FOLDER}.")
+    with video.open("rb") as f:
+        require(f.read(12)[4:8] == b"ftyp", "Video bukan MP4.")
+    if shutil.which("ffmpeg"):
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", video, "-f", "null", "-"], check=True)
+    for f, url in [(REPORT, master(index, "document", "?format=pdf")),
+                   (SLIDES, master(index, "presentation", "/pdf"))]:
+        print(("Menyalin " if args.pdf_dir else "Mengekspor ") + f, flush=True)
+        if args.pdf_dir:
+            shutil.copyfile(args.pdf_dir / f, work / f)
+        else:
+            download(url, work / f)
+    print("Memeriksa halaman, nomor, dan tautan ...", flush=True)
+    pages, links = validate(work / REPORT, True)
+    slides, _ = validate(work / SLIDES, False)
+    require(f"| {pages} halaman." in index,
+            f"Ekspor berisi {pages} halaman. Periksa paginasi dan docs/submission.md.")
+    counts = re.search(r"(\d+) slide utama .*? dan (\d+) slide cadangan", index)
+    require(counts and sum(map(int, counts.groups())) == slides,
+            f"Ekspor berisi {slides} slide. Periksa docs/submission.md.")
+    print("Membangun ZIP dan membaca ulang setiap berkas ...", flush=True)
+    checked = package(work, rev, video)
+    receipt = [f"Git {rev}", f"{pages} halaman, {links} tujuan navigasi, {slides} slide.",
+               f"{checked + 1} berkas dalam ZIP. {checked}/{checked} checksum cocok.",
+               "Sumber PDF dari folder lokal." if args.pdf_dir else "Sumber PDF dari Google Docs dan Google Slides.",
+               "", "SHA-256"]
+    for name in (REPORT, SLIDES, ARCHIVE):
+        receipt.append(f"{digest((work / name).read_bytes())}  {name}")
+    (work / RECEIPT).write_text("\n".join(receipt) + "\n")
+    require(rev == git("rev-parse", "HEAD").decode().strip() and not git("status", "--porcelain", "-uno"),
+            "Revisi berubah selama proses. Jalankan ulang.")
+    if not args.dry_run:
+        install(work, args.out)
+    print("\n".join(receipt))
+    print("Uji selesai tanpa mengganti berkas." if args.dry_run else f"Paket siap di {args.out / ARCHIVE}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=DEST, help="folder induk PDF dan ZIP")
+    parser.add_argument("--video", type=Path, help="jalur video MP4")
+    parser.add_argument("--pdf-dir", type=Path, help="gunakan dua PDF lokal sebagai pengganti ekspor")
+    parser.add_argument("--dry-run", action="store_true", help="uji tanpa menerbitkan")
+    args = parser.parse_args()
+    args.video = args.video or args.out / FOLDER / VIDEO
+    args.out.mkdir(parents=True, exist_ok=True)
+    lock = os.open(args.out, os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with tempfile.TemporaryDirectory(prefix=".apsisdig-", dir=args.out) as temp:
+            build(args, Path(temp))
+    finally:
+        os.close(lock)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError, zipfile.BadZipFile) as exc:
+        sys.exit(f"Gagal: {exc}")
