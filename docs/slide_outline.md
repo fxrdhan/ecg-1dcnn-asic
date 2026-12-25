@@ -37,7 +37,7 @@ Bisakah satu inti yang sama memproses segmen EKG pada FPGA dan dua teknologi ASI
 
 **Mahesa · 40 detik**
 
-Kami memakai EKG satu kanal dari MIT-BIH. Anotasi tersedia per detak sehingga kami dapat menilai model terhadap label acuan. Lima baris di kanan sesuai Tabel 1.1. Pilihan satu MAC dan penyimpanan fitur dalam register adalah keputusan tim. Komponen khusus papan berada di luar inti agar sumber RTL yang sama dapat digunakan kembali.
+Kami memakai EKG satu kanal dari MIT-BIH. Anotasi tersedia per detak sehingga kami dapat menilai model terhadap label acuan. Lima baris di kanan sesuai Tabel 1.1. Kami memilih menggunakan satu unit MAC dan menyimpan fitur dalam register. Komponen khusus papan berada di luar inti agar sumber RTL yang sama dapat digunakan kembali.
 
 ### 3. Target inferensi pada segmen siap pakai
 
