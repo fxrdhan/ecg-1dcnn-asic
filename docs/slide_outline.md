@@ -87,7 +87,7 @@ ROM berisi 16 detak × 32 sampel. Pengirim menyiapkan alamat satu siklus lebih a
 
 Pada Slow 85 °C, Fmax 60,96 MHz. Pada Slow 0 °C hasilnya 60,61 MHz. Jalur dari tap_q[2] ke fmap_mem[10][6] memiliki tunda 16,203 ns, termasuk interkoneksi 7,930 ns. Foto memperlihatkan dua keluaran papan. Enam belas detak dari 14 rekaman dipilih karena telah diklasifikasikan benar. Angka ini membuktikan integrasi demo. Akurasi tetap mengacu pada DS2.
 
-A8 menampilkan simulasi 0274 dan dua nilai Fmax.
+A8 menampilkan urutan keluaran simulasi. Dua nilai Fmax dibahas di Subbab 6.2. Gambar 6.2(b) memperlihatkan hasil pada 85 °C.
 
 ### 10. Optimasi Sky130a menurunkan daya maksimum
 
@@ -139,7 +139,7 @@ A1–A10 terdapat pada halaman 15–24 PDF presentasi. Buka halaman yang sesuai 
 
 **Dio · Tanya jawab · Gambar F.5**
 
-Baca garis jingga pada 2.191.690 ns. Ketika done aktif, pred_class bernilai 0. Vektor 171 berasal dari rekaman 117. Skor dibaca sebagai INT32 bertanda.
+Baca kursor merah di Surfer pada 2.191.690 ns. Ketika done aktif, pred_class bernilai 0. Vektor 171 berasal dari rekaman 117. Skor dibaca sebagai INT32 bertanda.
 
 ### [A2. Keluaran Aritmia pada siklus ke-628](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_02)
 
@@ -151,46 +151,46 @@ Vektor 229 berasal dari rekaman 221. Pada 2.930.890 ns, pred_class berubah menja
 
 **Dio · Tanya jawab · Gambar F.7**
 
-Pada 12.870 ns, perintah start diterima dari keadaan DONE. Tunjukkan perubahan done, busy dan sample_ready, lalu lihat pencacah mulai lagi dari 1.
+Pada 12.870 ns, pengendali berpindah dari DONE (5) ke LOAD (1) setelah menerima start. Tunjukkan perubahan done, busy dan sample_ready, lalu lihat pencacah mulai lagi dari 1.
 
 ### [A4. Inti mengabaikan perintah saat sibuk](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_04)
 
 **Dio · Tanya jawab · Gambar F.8**
 
-Pada 15.550 ns, start aktif ketika busy bernilai satu. Pengendali tetap di CONV_POOL. Bandingkan dengan transisi pada A3.
+Pada 15.550 ns, start aktif ketika busy bernilai satu. Pengendali tetap di CONV_POOL (2). Bandingkan dengan transisi pada A3.
 
 ### [A5. Sembilan siklus jeda memperpanjang inferensi](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_05)
 
 **Dio · Tanya jawab · Gambar F.9**
 
-Garis jingga menunjukkan jeda pertama saat sample_ready aktif dan sample_valid rendah. Tidak ada sampel yang diterima pada tepi ini. Jumlah jeda diperiksa oleh testbench.
+Pada 25.630 ns, kursor merah menunjukkan sample_ready aktif dan sample_valid rendah. Nilai accepted tetap 2 saat pencacah siklus bertambah. Testbench mencatat sembilan siklus jeda pada vektor 2.
 
-### [A6. Reset mengembalikan pengendali ke IDLE](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_06)
+### [A6. Inferensi selesai setelah reset asinkron](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_06)
 
 **Dio · Tanya jawab · Gambar F.10**
 
-Reset aktif rendah terjadi pada 3.685.540 ns, di antara dua tepi naik. Perhatikan keadaan IDLE dan pencacah nol sebelum pengendali kembali ke LOAD.
+Lihat awal reset pada Gambar 6.1(b) di laporan. Inti menerima perintah baru pada 3.685.630 ns. Pada 3.698.170 ns, accepted bernilai 32, cycle_count mencapai 628, done aktif dan errors bernilai nol.
 
-### [A7. Dua cara menilai keluaran DS2](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_07)
+### [A7. Verifikasi RTL pada 49.696 detak DS2](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_07)
 
 **Dio · Tanya jawab · Gambar F.4**
 
-Untuk 49.696 detak, Verilator menghasilkan kelas dan dua skor yang identik dengan NumPy. Sebanyak 2.499 detak Aritmia terlewat dan 4.274 detak Normal salah ditandai. Sensitivitasnya 54,10%.
+Verilator dan NumPy menghasilkan kelas serta dua skor INT32 yang identik untuk 49.696 detak dari 22 rekaman. Pada slide 4, pembandingnya adalah anotasi DS2. Sebanyak 2.499 detak Aritmia terlewat dan 4.274 detak Normal salah ditandai. Sensitivitasnya 54,10%.
 
 ### [A8. Simulasi tampilan penghitung DE1-SoC](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_08)
 
 **Mahesa · Tanya jawab · Gambar F.13**
 
-Jalankan bash fpga/sim/demo.sh. Masukkan 0, 15, 16, 17, lalu 99. Cuplikan ini berasal dari simulasi. Foto fisik menunjukkan dua kelas. Fmax memakai laporan TimeQuest dari kompilasi yang diarsipkan.
+Jalankan bash fpga/sim/demo.sh. Masukkan 0, 15, 16, 17, lalu 99. Tunjukkan urutan nor, Arr, 0274 dan ---- pada simulasi. Foto papan ada di slide 9. Lihat hasil TimeQuest pada 85 °C di Gambar 6.2(b).
 
 ### [A9. Tiga kondisi lambat Sky130a gagal memenuhi setup](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_09)
 
 **Firdaus · Tanya jawab · Gambar F.16**
 
-Baca tiga baris berwarna. Kondisi max_ss mencatat 140 pelanggaran setup dan 2.149 pelanggaran slew. Semua kondisi memenuhi hold. Sky130a menjalankan 78 dari 80 tahap.
+Baca baris nom_ss, min_ss dan max_ss pada kolom Setup Worst Slack. Kondisi max_ss mencatat 140 pelanggaran setup dan 2.149 pelanggaran slew. Semua kondisi memenuhi hold. Sky130a menjalankan 78 dari 80 tahap.
 
 ### [A10. IHP memenuhi pewaktuan di tiga kondisi](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_10)
 
 **Firdaus · Tanya jawab · Gambar F.18**
 
-Kelonggaran setup terendah IHP adalah +2,8351 ns. Pada pin yang ditampilkan, 31 beban melebihi batas 8. DRC dan LVS lulus pada kedua teknologi. IHP menjalankan 77 dari 80 tahap.
+Kelonggaran setup terendah IHP adalah +2,8351 ns. Pin clkbuf_leaf_20_clk/X menggerakkan 31 beban dengan batas 8. DRC dan LVS lulus pada kedua teknologi. IHP menjalankan 77 dari 80 tahap.
