@@ -26,18 +26,20 @@ All core inference logic is written as a **single portable SystemVerilog RTL cor
 | [INT8 on DS2](docs/evidence/training.txt) | 86.37% accuracy, 54.10% sensitivity, 90.34% specificity | The 90% accuracy target was missed. The model detected 2,946 of 5,445 labeled arrhythmias. |
 | [RTL regression](docs/evidence/regression.txt) | 755/755 unit checks and 289/289 integration cases in both Icarus and Verilator | Both signed scores and the class agree with the reference, including 31 classification errors on the 120 annotated test cases. |
 | [Board](fpga/board_test.md) | 16 selected beats and five controls passed | The examples were selected from correct predictions. This test checks the board interface. |
-| [Physical checks](docs/log_analysis.md) | Both ASICs pass Magic and KLayout DRC, LVS, XOR and antenna checks | Three slow Sky130a corners fail setup and slew. Both technologies exceed fanout limits. |
+| [Physical checks](librelane/closure/README.md) | Both ASICs pass Magic and KLayout DRC, LVS, XOR and antenna checks | All tested corners meet setup, hold, slew, capacitance and fanout limits. The estimates cover the core only. |
 
 | At 50 MHz | DE1-SoC with wrapper | Sky130a core | IHP SG13G2 core |
 |---|---:|---:|---:|
-| Setup and hold met | 4/4 | 6/9 | 3/3 |
-| Worst setup slack | +3.502 ns | −1.9607 ns | +2.8351 ns |
-| Worst hold slack | +0.172 ns | +0.1041 ns | +0.1124 ns |
-| Lowest estimated frequency limit | 60.61 MHz | 45.54 MHz | 58.26 MHz |
-| Fanout violations per corner | — | 400 | 521 |
-| Typical power / energy per beat | Unmeasured | 4.536236 mW / 56.98 nJ | 6.708287 mW / 84.26 nJ |
+| Setup and hold met | 4/4 | 9/9 | 3/3 |
+| Worst setup slack | +3.502 ns | +1.2955 ns | +3.6265 ns |
+| Worst hold slack | +0.172 ns | +0.1036 ns | +0.1368 ns |
+| Lowest estimated frequency limit | 60.61 MHz | 53.46 MHz | 61.07 MHz |
+| Fanout violations per corner | — | 0 | 0 |
+| Typical power / energy per beat | Unmeasured | 5.335744 mW / 67.02 nJ | 7.053290 mW / 88.59 nJ |
 
-The core accepts preprocessed samples. At 50 MHz its uninterrupted budget is 628 cycles (12.56 µs), including the accepting edge. The physical runs used 78 active steps for Sky130a and 77 for IHP. Power is estimated for each ASIC at its own typical operating point. No idle power or battery life was measured.
+The core accepts preprocessed samples. At 50 MHz its uninterrupted budget is 628 cycles (12.56 µs), including the accepting edge. Power is estimated for each ASIC at its own typical operating point. No idle power or battery life was measured.
+
+The table uses the [revised physical implementation](librelane/closure/README.md). Typical power increased by 17.6% on Sky130a and 5.1% on IHP. The [original submission analysis](docs/log_analysis.md) retains the earlier results. See the [updated presentation notes](docs/slide_50mhz.md) for slides 10–14 and A9–A10.
 
 ---
 

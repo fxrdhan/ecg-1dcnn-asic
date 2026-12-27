@@ -1,5 +1,7 @@
 # ASIC Signoff Log Analysis & FPGA vs. ASIC Comparison
 
+This analysis documents the original submission. The [revised 50 MHz layouts](../librelane/closure/README.md) have separate timing, electrical and power results.
+
 The DE1-SoC prototype and both ASIC flows use the same six SystemVerilog sources. FPGA figures include the wrapper. LibreLane v3.0.17 figures cover only the portable core. The design meets setup and hold at 50 MHz in four FPGA conditions, six of nine Sky130a conditions and all three IHP conditions. Both ASICs exceed fanout limits.
 
 - [Sky130a evidence](../librelane/signoff_sky130a/) and [IHP SG13G2 evidence](../librelane/signoff_ihp_sg13g2/)

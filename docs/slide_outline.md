@@ -1,5 +1,7 @@
 # Panduan presentasi dan demo
 
+Panduan ini mengikuti slide asli. Untuk presentasi setelah optimasi ASIC, gunakan [catatan revisi slide 10–14 dan A9–A10](slide_50mhz.md).
+
 [Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) memuat 14 slide utama dan 10 slide cadangan untuk tanya jawab. Alokasi 14 menit mencakup demonstrasi. Waktu tanya jawab terpisah.
 
 | Slide | Mulai | Durasi | Pemateri | Pokok bahasan |

@@ -1,0 +1,72 @@
+{
+    "meta": {
+        "version": 2
+    },
+    "CTS_SINK_CLUSTERING_SIZE": 5,
+    "CTS_SINK_CLUSTERING_MAX_DIAMETER": 45,
+    "CTS_DISTANCE_BETWEEN_BUFFERS": 70,
+    "RUN_POST_GRT_DESIGN_REPAIR": true,
+    "RUN_HEURISTIC_DIODE_INSERTION": false,
+    "RUN_ANTENNA_REPAIR": true,
+    "SETUP_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "HOLD_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "MAX_SLEW_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "MAX_CAP_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "pdk::sky130*": {
+        "RSZ_CORNERS": [
+            "max_ss_100C_1v60",
+            "nom_tt_025C_1v80",
+            "min_ff_n40C_1v95"
+        ],
+        "PL_RESIZER_SETUP_SLACK_MARGIN": 1.2,
+        "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.1,
+        "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 14,
+        "EXTRA_EXCLUDED_CELLS": [
+            "sky130_fd_sc_hd__clkdlybuf4s25_1",
+            "sky130_fd_sc_hd__clkdlybuf4s50_1",
+            "sky130_fd_sc_hd__dlygate4sd1_1",
+            "sky130_fd_sc_hd__dlygate4sd2_1",
+            "sky130_fd_sc_hd__dlygate4sd3_1",
+            "sky130_fd_sc_hd__dlymetal6s2s_1",
+            "sky130_fd_sc_hd__dlymetal6s4s_1",
+            "sky130_fd_sc_hd__dlymetal6s6s_1"
+        ],
+        "LAYERS_RC": {
+            "max_ss_100C_1v60": {
+                "li1": {
+                    "res": 0.1,
+                    "cap": 0.00025
+                },
+                "met1": {
+                    "res": 0.001036,
+                    "cap": 0.000255
+                },
+                "met2": {
+                    "res": 0.001036,
+                    "cap": 0.00024
+                },
+                "met3": {
+                    "res": 0.000187,
+                    "cap": 0.00023
+                },
+                "met4": {
+                    "res": 0.000187,
+                    "cap": 0.00022
+                },
+                "met5": {
+                    "res": 2.24e-05,
+                    "cap": 0.00022
+                }
+            }
+        },
+        "DESIGN_REPAIR_MAX_SLEW_PCT": 14
+    }
+}

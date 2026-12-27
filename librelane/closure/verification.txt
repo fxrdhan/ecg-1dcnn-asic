@@ -1,0 +1,61 @@
+ASIC core verification at 50 MHz
+
+LibreLane 3.0.17, original 20 ns SDC and all STA corners
+
+sky_50mhz_v3
+  SHA256  fbc9b07258771c772d4d11d437f6a72c9be9dd27895b9c32ebe91f14b9cf0ab7  ecg_cnn_core.gds
+  SHA256  3b11a72626d1ca9a77f3d566097cb51216d6057e35545de18d9e30fadc76a273  ecg_cnn_core.nl.v
+  Final SDC identical to t10_sky130a_final
+
+ihp_50mhz_v2
+  SHA256  4cdd0e06db328aa07f1f0872ef698b581c89a37d7e95cf7c9389047a8c5eb35e  ecg_cnn_core.gds
+  SHA256  9c657b3d37c457ad847515b158f59d84959eca94355870f42cfeadbc3e998d0b  ecg_cnn_core.nl.v
+  Final SDC identical to t13_ihp_sg13g2_v1
+
+Post-route STA and physical checks
+python3 librelane/check_signoff.py librelane/runs/sky_50mhz_v3 librelane/runs/ihp_50mhz_v2
+sky_50mhz_v3 (sky130A, 20 ns)
+corner                setup ns   hold ns   setup  hold  slew   cap   fanout  unannotated
+nom_tt_025C_1v80       10.1132    0.3100        0     0     0     0     0     0   OK
+nom_ss_100C_1v60        1.3981    0.8892        0     0     0     0     0     0   OK
+nom_ff_n40C_1v95       13.7386    0.1056        0     0     0     0     0     0   OK
+min_tt_025C_1v80       10.1715    0.3089        0     0     0     0     0     0   OK
+min_ss_100C_1v60        1.4971    0.8841        0     0     0     0     0     0   OK
+min_ff_n40C_1v95       13.7878    0.1036        0     0     0     0     0     0   OK
+max_tt_025C_1v80       10.0489    0.3113        0     0     0     0     0     0   OK
+max_ss_100C_1v60        1.2955    0.8935        0     0     0     0     0     0   OK
+max_ff_n40C_1v95       13.6820    0.1074        0     0     0     0     0     0   OK
+sky_50mhz_v3: PASS
+ihp_50mhz_v2 (ihp-sg13g2, 20 ns)
+corner                setup ns   hold ns   setup  hold  slew   cap   fanout  unannotated
+nom_typ_1p20V_25C       9.5891    0.3278        0     0     0     0     0     0   OK
+nom_slow_1p08V_125C     3.6265    0.6690        0     0     0     0     0     0   OK
+nom_fast_1p32V_m40C    13.1377    0.1368        0     0     0     0     0     0   OK
+ihp_50mhz_v2: PASS
+
+RTL regression
+python3 tb/verify.py
+PASS: all six regenerated fixtures match
+PASS: four standalone modules and full core lint
+PASS: All 755 datapath bit-exact checks passed (0 errors).
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+PASS: DE1-SoC wrapper, 16 beats, 0 errors.
+PASS: complete regression including intentional failures
+
+Functional simulation of the post-route netlists in Icarus Verilog
+Each gate model has the same inputs as the reference RTL. The monitor checks
+all outputs at each falling edge. Cell models have no annotated SDF delays.
+
+python3 librelane/verify_netlist.py librelane/runs/sky_trial6_signoff
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+Beats: 289 (212 Arrhythmia, 77 Normal), protocol checks: 184904 cycles
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+sky_trial6_signoff: PASS, routed outputs match RTL
+The clean rebuild in sky_50mhz_v3 produced a byte-identical netlist.
+
+python3 librelane/verify_netlist.py librelane/runs/ihp_50mhz_v2
+PASS: stalls, busy start, DONE restart/hold, async reset and recovery.
+Beats: 289 (212 Arrhythmia, 77 Normal), protocol checks: 184904 cycles
+PASS: ecg_cnn_core bit-exact vs golden model, 0 errors.
+ihp_50mhz_v2: PASS, routed outputs match RTL
