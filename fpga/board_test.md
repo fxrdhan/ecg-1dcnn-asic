@@ -1,90 +1,90 @@
-# DE1-SoC Board Test (Physical Demo)
+# Pengujian Papan DE1-SoC (Demo Fisik)
 
-Owner: Mahesa Aria Sadiwa (101032400233). The bitstream is `fpga/output_files/de1_soc_ecg.sof`, built from `fpga/de1_soc_ecg.qpf` with `src/` unmodified.
+Penanggung jawab: Mahesa Aria Sadiwa (101032400233). Bitstream yang digunakan adalah `fpga/output_files/de1_soc_ecg.sof`, dibangun dari `fpga/de1_soc_ecg.qpf` tanpa mengubah berkas apa pun di `src/`.
 
-## 1. Programming the board
+## 1. Memprogram papan
 
-1. Connect the DE1-SoC **USB-Blaster II** port (the USB-B connector next to the power jack) to the PC. Connect the 12 V power supply and switch the board on (red power button).
-2. Quartus Prime Lite 25.1 → **Tools → Programmer**.
-3. **Hardware Setup…** → select **DE-SoC [USB-1]** → Close. If it is not listed, install the USB-Blaster II driver from `D:\altera_lite\25.1std\quartus\drivers` (Device Manager → Update driver → Browse).
-4. Click **Auto Detect**. The JTAG chain shows two devices: `5CSEMA5` (FPGA) and `SOCVHPS` (ARM HPS). If Quartus asks which device, choose **5CSEMA5**.
-5. Select the `5CSEMA5` row → **Change File…** → `fpga/output_files/de1_soc_ecg.sof`. Tick **Program/Configure** → **Start**. Progress must reach **100% (Successful)**.
+1. Hubungkan port **USB-Blaster II** DE1-SoC (konektor USB-B di samping soket daya) ke PC. Sambungkan catu daya 12 V lalu nyalakan papan (tombol daya merah).
+2. Buka Quartus Prime Lite 25.1 → **Tools → Programmer**.
+3. **Hardware Setup…** → pilih **DE-SoC [USB-1]** → Close. Jika belum muncul, pasang driver USB-Blaster II dari `D:\altera_lite\25.1std\quartus\drivers` (Device Manager → Update driver → Browse).
+4. Klik **Auto Detect**. Rantai JTAG menampilkan dua perangkat: `5CSEMA5` (FPGA) dan `SOCVHPS` (ARM HPS). Jika Quartus meminta pilihan, pilih **5CSEMA5**.
+5. Pilih baris `5CSEMA5` → **Change File…** → `fpga/output_files/de1_soc_ecg.sof`. Centang **Program/Configure** → **Start**. Progres harus mencapai **100% (Successful)**.
 
-Command-line equivalent (from `fpga/`):
+Perintah terminal yang setara (dari direktori `fpga/`):
 
 ```bash
-quartus_pgm -l                                              # lists the cable, e.g. "DE-SoC [USB-1]"
+quartus_pgm -l                                              # menampilkan daftar kabel, mis. "DE-SoC [USB-1]"
 quartus_pgm -c "DE-SoC [USB-1]" -m jtag -o "p;output_files/de1_soc_ecg.sof@2"
 ```
 
-Note that the FPGA is volatile: after a power cycle, program it again.
+Catatan: konfigurasi FPGA bersifat volatil; setelah daya dimatikan, program ulang bitstream `.sof`.
 
-## 2. Test procedure (per beat)
+## 2. Prosedur pengujian (per detak)
 
-1. Put all switches down, then press and release **KEY[0]** (reset). Expect `LEDR[6]` (PLL locked) **on**, `HEX3..HEX0` = `----`, and `HEX5..HEX4` = `00`.
-2. Set **SW[3:0]** to the beat number (binary). `HEX5..HEX4` shows it in decimal.
-3. Press **KEY[1]**. The inference takes 628 cycles (12.56 µs), so the result looks instantaneous.
-4. Read and record:
-   - `HEX3..HEX0`: `nor` = Normal, `Arr` = Arrhythmia.
-   - `LEDR[9]`: on = Arrhythmia.
-   - `LEDR[8]`: done.
-   - `LEDR[5]`: prediction matches the label.
-   - `LEDR[4:0]`: should read `11111` (sample 31).
-5. Optionally flip **SW[9]** up. `HEX3..HEX0` should show `0274` (hex 628 = `cycle_count`). Flip it back down.
+1. Turunkan semua sakelar, lalu tekan dan lepaskan **KEY[0]** (reset). Pastikan `LEDR[6]` (kunci PLL) **menyala**, `HEX3..HEX0` = `----`, dan `HEX5..HEX4` = `00`.
+2. Atur **SW[3:0]** sesuai nomor detak (biner). `HEX5..HEX4` menampilkannya dalam desimal.
+3. Tekan **KEY[1]**. Inferensi berlangsung 628 siklus (12,56 µs), sehingga hasilnya tampil seketika.
+4. Baca dan catat:
+   - `HEX3..HEX0`: `nor` = Normal, `Arr` = Aritmia.
+   - `LEDR[9]`: menyala = Aritmia.
+   - `LEDR[8]`: selesai (`done`).
+   - `LEDR[5]`: prediksi cocok dengan label acuan.
+   - `LEDR[4:0]`: harus menunjukkan `11111` (sampel 31).
+5. *(Opsional)* Naikkan **SW[9]**. `HEX3..HEX0` harus menampilkan `0274` (628 dalam heksadesimal = `cycle_count`). Turunkan kembali setelah selesai.
 
-## 3. Expected results (golden model) and board results
+## 3. Hasil harapan (model acuan) dan hasil papan fisik
 
-SW[3:0] is shown as `SW3 SW2 SW1 SW0` (1 = up). Expected values come from `tb/golden/out/demo16_info.csv`. They are reproduced bit-exactly by `fpga/sim/tb_de1_soc_wrapper.sv` with the real core.
+`SW[3:0]` ditulis sebagai `SW3 SW2 SW1 SW0` (1 = atas). Nilai harapan berasal dari `tb/golden/out/demo16_info.csv` dan direproduksi *bit-exact* oleh `fpga/sim/tb_de1_soc_wrapper.sv` bersama inti asli.
 
-| Beat | SW[3:0] | MIT-BIH record (beat #) | Label | Golden score N / A | Expected HEX3..0 | Expected LEDR[9] | Board HEX3..0 | Board LEDR[9] | Board LEDR[5] | Pass |
+| Detak | SW[3:0] | Rekaman MIT-BIH (detak #) | Label | Skor Acuan N / A | Harapan HEX3..0 | Harapan LEDR[9] | Papan HEX3..0 | Papan LEDR[9] | Papan LEDR[5] | Lulus |
 | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| 0 | 0000 | 100 (#1112) | Normal | 3701 / −2509 | `nor` | off | `nor` | off | on | ✅ |
-| 1 | 0001 | 214 (#477) | Normal | 596 / 572 | `nor` | off | `nor` | off | on | ✅ |
-| 2 | 0010 | 123 (#901) | Normal | 5658 / −4959 | `nor` | off | `nor` | off | on | ✅ |
-| 3 | 0011 | 221 (#1569) | Normal | 4943 / −3491 | `nor` | off | `nor` | off | on | ✅ |
-| 4 | 0100 | 219 (#1832) | Normal | 4788 / −3466 | `nor` | off | `nor` | off | on | ✅ |
-| 5 | 0101 | 213 (#2669) | Normal | 1925 / −31 | `nor` | off | `nor` | off | on | ✅ |
-| 6 | 0110 | 103 (#326) | Normal | 2510 / −1256 | `nor` | off | `nor` | off | on | ✅ |
-| 7 | 0111 | 113 (#905) | Normal | 3223 / −1983 | `nor` | off | `nor` | off | on | ✅ |
-| 8 | 1000 | 213 (#2501) | Arrhythmia | −4149 / 7926 | `Arr` | on | `Arr` | on | on | ✅ |
-| 9 | 1001 | 221 (#1721) | Arrhythmia | −7213 / 9473 | `Arr` | on | `Arr` | on | on | ✅ |
-| 10 | 1010 | 200 (#2427) | Arrhythmia | −7151 / 2017 | `Arr` | on | `Arr` | on | on | ✅ |
-| 11 | 1011 | 233 (#2184) | Arrhythmia | −9328 / 4473 | `Arr` | on | `Arr` | on | on | ✅ |
-| 12 | 1100 | 222 (#1666) | Arrhythmia | 568 / 1169 | `Arr` | on | `Arr` | on | on | ✅ |
-| 13 | 1101 | 228 (#1759) | Arrhythmia | −8656 / 6952 | `Arr` | on | `Arr` | on | on | ✅ |
-| 14 | 1110 | 210 (#1379) | Arrhythmia | −1567 / 652 | `Arr` | on | `Arr` | on | on | ✅ |
-| 15 | 1111 | 232 (#1745) | Arrhythmia | −211 / 105 | `Arr` | on | `Arr` | on | on | ✅ |
+| 0 | 0000 | 100 (#1112) | Normal | 3701 / −2509 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 1 | 0001 | 214 (#477) | Normal | 596 / 572 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 2 | 0010 | 123 (#901) | Normal | 5658 / −4959 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 3 | 0011 | 221 (#1569) | Normal | 4943 / −3491 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 4 | 0100 | 219 (#1832) | Normal | 4788 / −3466 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 5 | 0101 | 213 (#2669) | Normal | 1925 / −31 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 6 | 0110 | 103 (#326) | Normal | 2510 / −1256 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 7 | 0111 | 113 (#905) | Normal | 3223 / −1983 | `nor` | mati | `nor` | mati | nyala | ✅ |
+| 8 | 1000 | 213 (#2501) | Aritmia | −4149 / 7926 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 9 | 1001 | 221 (#1721) | Aritmia | −7213 / 9473 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 10 | 1010 | 200 (#2427) | Aritmia | −7151 / 2017 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 11 | 1011 | 233 (#2184) | Aritmia | −9328 / 4473 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 12 | 1100 | 222 (#1666) | Aritmia | 568 / 1169 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 13 | 1101 | 228 (#1759) | Aritmia | −8656 / 6952 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 14 | 1110 | 210 (#1379) | Aritmia | −1567 / 652 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
+| 15 | 1111 | 232 (#1745) | Aritmia | −211 / 105 | `Arr` | nyala | `Arr` | nyala | nyala | ✅ |
 
-**Board result:** **16/16 beats verified correct (100%, 8/8 Normal + 8/8 Arrhythmia)**; `cycle_count` on `SW[9]` = `0274` (628 cycles, 12.56 µs at 50 MHz).
+**Hasil papan:** **16/16 detak terverifikasi benar (100%, 8/8 Normal + 8/8 Aritmia)**; pembacaan `cycle_count` pada `SW[9]` = `0274` (628 siklus, 12,56 µs pada 50 MHz).
 
-Additional checks:
+Pemeriksaan tambahan:
 
-| Check | Expected | Board |
+| Pemeriksaan | Harapan | Hasil Papan |
 | :--- | :--- | :--- |
-| `LEDR[6]` after power-up / reset | on (PLL locked) | on ✅ |
-| `SW[9]` view after any beat | `0274` | `0274` ✅ |
-| Change `SW[3:0]` after a result | `----` (stale result hidden) | `01 ----` (LEDs retained from beat 0) ✅ |
-| Press `KEY[1]` repeatedly / quickly | one result per press, no glitches | stable, no glitches ✅ |
-| Press `KEY[0]` | `----`, all status LEDs off except `LEDR[6]` | `----`, only `LEDR[6]` on ✅ |
+| `LEDR[6]` setelah nyala / reset | menyala (PLL terkunci) | menyala ✅ |
+| Tampilan `SW[9]` setelah inferensi mana pun | `0274` | `0274` ✅ |
+| Ubah `SW[3:0]` setelah hasil muncul | `----` (hasil lama disembunyikan) | `01 ----` (LED dipertahankan dari detak 0) ✅ |
+| Tekan `KEY[1]` berulang / cepat | satu hasil per tekan, tanpa *glitch* | stabil, tanpa *glitch* ✅ |
+| Tekan `KEY[0]` | `----`, semua LED status padam kecuali `LEDR[6]` | `----`, hanya `LEDR[6]` menyala ✅ |
 
-## 4. Evidence
+## 4. Bukti
 
-| File | Content |
+| Berkas | Isi |
 | :--- | :--- |
-| `docs/images/fpga_quartus_summary.png` | Quartus Compilation Summary and Timing Analyzer (Fmax / slack) |
-| `docs/images/fpga_de1soc_normal.jpg` | Board photo with a Normal result (`nor`, `LEDR[9]` off), HEX and LEDR readable |
-| `docs/images/fpga_de1soc_arrhythmia.jpg` | Board photo with an Arrhythmia result (`Arr`, `LEDR[9]` on), HEX and LEDR readable |
-| Demo video (10–30 s) | [Video Demo Alat Tubes Apsisdig (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
+| `docs/images/fpga_quartus_summary.png` | Ringkasan Kompilasi Quartus dan Timing Analyzer (Fmax / slack) |
+| `docs/images/fpga_de1soc_normal.jpg` | Foto papan untuk hasil Normal (`nor`, `LEDR[9]` mati), HEX dan LEDR terbaca jelas |
+| `docs/images/fpga_de1soc_arrhythmia.jpg` | Foto papan untuk hasil Aritmia (`Arr`, `LEDR[9]` nyala), HEX dan LEDR terbaca jelas |
+| Video demo (21 dtk) | [Video Demo Alat Tubes Apsisdig (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
 
-### Frames from the recorded demo
+### Cuplikan bingkai dari video demo
 
-The timestamps below refer to the 21-second video included as `fpga/Demo-DE1-SoC.mp4` in the submission. Each frame is cropped to the switches and displays and rotated for readability. The display values are unchanged.
+Cap waktu di bawah merujuk pada video 21 detik yang disertakan sebagai `fpga/Demo-DE1-SoC.mp4` dalam paket pengumpulan. Setiap bingkai dipotong ke area sakelar dan layar lalu diputar agar mudah dibaca; nilai tampilan tidak diubah.
 
-| Time | Display | Observation |
+| Waktu | Tampilan | Pengamatan |
 |---|---|---|
-| [0.50 s](../docs/images/board_00_clear.png) | `00 ----` | No class is displayed yet. |
-| [3.50 s](../docs/images/board_01_normal.png) | `01 nor` | Beat 01 is classified as Normal. |
-| [4.50 s](../docs/images/board_02_change.png) | `02 ----` | Changing the index hides the previous class. |
-| [9.50 s](../docs/images/board_15_arrhythmia.png) | `15 Arr` | Beat 15 is classified as Arrhythmia. |
+| [0,50 dtk](../docs/images/board_00_clear.png) | `00 ----` | Belum ada kelas yang ditampilkan. |
+| [3,50 dtk](../docs/images/board_01_normal.png) | `01 nor` | Detak 01 diklasifikasikan sebagai Normal. |
+| [4,50 dtk](../docs/images/board_02_change.png) | `02 ----` | Mengubah indeks langsung menyembunyikan kelas sebelumnya. |
+| [9,50 dtk](../docs/images/board_15_arrhythmia.png) | `15 Arr` | Detak 15 diklasifikasikan sebagai Aritmia. |
 
-The SW[9] reading in section 3 comes from the board test log. The archived video does not clearly show the counter. The [separate simulation capture](../docs/images/t09_01_demo.png) reproduces `0274` using the wrapper, a PLL model and a shorter debounce interval.
+Pembacaan `SW[9]` di bagian 3 berasal dari catatan uji papan fisik. Video arsip tidak menyorot pencacah siklus secara dekat; [tangkapan simulasi terpisah](../docs/images/t09_01_demo.png) mereproduksi `0274` memakai wrapper asli, model PLL, dan selang debounce diperpendek.

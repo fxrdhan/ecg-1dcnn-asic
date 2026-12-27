@@ -1,42 +1,7 @@
 #!/usr/bin/env python3
-"""Golden model: train the 1D-CNN on MIT-BIH, quantize to the exact INT8
-integer pipeline of ecg_cnn_core, and export everything the RTL/TB/FPGA need.
+"""Pelatihan 1D-CNN MIT-BIH, kuantisasi INT8 bit-exact, dan ekspor bobot/vektor RTL & FPGA.
 
-Model (must match docs/spec.md §2):
-  Conv1d(1 -> 4, kernel 5) -> ReLU -> MaxPool1d(7) -> flatten(16) -> Linear(16 -> 2)
-
-Data:
-  MIT-BIH Arrhythmia Database (PhysioNet `mitdb`), lead MLII, paced records
-  102/104/107/217 excluded. Record split (de Chazal et al., 2004):
-  DS1: 18 train, 4 validation, all 22 for calibration. DS2: 22 test.
-  Records 201 and 202 share one subject across the two sets.
-  AAMI classes: N (N, L, R, e, j) -> label 0 Normal;
-                S (A, a, J, S), V (V, E), F (F) -> label 1 Arrhythmia; Q dropped.
-  Beat = 32 samples at 90 Hz (12 before, annotated index, 19 after,
-  ~356 ms) after a 0.5-35 Hz band-pass, max-abs normalized per beat to INT8.
-
-Quantization (integer-only, Jacob et al. 2018), identical to the RTL:
-  x_q   : INT8 input (scale s_x = 1/127)
-  conv  : acc = b1_q + sum(x_q * w1_q)               (INT32)
-  requant: a_q = clamp(round_half_up(acc * CONV_MULT / 2^CONV_SHIFT), 0, 127)
-  pool  : max over 7
-  fc    : score_c = b2_q[c] + sum(a_q * w2_q[c])     (INT32), argmax strict '>'
-
-Exports:
-  src/ecg_weights_pkg.sv     CONV_MULT/CONV_SHIFT + all weight/bias tables
-                             (parameter names and function signatures kept)
-  tb/golden/out/metrics.json float vs INT8 metrics, scales, confusion matrices
-  tb/golden/out/test_beats.csv   balanced DS2 beats for tb vectors
-  tb/golden/out/demo16.csv       8 Normal + 8 Arrhythmia beats for the FPGA ROM
-  tb/golden/out/demo16_info.csv  record, beat index, label, expected scores
-  docs/images/golden_*.png          training curve, confusion matrix, example beats
-
-Usage (data from the official PhysioNet AWS mirror, verified against SHA256SUMS.txt):
-  mkdir -p data/raw/mitdb && cd data/raw/mitdb
-  M=https://physionet-open.s3.amazonaws.com/mitdb/1.0.0
-  curl -O $M/RECORDS -O $M/SHA256SUMS.txt
-  for r in $(cat RECORDS); do for e in dat hea atr; do echo $r.$e; done; done | xargs -P 12 -I{} curl -sS -o {} $M/{}
-  cd - && python tb/golden/train_golden.py --data data/raw/mitdb
+Penulis: Dio Al Iqbal Framoko (101032400060)
 """
 
 from __future__ import annotations
@@ -57,29 +22,30 @@ PKG = REPO / "src" / "ecg_weights_pkg.sv"
 OUT = REPO / "tb" / "golden" / "out"
 IMG = REPO / "docs" / "images"
 
-FS_IN, DECIM = 360, 4                 # 360 Hz -> 90 Hz
-PRE, POST = 12, 20                    # offsets for [c-12, c+20) at 90 Hz
+FS_IN, DECIM = 360, 4                 # Desimasi 360 Hz -> 90 Hz
+PRE, POST = 12, 20                    # Jendela [c-12, c+20) = 32 sampel (~356 ms)
 INPUT_LEN, FILTERS, KERNEL, POOL, CLASSES = 32, 4, 5, 7, 2
 
+# Pembagian rekaman DS1/DS2 (de Chazal et al., 2004; 4 rekaman pacu dikecualikan)
 DS1 = [101, 106, 108, 109, 112, 114, 115, 116, 118, 119, 122, 124, 201, 203,
        205, 207, 208, 209, 215, 220, 223, 230]
 DS2 = [100, 103, 105, 111, 113, 117, 121, 123, 200, 202, 210, 212, 213, 214,
        219, 221, 222, 228, 231, 232, 233, 234]
 
+# Pemetaan kelas AAMI: N -> 0 (Normal), S/V/F -> 1 (Aritmia), Q dibuang
+AAMI = {**{s: 0 for s in "NLRej"}, **{s: 1 for s in "AaJS"}, **{s: 1 for s in "VE"}, "F": 1}
+
 
 def read_atr(stem: str):
+    """Baca anotasi WFDB dengan dukungan API versi lama maupun baru."""
     if hasattr(wfdb, "read_annotations"):
         return wfdb.read_annotations(stem, annotator="atr")
     return wfdb.rdann(stem, "atr")
 
 
-AAMI = {**{s: 0 for s in "NLRej"}, **{s: 1 for s in "AaJS"}, **{s: 1 for s in "VE"}, "F": 1}
-
-
-# ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
+# --- Prapemrosesan data MIT-BIH ---
 def load_record(data_dir: Path, rec: int) -> tuple[np.ndarray, np.ndarray, list[int]]:
+    """Muat satu rekaman MLII MIT-BIH, tapis lolos-pita, turunkan ke 90 Hz, lalu kuantisasi ke INT8."""
     stem = str(data_dir / str(rec))
     if hasattr(wfdb, "read_record"):
         r = wfdb.read_record(stem, layout="uniform")
@@ -120,10 +86,10 @@ def load_split(data_dir: Path, recs: list[int]):
     return np.concatenate(xs), np.concatenate(ys), meta
 
 
-# ---------------------------------------------------------------------------
-# Float model
-# ---------------------------------------------------------------------------
+# --- Model floating-point (PyTorch) ---
 class EcgCnn(torch.nn.Module):
+    """Arsitektur 1D-CNN ringkas: Conv1d(1->4, k=5) -> ReLU -> MaxPool1d(7) -> Linear(16->2)."""
+
     def __init__(self) -> None:
         super().__init__()
         self.conv = torch.nn.Conv1d(1, FILTERS, KERNEL)
@@ -131,11 +97,12 @@ class EcgCnn(torch.nn.Module):
         self.fc = torch.nn.Linear(FILTERS * (INPUT_LEN - KERNEL + 1) // POOL, CLASSES)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        h = self.pool(torch.relu(self.conv(x)))          # (N, 4, 4)
-        return self.fc(h.flatten(1))                     # feature = filter*4 + bin (matches RTL)
+        h = self.pool(torch.relu(self.conv(x)))          # Bentuk (N, 4, 4)
+        return self.fc(h.flatten(1))                     # Urutan fitur = filter*4 + bin (sesuai RTL)
 
 
 def train(xtr, ytr, xva, yva, epochs: int, seed: int):
+    """Latih 1D-CNN float dengan cross-entropy berbobot kelas dan simpan akurasi berimbang validasi terbaik."""
     torch.manual_seed(seed)
     model = EcgCnn()
     counts = np.bincount(ytr, minlength=2)
@@ -172,10 +139,9 @@ def train(xtr, ytr, xva, yva, epochs: int, seed: int):
     return model, hist
 
 
-# ---------------------------------------------------------------------------
-# Integer (RTL-exact) model
-# ---------------------------------------------------------------------------
+# --- Kuantisasi dan inferensi integer bit-exact (Jacob et al., CVPR 2018) ---
 def quantize(model: EcgCnn, xcal: np.ndarray) -> dict:
+    """Kalibrasi bobot simetris INT8 serta skala fixed-point (CONV_MULT, CONV_SHIFT)."""
     w1 = model.conv.weight.detach().numpy()[:, 0, :]      # (4, 5)
     b1 = model.conv.bias.detach().numpy()
     w2 = model.fc.weight.detach().numpy()                 # (2, 16)
@@ -186,7 +152,7 @@ def quantize(model: EcgCnn, xcal: np.ndarray) -> dict:
     w1_q = np.clip(np.round(w1 / s_w1), -127, 127).astype(np.int64)
     b1_q = np.round(b1 / (s_x * s_w1)).astype(np.int64)
 
-    # Activation scale from the calibration set (float conv with quantized weights)
+    # Skala aktivasi dari himpunan kalibrasi DS1 (persentil 99,9%)
     acc = conv_acc(xcal, w1_q, b1_q)
     a = np.maximum(acc * s_x * s_w1, 0.0)
     s_a = max(np.percentile(a.max(axis=(1, 2)), 99.9), 1e-6) / 127.0
@@ -211,6 +177,7 @@ def conv_acc(x: np.ndarray, w1_q: np.ndarray, b1_q: np.ndarray) -> np.ndarray:
 
 
 def int_infer(x: np.ndarray, q: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Jalankan inferensi vektor INT8/INT32 yang identik bit-exact dengan src/ecg_cnn_core.sv."""
     acc = conv_acc(x, q["w1_q"], q["b1_q"])
     prod = acc * q["mult"]
     sh = (prod + (1 << (q["shift"] - 1))) >> q["shift"] if q["shift"] else prod
@@ -223,19 +190,20 @@ def int_infer(x: np.ndarray, q: dict) -> tuple[np.ndarray, np.ndarray]:
     return pred, scores
 
 
-# ---------------------------------------------------------------------------
-# Metrics
-# ---------------------------------------------------------------------------
+# --- Metrik evaluasi ---
 def confusion(y, p):
+    """Hitung matriks kebingungan 2x2 [[TN, FP], [FN, TP]]."""
     return [[int(np.sum((y == a) & (p == b))) for b in (0, 1)] for a in (0, 1)]
 
 
 def balanced_acc(y, p):
+    """Hitung akurasi berimbang (rata-rata sensitivitas dan spesifisitas)."""
     (tn, fp), (fn, tp) = confusion(y, p)
     return 0.5 * (tp / max(tp + fn, 1) + tn / max(tn + fp, 1))
 
 
 def report(y, p, sym_groups=None) -> dict:
+    """Susun ringkasan akurasi, sensitivitas, spesifisitas, PPV, dan recall per kelas AAMI."""
     (tn, fp), (fn, tp) = confusion(y, p)
     d = dict(accuracy=(tp + tn) / len(y), sensitivity=tp / max(tp + fn, 1),
              specificity=tn / max(tn + fp, 1), ppv=tp / max(tp + fp, 1),
@@ -259,14 +227,14 @@ def aami_groups(data_dir: Path, meta) -> dict:
     return {k: np.array(v) for k, v in groups.items()}
 
 
-# ---------------------------------------------------------------------------
-# Export
-# ---------------------------------------------------------------------------
+# --- Ekspor bobot RTL, CSV uji, dan grafik ---
 def sv_lit(v: int, width: int) -> str:
+    """Format bilangan bulat ke literal bertanda SystemVerilog."""
     return f"{'-' if v < 0 else ' '}{width}'sd{abs(int(v))}"
 
 
 def export_pkg(q: dict) -> None:
+    """Tulis skala kuantisasi, bobot, dan bias terlatih ke src/ecg_weights_pkg.sv."""
     text = PKG.read_text()
 
     def sub_line(pattern: str, value: str, text: str) -> str:
@@ -289,11 +257,11 @@ def export_pkg(q: dict) -> None:
     text = re.sub(r"//   Real scale .*",
                   f"//   Real scale {q['m']:.9f}, RTL scale {q['mult']} / 2^{q['shift']} = {scale:.9f} (rounded)",
                   text)
-    PKG.write_text(align_cases(text), newline="\n")   # LF: keep the repo's line endings on Windows
+    PKG.write_text(align_cases(text), newline="\n")   # Akhiran LF agar konsisten lintas OS
 
 
 def align_cases(text: str) -> str:
-    """Right-align the literals of each get_* lookup table so the signs line up."""
+    """Ratakan kanan literal di setiap tabel get_* agar tanda minus sejajar rapi."""
     pat = re.compile(r"^(\s*\S+:\s*(get_\w+)\s*=)\s*([^;]+);", re.M)
     width: dict = {}
     for m in pat.finditer(text):
@@ -306,7 +274,8 @@ def write_csv(path: Path, rows) -> None:
         csv.writer(f, lineterminator="\n").writerows(rows)
 
 
-def plots(hist, cm, xte, yte, pred, ) -> None:
+def plots(hist, cm, xte, yte, _pred=None) -> None:
+    """Simpan kurva pelatihan, matriks kebingungan INT8 DS2, dan contoh detak ke docs/images/."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -317,9 +286,15 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
     ax.plot(ep, loss, label="train loss")
     ax2 = ax.twinx()
     ax2.plot(ep, bal, color="tab:orange", label="val balanced acc")
-    ax.set_xlabel("epoch"); ax.set_ylabel("loss"); ax2.set_ylabel("balanced accuracy")
-    fig.legend(loc="upper right"); fig.tight_layout()
-    fig.savefig(IMG / "golden_training_curve.png", dpi=150); plt.close(fig)
+    ax.set_xlabel("epoch")
+    ax.set_ylabel("loss")
+    ax2.set_ylabel("balanced accuracy")
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax2.legend(h1 + h2, l1 + l2, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(IMG / "golden_training_curve.png", dpi=150)
+    plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(3.6, 3.2))
     ax.imshow(cm, cmap="Blues")
@@ -328,27 +303,35 @@ def plots(hist, cm, xte, yte, pred, ) -> None:
             ax.text(j, i, f"{cm[i][j]:,}", ha="center", va="center",
                     color="white" if cm[i][j] > np.max(cm) / 2 else "#102940",
                     fontsize=15, fontweight="bold")
-    ax.set_xticks([0, 1], ["Normal", "Arrhythmia"]); ax.set_yticks([0, 1], ["Normal", "Arrhythmia"])
-    ax.set_xlabel("INT8 prediction"); ax.set_ylabel("ground truth")
-    ax.set_title("DS2 (22 test records)"); fig.tight_layout()
-    fig.savefig(IMG / "golden_confusion_int8_ds2.png", dpi=150); plt.close(fig)
+    ax.set_xticks([0, 1], ["Normal", "Arrhythmia"])
+    ax.set_yticks([0, 1], ["Normal", "Arrhythmia"])
+    ax.set_xlabel("INT8 prediction")
+    ax.set_ylabel("ground truth")
+    ax.set_title("DS2 (22 test records)")
+    fig.tight_layout()
+    fig.savefig(IMG / "golden_confusion_int8_ds2.png", dpi=150)
+    plt.close(fig)
 
     fig, axs = plt.subplots(1, 2, figsize=(7, 2.8), sharey=True)
     for lab, a in zip((0, 1), axs):
         for i in np.where(yte == lab)[0][:40]:
             a.plot(xte[i], alpha=0.25, color="tab:blue" if lab == 0 else "tab:red")
-        a.set_title("Normal" if lab == 0 else "Arrhythmia"); a.set_xlabel("sample (90 Hz)")
-    axs[0].set_ylabel("INT8 amplitude"); fig.tight_layout()
-    fig.savefig(IMG / "golden_example_beats.png", dpi=150); plt.close(fig)
+        a.set_title("Normal" if lab == 0 else "Arrhythmia")
+        a.set_xlabel("sample (90 Hz)")
+    axs[0].set_ylabel("INT8 amplitude")
+    fig.tight_layout()
+    fig.savefig(IMG / "golden_example_beats.png", dpi=150)
+    plt.close(fig)
 
 
-# ---------------------------------------------------------------------------
+# --- Alur utama pelatihan, kuantisasi, dan ekspor ---
 def main() -> None:
+    """Jalankan pelatihan DS1, evaluasi float vs INT8 pada DS2, dan ekspor artefak proyek."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data", type=Path, required=True, help="folder with MIT-BIH 1xx/2xx .dat/.hea/.atr files")
+    ap.add_argument("--data", type=Path, required=True, help="Folder rekaman MIT-BIH (.dat/.hea/.atr)")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--no-export", action="store_true", help="print metrics only, write no project files")
+    ap.add_argument("--no-export", action="store_true", help="Cetak metrik saja tanpa menimpa berkas proyek")
     args = ap.parse_args()
 
     rng = np.random.default_rng(args.seed)
@@ -356,7 +339,7 @@ def main() -> None:
     x2, y2, m2 = load_split(args.data, DS2)
     print(f"DS1: {len(y1)} beats ({y1.sum()} arrhythmia) | DS2: {len(y2)} beats ({y2.sum()} arrhythmia)")
 
-    # Validation = 4 held-out DS1 records
+    # Validasi menggunakan 4 rekaman terpisah dari DS1
     val_recs = {207, 215, 220, 223}
     vm = np.array([r in val_recs for r, _ in m1])
     model, hist = train(x1[~vm], y1[~vm], x1[vm], y1[vm], args.epochs, args.seed)
@@ -387,13 +370,13 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", newline="\n")
 
-    # Balanced DS2 beats for the RTL testbench (correct and incorrect alike)
+    # Pilih 120 detak DS2 seimbang (60 Normal + 60 Aritmia) untuk testbench RTL
     sel = np.concatenate([rng.choice(np.where(y2 == c)[0], 60, replace=False) for c in (0, 1)])
     write_csv(OUT / "test_beats.csv",
               [["# label", "record", "s0..s31 (INT8)"]] +
               [[int(y2[i]), m2[i][0], *map(int, x2[i])] for i in sel])
 
-    # 16 demo beats: correctly classified, one per record where possible
+    # Pilih 16 detak demo FPGA (8 Normal + 8 Aritmia terklasifikasi benar, sebisa mungkin beda rekaman)
     demo, info = [], [["label", "record", "ann_index", "pred", "score_normal", "score_arrhythmia"]]
     for c in (0, 1):
         ok = np.where((y2 == c) & (pi == c))[0]
@@ -401,7 +384,8 @@ def main() -> None:
         used, picked = set(), []
         for i in ok:
             if m2[i][0] not in used:
-                used.add(m2[i][0]); picked.append(i)
+                used.add(m2[i][0])
+                picked.append(i)
             if len(picked) == 8:
                 break
         for i in ok:
@@ -418,7 +402,7 @@ def main() -> None:
     plots(hist, metrics["int8_ds2"]["confusion"], x2, y2, pi)
 
     export_pkg(q)
-    # Cross-check: the exported package through the independent reference model
+    # Cek silang paket RTL hasil ekspor memakai model acuan mandiri pada 3.000 detak DS2
     import sys
     sys.path.insert(0, str(Path(__file__).parent))
     from ecg_ref_model import Model

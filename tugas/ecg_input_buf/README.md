@@ -1,4 +1,4 @@
-# `ecg_input_buf` — Standalone Verilog-2001 Subsystem
+# `ecg_input_buf` — Subsistem Verilog-2001 Mandiri
 
 - **Pemilik:** Dio Al Iqbal Framoko (`101032400060`)
 - **Sumber asal:** `src/ecg_input_buf.sv` (proyek `ecg-1dcnn-asic`)
@@ -37,8 +37,6 @@ docker compose run --rm lint
 docker compose run --rm sim
 docker compose run --rm librelane
 ```
-
-Panduan langkah demi langkah verifikasi mandiri, pengambilan screenshot, dan pembuatan repo GitHub individu tersedia di [`CHECKLIST_VERIFIKASI.md`](CHECKLIST_VERIFIKASI.md) (beserta skrip [`scripts/verify.ps1`](scripts/verify.ps1) untuk Windows dan [`scripts/verify.sh`](scripts/verify.sh) untuk Linux/macOS/WSL2).
 
 Hasil signoff terverifikasi di `librelane/signoff_sky130a/` (`LibreLane v3.0.17`, `sky130A` / `sky130_fd_sc_hd`, `CLOCK_PERIOD = 20.0 ns`):
 - **Die / Core:** `189.04 × 199.76 µm` (`37,762.6 µm²`) / `31,392.6 µm²` | **Util:** `64.56%`

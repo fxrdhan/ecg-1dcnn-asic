@@ -1,4 +1,4 @@
-# `de1_soc_debounce` — Standalone Verilog-2001 Subsystem
+# `de1_soc_debounce` — Subsistem Verilog-2001 Mandiri
 
 - **Pemilik:** Mahesa Aria Sadiwa (`101032400233`)
 - **Sumber asal:** `fpga/de1_soc_debounce.sv` (proyek `ecg-1dcnn-asic`)

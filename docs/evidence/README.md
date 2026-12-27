@@ -25,15 +25,15 @@ Jalankan `python3 tb/verify.py --waves /tmp/apsisdig-waves` dari akar proyek. Bu
 
 ## Implementasi fisik
 
-F.14 menampilkan baris 15–23 `librelane/config.json` di Visual Studio Code. Untuk F.15–F.18, jalankan perintah pada tangkapan layar dari direktori hasil teknologi terkait. F.16 dan F.18 menampilkan kolom terpilih untuk setiap kondisi dari `sta_postpnr_summary.rpt`. Baris agregat `Overall` dapat diperiksa di berkas lengkap. Untuk F.19, mulai dari direktori `librelane/`.
+F.14 menampilkan baris 15–23 `librelane/config.json` (profil optimasi 50 MHz tersimpan di [closure.json](../../librelane/closure.json)). Untuk F.15–F.19, sumber laporan berasal dari hasil final 50 MHz ([`sky_50mhz_v3`](../../librelane/closure/sky130A/) dan [`ihp_50mhz_v2`](../../librelane/closure/ihp-sg13g2/)). Arsip bukti awal sebelum optimasi tetap disimpan pada `librelane/signoff_sky130a/` dan `librelane/signoff_ihp_sg13g2/`.
 
 | Cuplikan | Sumber |
 |---|---|
-| [F.14 · Konfigurasi 50 MHz](../images/t04_01_config.png) dan [aritmetika MAC](../images/t05_01_mac.png) | [Konfigurasi](../../librelane/config.json), [SDC](../../librelane/constraints.sdc) dan [RTL](../../src/ecg_mac.sv) |
-| [F.15 · Luas sel dan daya](../images/t10_01_synthesis_power.png) | [Yosys](../../librelane/signoff_sky130a/yosys_stat.rpt) dan [estimasi nominal](../../librelane/signoff_sky130a/power_nom_tt.rpt) |
-| [F.16 · Sembilan kondisi Sky130a](../images/t10_02_sta.png) dan [F.17 · jalur nominal](../images/t10_04_path.png) | [STA](../../librelane/signoff_sky130a/sta_postpnr_summary.rpt), [jalur register](../../librelane/signoff_sky130a/sta_nom_tt_top5.rpt) dan [batas kelistrikan](../../librelane/signoff_sky130a/checks_nom.rpt) |
-| [F.18 · Tiga kondisi IHP SG13G2 dan satu pin dengan 31 beban, batas 8](../images/t13_01_ihp.png) | [STA](../../librelane/signoff_ihp_sg13g2/sta_postpnr_summary.rpt) dan [batas kelistrikan](../../librelane/signoff_ihp_sg13g2/checks_nom.rpt) |
-| [F.19 · DRC, LVS, XOR dan fanout](../images/t10_03_signoff.png) | Berkas `metrics.json` dan `netgen_lvs.rpt` di [Sky130a](../../librelane/signoff_sky130a/) dan [IHP](../../librelane/signoff_ihp_sg13g2/) |
+| [F.14 · Konfigurasi 50 MHz](../images/t04_01_config.png) dan [aritmetika MAC](../images/t05_01_mac.png) | [Konfigurasi](../../librelane/config.json), [profil 50 MHz](../../librelane/closure.json), [SDC](../../librelane/constraints.sdc) dan [RTL](../../src/ecg_mac.sv) |
+| [F.15 · Luas sel dan daya](../images/t10_01_synthesis_power.png) | [Yosys](../../librelane/signoff_sky130a/yosys_stat.rpt) dan [estimasi nominal 50 MHz](../../librelane/closure/sky130A/power_typical.rpt) |
+| [F.16 · Sembilan kondisi Sky130a](../images/t10_02_sta.png) dan [F.17 · jalur nominal](../images/t10_04_path.png) | [STA 50 MHz](../../librelane/closure/sky130A/sta_postpnr_summary.rpt) dan [pemeriksaan kondisi lambat](../../librelane/closure/sky130A/checks_slow.rpt) |
+| [F.18 · Tiga kondisi IHP SG13G2](../images/t13_01_ihp.png) | [STA 50 MHz](../../librelane/closure/ihp-sg13g2/sta_postpnr_summary.rpt) dan [estimasi daya nominal](../../librelane/closure/ihp-sg13g2/power_typical.rpt) |
+| [F.19 · DRC, LVS, XOR dan fanout](../images/t10_03_signoff.png) | [Ringkasan penutupan 50 MHz](../../librelane/closure/README.md) dan [rekaman verifikasi](../../librelane/closure/verification.txt) |
 | [Detail Sky130a](../images/sky130a_detail.png) dan [IHP SG13G2](../images/asic_klayout_gdsii_ihp_sg13g2.png) | [Peta berkas dan batas verifikasi](../../librelane/README.md) |
 
-Sky130a menjalankan 78 dari 80 tahap, IHP 77 dari 80. DRC dan LVS lulus pada keduanya. Tiga kondisi lambat Sky130a gagal memenuhi setup dan slew. Pelanggaran fanout per kondisi masih berjumlah 400 pada Sky130a dan 521 pada IHP.
+Sky130a menjalankan 78 dari 80 tahap, IHP 77 dari 80. Pada revisi 50 MHz (`sky_50mhz_v3` dan `ihp_50mhz_v2`), seluruh 9 kondisi Sky130a dan 3 kondisi IHP memenuhi batas setup, hold, slew, kapasitansi, dan fanout (0 pelanggaran), lulus DRC/LVS/antena/XOR, serta lolos simulasi fungsional netlist pasca-perutean 289/289 tanpa anotasi SDF.

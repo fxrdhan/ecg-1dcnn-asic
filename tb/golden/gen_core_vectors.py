@@ -1,20 +1,7 @@
 #!/usr/bin/env python3
-"""Generate bit-exact verification vectors for tb/tb_ecg_cnn_core.sv.
+"""Membangkitkan 289 vektor verifikasi bit-exact ke tb/vectors/ dari src/ecg_weights_pkg.sv.
 
-Outputs (tb/vectors/):
-  core_inputs.hex    N beats x 32 samples, one 2-digit hex INT8 per line,
-                     beat-major (line = beat*32 + sample)
-  core_expected.hex  N lines, 72-bit hex word per beat:
-                     {7'b0, pred_class, score_normal[31:0], score_arrhythmia[31:0]}
-  core_meta.txt      beat count + one description per beat
-
-Beat set: edge cases (zeros, saturation, alternating extremes, ramps), synthetic
-ECG-like Normal/PVC shapes, random INT8, and 120 real MIT-BIH
-test beats exported by the golden model (tb/golden/out/test_beats.csv).
-
-Expected values come from ecg_ref_model.py, which reads src/ecg_weights_pkg.sv,
-so re-run this script whenever the weights change:
-  python tb/golden/gen_core_vectors.py
+Penulis: Dio Al Iqbal Framoko (101032400060)
 """
 
 from __future__ import annotations
@@ -40,6 +27,7 @@ def g(t: float, mu: float, s: float) -> float:
 
 
 def beat_set(n_len: int, n_random: int, seed: int, synthetic: bool) -> list[tuple[str, list[int]]]:
+    """Susun kasus batas terarah, detak acak berbenih, dan 120 detak MIT-BIH DS2."""
     rng = random.Random(seed)
     beats: list[tuple[str, list[int]]] = [
         ("zeros", [0] * n_len),
@@ -79,10 +67,11 @@ def beat_set(n_len: int, n_random: int, seed: int, synthetic: bool) -> list[tupl
 
 
 def main() -> None:
+    """Bangkitkan vektor masukan, skor acuan 72-bit, dan metadata ke tb/vectors/."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--random", type=int, default=150, help="number of random INT8 beats")
+    ap.add_argument("--random", type=int, default=150, help="Jumlah detak INT8 acak")
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--synthetic", action="store_true", help="experiment only, no MIT-BIH")
+    ap.add_argument("--synthetic", action="store_true", help="Mode eksperimen saja, tanpa MIT-BIH")
     ap.add_argument("--out-dir", type=Path, default=OUT)
     args = ap.parse_args()
     if args.random < 0 or (not args.synthetic and args.random != 150):
@@ -91,6 +80,7 @@ def main() -> None:
         ap.error("synthetic mode requires a separate --out-dir")
     out = args.out_dir
 
+    # Baca parameter dari src/ecg_weights_pkg.sv lalu hitung skor harapan tiap detak
     m = Model.from_pkg()
     beats = beat_set(m.input_len, args.random, args.seed, args.synthetic)
 
@@ -106,7 +96,7 @@ def main() -> None:
     if not args.synthetic and (len(beats) != 289 or n_arr in (0, len(beats))):
         raise ValueError("expected 289 beats with both predicted classes")
     out.mkdir(parents=True, exist_ok=True)
-    # newline="\n": keep LF on Windows so regenerated vectors diff cleanly
+    # Tulis dengan akhiran baris LF agar diff konsisten di Windows/macOS/Linux
     (out / "core_inputs.hex").write_text("\n".join(inputs) + "\n", newline="\n")
     (out / "core_expected.hex").write_text("\n".join(expected) + "\n", newline="\n")
     (out / "core_meta.txt").write_text("\n".join(meta) + "\n", newline="\n")

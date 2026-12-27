@@ -1,29 +1,5 @@
-// =============================================================
-// File        : src/ecg_cnn_core.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : Digital System Applications (Telkom University)
-// Author      : Dio Al Iqbal Framoko (101032400060) - Control FSM Lead
-// Description : Portable top-level core: 6-state control FSM (ecg_state_t)
-//               sequencing the datapath (ecg_input_buf, ecg_mac,
-//               ecg_conv_pool, ecg_fc_argmax). Port contract: docs/spec.md §3.
-//
-// Schedule (one shared MAC, KERNEL_SIZE = 5, POOL_SIZE = 7):
-//   ST_LOAD      : 32 cycles (one per accepted sample, back-pressure aware)
-//   ST_CONV_POOL : 4 filters x 28 positions x 5 taps = 560 cycles + 1 drain.
-//                  The requantize/ReLU/MaxPool step of position n runs in the
-//                  same cycle as tap 0 (bias load) of position n+1: q_out is
-//                  combinational from the accumulator value *before* that
-//                  clock edge, so no extra cycle per position is needed.
-//   ST_FC        : 2 classes x 16 features = 32 cycles + 1 final latch. The
-//                  Normal logit is latched during the first Arrhythmia cycle.
-//   ST_ARGMAX    : 1 cycle
-//   => cycle_count = 628 cycles from `start` to `done` (~12.6 us at 50 MHz)
-//      with an uninterrupted sample stream.
-//
-// Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
-//               zero latches, active-low async reset. CONV_MULT/CONV_SHIFT are
-//               tied as constants so ecg_mac's requantizer constant-folds.
-// =============================================================
+// src/ecg_cnn_core.sv — Inti 1D-CNN INT8 portabel dengan FSM kendali 6 keadaan (628 siklus tanpa jeda).
+// Penulis: Dio Al Iqbal Framoko (101032400060)
 
 `timescale 1ns/1ps
 
@@ -44,36 +20,32 @@ module ecg_cnn_core
     output logic [15:0]        cycle_count
 );
 
-    localparam int POS_W  = $clog2(CONV_OUT_LEN);   // 5 bits (0..27)
-    localparam int PJ_W   = $clog2(POOL_SIZE);      // 3 bits (0..6)
-    localparam int PB_W   = $clog2(POOL_OUT_LEN);   // 2 bits (0..3)
-    localparam int CLS_W  = $clog2(NUM_CLASSES);    // 1 bit  (0..1)
+    localparam int POS_W  = $clog2(CONV_OUT_LEN);   // 5 bit (0..27)
+    localparam int PJ_W   = $clog2(POOL_SIZE);      // 3 bit (0..6)
+    localparam int PB_W   = $clog2(POOL_OUT_LEN);   // 2 bit (0..3)
+    localparam int CLS_W  = $clog2(NUM_CLASSES);    // 1 bit (0..1)
 
-    // ---------------------------------------------------------
-    // State & counters
-    // ---------------------------------------------------------
+    // --- State FSM dan pencacah kendali ---
     ecg_state_t state_q, state_d;
 
-    logic [IN_ADDR_W-1:0] wr_addr_q;     // ST_LOAD sample index
-    logic [FILT_W-1:0]    filt_q;        // ST_CONV_POOL filter
-    logic [POS_W-1:0]     pos_q;         // ST_CONV_POOL output position
-    logic [KERN_W-1:0]    tap_q;         // ST_CONV_POOL kernel tap
-    logic [PJ_W-1:0]      pool_j_q;      // position inside the pool window
-    logic [PB_W-1:0]      pool_bin_q;    // pool window (temporal bin)
-    logic                 conv_last_q;   // all positions issued, drain pending
+    logic [IN_ADDR_W-1:0] wr_addr_q;     // Indeks sampel saat ST_LOAD (0..31)
+    logic [FILT_W-1:0]    filt_q;        // Indeks filter Conv1D (0..3)
+    logic [POS_W-1:0]     pos_q;         // Posisi keluaran Conv1D (0..27)
+    logic [KERN_W-1:0]    tap_q;         // Tap kernel Conv1D (0..4)
+    logic [PJ_W-1:0]      pool_j_q;      // Posisi di dalam jendela pooling (0..6)
+    logic [PB_W-1:0]      pool_bin_q;    // Indeks bin pooling (0..3)
+    logic                 conv_last_q;   // Seluruh tap Conv1D selesai, menunggu 1 siklus akhir
 
-    // Pending requantize/pool step for the position whose last tap just ran
+    // Tahap rekuantisasi/pooling tunda untuk posisi yang tap terakhirnya baru selesai
     logic                 rq_valid_q;
     logic [PJ_W-1:0]      rq_j_q;
     logic [FC_ADDR_W-1:0] rq_idx_q;
 
-    logic [FC_ADDR_W-1:0] feat_q;        // ST_FC feature index
-    logic                 cls_q;         // ST_FC class (0 Normal, 1 Arrhythmia)
-    logic                 fc_last_q;     // final Arrhythmia latch pending
+    logic [FC_ADDR_W-1:0] feat_q;        // Indeks fitur saat ST_FC (0..15)
+    logic                 cls_q;         // Kelas saat ST_FC (0: Normal, 1: Aritmia)
+    logic                 fc_last_q;     // Menunggu 1 siklus penguncian akhir kelas Aritmia
 
-    // ---------------------------------------------------------
-    // Datapath control nets
-    // ---------------------------------------------------------
+    // --- Sinyal penghubung jalur data ---
     logic                     ib_wr_en;
     logic [IN_ADDR_W-1:0]     ib_rd_addr;
     logic signed [DATA_W-1:0] ib_rd_data;
@@ -100,13 +72,11 @@ module ecg_cnn_core
     logic                     fc_argmax_en;
 
     /* verilator lint_off UNUSEDSIGNAL */
-    logic signed [DATA_W-1:0] pool_max_dbg;   // debug-only datapath outputs
+    logic signed [DATA_W-1:0] pool_max_dbg;   // Sinyal debug jalur data
     logic signed [ACC_W-1:0]  score_margin;
     /* verilator lint_on UNUSEDSIGNAL */
 
-    // ---------------------------------------------------------
-    // Status outputs
-    // ---------------------------------------------------------
+    // --- Keluaran status inti ---
     logic start_accept;
     assign start_accept = start && ((state_q == ST_IDLE) || (state_q == ST_DONE));
 
@@ -115,12 +85,10 @@ module ecg_cnn_core
                           (state_q == ST_FC)   || (state_q == ST_ARGMAX);
     assign done         = (state_q == ST_DONE);
 
-    // ---------------------------------------------------------
-    // Next-state logic
-    // ---------------------------------------------------------
-    logic conv_issue;      // a kernel tap is issued this cycle
-    logic conv_tap_last;   // ... and it is the last tap of the position
-    logic fc_issue;        // an FC multiply-accumulate is issued this cycle
+    // --- Logika keadaan berikutnya (total 628 siklus tanpa jeda: 1+32+561+33+1) ---
+    logic conv_issue;      // Satu tap kernel sedang dijalankan pada siklus ini
+    logic conv_tap_last;   // Tap terakhir untuk posisi konvolusi saat ini
+    logic fc_issue;        // Satu operasi MAC FC sedang dijalankan pada siklus ini
 
     assign conv_issue    = (state_q == ST_CONV_POOL) && !conv_last_q;
     assign conv_tap_last = conv_issue && (tap_q == KERN_W'(KERNEL_SIZE - 1));
@@ -140,9 +108,7 @@ module ecg_cnn_core
         endcase
     end
 
-    // ---------------------------------------------------------
-    // Sequential control
-    // ---------------------------------------------------------
+    // --- Kendali sekuensial dan pembaruan pencacah ---
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state_q     <= ST_IDLE;
@@ -163,7 +129,7 @@ module ecg_cnn_core
         end else begin
             state_q <= state_d;
 
-            // cycle_count: cycles spent in busy states since the accepted start
+            // Pencacah siklus inklusif sejak tepi penerimaan start hingga done
             if (start_accept)  cycle_count <= 16'd1;
             else if (busy)     cycle_count <= cycle_count + 16'd1;
 
@@ -181,10 +147,10 @@ module ecg_cnn_core
                 fc_last_q   <= 1'b0;
             end
 
-            // ST_LOAD
+            // ST_LOAD: majukan alamat tulis tiap sampel valid diterima
             if (ib_wr_en) wr_addr_q <= wr_addr_q + IN_ADDR_W'(1);
 
-            // ST_CONV_POOL: tap / position / filter counters
+            // ST_CONV_POOL: urutkan tap (5), posisi (28), dan filter (4) = 560 siklus + 1 siklus akhir
             if (conv_issue) begin
                 if (conv_tap_last) begin
                     tap_q      <= '0;
@@ -209,14 +175,14 @@ module ecg_cnn_core
                     end
                 end else begin
                     tap_q <= tap_q + KERN_W'(1);
-                    if (tap_q == '0) rq_valid_q <= 1'b0;   // pending step consumed
+                    if (tap_q == '0) rq_valid_q <= 1'b0;   // Tahap rekuantisasi/pool sudah selesai
                 end
             end else if (state_q == ST_CONV_POOL) begin
-                rq_valid_q  <= 1'b0;                       // drain cycle
+                rq_valid_q  <= 1'b0;                       // Siklus pengosongan akhir Conv1D
                 conv_last_q <= 1'b0;
             end
 
-            // ST_FC: feature / class counters
+            // ST_FC: urutkan fitur (16) dan kelas (2) = 32 siklus + 1 siklus kunci akhir
             if (fc_issue) begin
                 if (feat_q == FC_ADDR_W'(FC_IN_LEN - 1)) begin
                     feat_q <= '0;
@@ -231,19 +197,18 @@ module ecg_cnn_core
         end
     end
 
-    // ---------------------------------------------------------
-    // Datapath control decode
-    // ---------------------------------------------------------
-    logic rq_fire;   // requantize + pool step for the pending position
+    // --- Dekode kendali jalur data ---
+    // Rekuantisasi + pooling posisi n tumpang tindih dengan tap 0 posisi n+1 (tanpa siklus ekstra)
+    logic rq_fire;
     assign rq_fire = (state_q == ST_CONV_POOL) && rq_valid_q &&
                      (conv_last_q || (tap_q == '0));
 
     always_comb begin
-        // ecg_input_buf
+        // Penyangga masukan (ecg_input_buf)
         ib_wr_en   = (state_q == ST_LOAD) && sample_valid;
         ib_rd_addr = IN_ADDR_W'(pos_q) + IN_ADDR_W'(tap_q);
 
-        // ecg_mac
+        // Unit MAC bersama (ecg_mac)
         mac_acc_clear = start_accept;
         mac_acc_load  = 1'b0;
         mac_bias      = '0;
@@ -266,14 +231,13 @@ module ecg_cnn_core
             mac_b        = get_fc_weight(cls_q, feat_q);
         end
 
-        // ecg_conv_pool
+        // MaxPool1D terpadu (ecg_conv_pool)
         pool_init   = rq_fire && (rq_j_q == '0);
         pool_update = rq_fire && (rq_j_q != '0);
         pool_commit = rq_fire && (rq_j_q == PJ_W'(POOL_SIZE - 1));
         pool_rd_idx = feat_q;
 
-        // ecg_fc_argmax: latch the finished class logit in the cycle after its
-        // last feature (first Arrhythmia cycle, or the final drain cycle)
+        // Kunci logit kelas pada siklus setelah fitur terakhir (siklus pertama Aritmia atau siklus akhir)
         fc_score_clear = start_accept;
         fc_latch_en    = (state_q == ST_FC) &&
                          ((fc_issue && cls_q && (feat_q == '0)) || fc_last_q);
@@ -281,9 +245,7 @@ module ecg_cnn_core
         fc_argmax_en   = (state_q == ST_ARGMAX);
     end
 
-    // ---------------------------------------------------------
-    // Datapath instances
-    // ---------------------------------------------------------
+    // --- Instansiasi blok jalur data ---
     ecg_input_buf #(
         .INPUT_LEN (INPUT_LEN),
         .DATA_W    (DATA_W)
@@ -298,9 +260,8 @@ module ecg_cnn_core
         .rd_data (ib_rd_data)
     );
 
-    // Constant requantizer scale (tied, so synthesis constant-folds ecg_mac).
-    // Routed through local nets: Icarus 12 leaves package-typed localparams
-    // floating (Z) when they are connected to a port directly.
+    // Ikat skala rekuantisasi sebagai konstanta lewat net lokal agar aman di Icarus 12
+    // dan mengalami constant-folding saat sintesis
     logic [MULT_W-1:0]  conv_mult_c;
     logic [SHIFT_W-1:0] conv_shift_c;
     assign conv_mult_c  = CONV_MULT;

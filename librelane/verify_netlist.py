@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Simulate final, unpowered core netlists alongside the RTL and golden-model checks."""
+"""Simulasi fungsional netlist pasca-perutean ASIC secara lockstep terhadap RTL (289 detak).
+
+Penulis: Firdaus Arif Ramadhani (101032300131)
+"""
 
 import argparse
 import json
@@ -13,13 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def compare(run):
+    """Kompilasi dan simulasikan satu netlist hasil perutean secara lockstep dengan RTL."""
     config = json.loads((run / "resolved.json").read_text())
     models = config["CELL_VERILOG_MODELS"]
     if not models or config["DESIGN_NAME"] != "ecg_cnn_core":
         raise ValueError("expected an ecg_cnn_core run with functional cell models")
 
-    # The synthesized top and RTL have the same name. Rename just the module
-    # declaration in a disposable copy so Icarus can simulate both together.
+    # Netlist hasil sintesis memakai nama modul yang sama dengan RTL; ubah nama modul
+    # pada salinan sementara agar keduanya bisa disimulasikan berdampingan di Icarus.
     netlist = (run / "final/nl/ecg_cnn_core.nl.v").read_text()
     routed, replacements = re.subn(
         r"(?m)^module\s+ecg_cnn_core\b", "module ecg_cnn_core_routed", netlist
@@ -27,6 +31,7 @@ def compare(run):
     if replacements != 1:
         raise ValueError("expected one ecg_cnn_core module in the final netlist")
 
+    # Kompilasi dengan model sel fungsional PDK (tanpa SDF) lalu jalankan 289 detak uji
     with tempfile.TemporaryDirectory() as tmp:
         gate = Path(tmp) / "routed.v"
         binary = Path(tmp) / "tb.vvp"

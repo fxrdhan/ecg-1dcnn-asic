@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Run the final regression in a disposable tree. Requires Python 3.10+."""
+"""Skrip regresi lengkap RTL dan wrapper DE1-SoC di direktori sementara.
+
+Penulis: Dio Al Iqbal Framoko (101032400060)
+"""
 import argparse
 import os
 import shutil
@@ -17,6 +20,7 @@ WRAP = [f"fpga/{name}.sv" for name in ("de1_soc_seg7_pkg", "de1_soc_pll",
 
 
 def run(*args, expect="", reject=False):
+    """Jalankan subproses lalu periksa kode keluar dan teks keluaran yang diharapkan."""
     proc = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if (proc.returncode != 0) != reject or expect not in proc.stdout:
         raise SystemExit(f"unexpected status {proc.returncode}: {' '.join(args)}\n{proc.stdout[-2000:]}")
@@ -29,6 +33,7 @@ def run(*args, expect="", reject=False):
 
 
 def golden():
+    """Regenerasi vektor uji dan fixture ROM FPGA sekaligus uji validasi masukan."""
     gen = [sys.executable, "tb/golden/gen_core_vectors.py"]
     rom = [sys.executable, "fpga/scripts/gen_demo_rom.py"]
     run(*gen, "--out-dir", "regen/vectors")
@@ -49,11 +54,13 @@ def golden():
 
 
 def compare(a, b):
+    """Hentikan pengujian bila isi kedua berkas berbeda."""
     if Path(a).read_bytes() != Path(b).read_bytes():
         raise SystemExit(f"{a} differs from regenerated file")
 
 
 def negative_tests(cmd):
+    """Pastikan testbench inti menolak skor, sampel masukan, atau metadata yang dirusak."""
     for file, edit, reason in [
         ("expected.hex", lambda s: s[:36] + f"{int(s[36], 16) ^ 1:x}" + s[37:], "FAIL: ecg_cnn_core"),
         ("inputs.hex", lambda s: s[:-3], "bad input sample"),
@@ -68,11 +75,15 @@ def negative_tests(cmd):
 
 
 def regression():
+    """Jalankan cek fixture, lint, uji RTL dua simulator, dan uji wrapper FPGA."""
     golden()
+    # 1. Lint statis empat modul jalur data mandiri dan inti lengkap
     for source in DATA:
         run("verilator", "--lint-only", "-Wall", source)
     run("verilator", "--lint-only", "-Wall", "--top-module", "ecg_cnn_core", *CORE)
     print("PASS: four standalone modules and full core lint")
+
+    # 2. Simulasi unit (755 cek) dan integrasi (289 detak + overflow + uji negatif) pada Icarus & Verilator
     for top, sources, result in [
         ("tb_datapath_unit", [PKG, *DATA], "PASS: All 755"),
         ("tb_ecg_cnn_core", CORE, "PASS: ecg_cnn_core"),
@@ -86,6 +97,8 @@ def regression():
             if sources == CORE:
                 run(*cmd, "+overflow", expect=result)
                 negative_tests(cmd)
+
+    # 3. Simulasi wrapper DE1-SoC memakai inti asli, stub, dan uji negatif pencacah siklus
     wrap = ["iverilog", "-g2012", "-s", "tb_de1_soc_wrapper", "-DSIMULATION", "-o", "wrapper"]
     for sources in (CORE, ["-DSTUB_CORE", PKG, "fpga/sim/ecg_cnn_core_stub.sv"]):
         run(*wrap, *sources, *WRAP)

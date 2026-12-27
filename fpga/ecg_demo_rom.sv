@@ -1,16 +1,5 @@
-// =============================================================================
-// File        : fpga/ecg_demo_rom.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : 16-beat ECG demo ROM for the DE1-SoC wrapper.
-//               - ROM_FILE   : NUM_BEATS*BEAT_LEN lines, one signed INT8 sample
-//                              per line in 2-digit hex, beat-major order
-//                              (address = {beat[3:0], sample[4:0]}).
-//               - LABEL_FILE : NUM_BEATS lines, ground-truth label bit per beat
-//                              (0 = Normal, 1 = Arrhythmia), read in binary.
-//               Both files are produced by fpga/scripts/gen_demo_rom.py.
-//               The sample read is registered so Quartus can map it to M10K.
-// =============================================================================
+// fpga/ecg_demo_rom.sv — ROM 16 detak EKG (32 sampel INT8/detak) dan label acuan untuk DE1-SoC.
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
@@ -27,6 +16,7 @@ module ecg_demo_rom #(
     output logic                                       label
 );
 
+    // Isi ROM sampel (hex beat-major) dan label acuan (0 = Normal, 1 = Aritmia)
     logic [7:0] rom    [0:NUM_BEATS*BEAT_LEN-1];
     logic       labels [0:NUM_BEATS-1];
 
@@ -35,10 +25,12 @@ module ecg_demo_rom #(
         $readmemb(LABEL_FILE, labels);
     end
 
+    // Pembacaan sampel teregister agar Quartus memetakan tabel ini ke 1 blok RAM M10K
     always_ff @(posedge clk) begin
         sample_q <= rom[addr];
     end
 
+    // Label acuan dibaca kombinasional sesuai indeks detak terpilih
     assign label = labels[beat_sel];
 
 endmodule

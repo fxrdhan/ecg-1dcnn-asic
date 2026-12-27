@@ -1,20 +1,5 @@
-// =============================================================================
-// File        : fpga/de1_soc_seg7_pkg.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : Active-low 7-segment encoder for the DE1-SoC HEX displays.
-//               Segment order matches the board: HEXn[0]=a ... HEXn[6]=g.
-//
-//                 --a--
-//                |     |
-//                f     b
-//                |     |
-//                 --g--
-//                |     |
-//                e     c
-//                |     |
-//                 --d--
-// =============================================================================
+// fpga/de1_soc_seg7_pkg.sv — Enkoder 7-segmen aktif-rendah untuk layar HEX DE1-SoC.
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
@@ -22,19 +7,19 @@ package de1_soc_seg7_pkg;
 
     typedef logic [4:0] seg_code_t;
 
-    // Codes 0..15 are the hexadecimal digits 0..F.
+    // Kode 0..15 adalah digit heksadesimal 0..F; kode >= 16 untuk simbol status
     localparam seg_code_t SEG_0     = 5'd0;
     localparam seg_code_t SEG_1     = 5'd1;
     localparam seg_code_t SEG_BLANK = 5'd16;
     localparam seg_code_t SEG_DASH  = 5'd17;
-    localparam seg_code_t SEG_N     = 5'd18;   // lower-case n
-    localparam seg_code_t SEG_O     = 5'd19;   // lower-case o
-    localparam seg_code_t SEG_R     = 5'd20;   // lower-case r
-    localparam seg_code_t SEG_A     = 5'd21;   // upper-case A
+    localparam seg_code_t SEG_N     = 5'd18;   // Huruf kecil n
+    localparam seg_code_t SEG_O     = 5'd19;   // Huruf kecil o
+    localparam seg_code_t SEG_R     = 5'd20;   // Huruf kecil r
+    localparam seg_code_t SEG_A     = 5'd21;   // Huruf besar A
 
-    // Returns the active-low segment pattern {g,f,e,d,c,b,a}.
+    // Mengembalikan pola segmen aktif-rendah {g,f,e,d,c,b,a} sesuai pin HEX DE1-SoC
     function automatic logic [6:0] seg7_encode(input seg_code_t code);
-        logic [6:0] on;   // active-high: 1 = segment lit
+        logic [6:0] on;   // Aktif-tinggi sementara (1 = menyala), dibalik saat return
         case (code)
             5'd0:     on = 7'b0111111;
             5'd1:     on = 7'b0000110;
@@ -57,7 +42,7 @@ package de1_soc_seg7_pkg;
             SEG_O:    on = 7'b1011100;
             SEG_R:    on = 7'b1010000;
             SEG_A:    on = 7'b1110111;
-            default:  on = 7'b0000000;   // blank
+            default:  on = 7'b0000000;   // Kosong
         endcase
         return ~on;
     endfunction

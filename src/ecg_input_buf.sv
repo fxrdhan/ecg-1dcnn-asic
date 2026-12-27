@@ -1,13 +1,5 @@
-// =============================================================
-// File        : src/ecg_input_buf.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
-// Description : Compact register-based 1D ECG sample buffer (INPUT_LEN x 8-bit).
-//               Zero BRAM/SRAM macros; synthesizes directly to standard DFFs.
-//
-// Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
-//               zero latches, active-low async reset.
-// =============================================================
+// src/ecg_input_buf.sv — Penyangga 32 sampel EKG INT8 berbasis flip-flop (tanpa BRAM/SRAM).
+// Penulis: Firdaus Arif Ramadhani (101032300131)
 
 `timescale 1ns/1ps
 
@@ -19,19 +11,20 @@ module ecg_input_buf #(
     input  logic                     clk,
     input  logic                     rst_n,
 
-    // Write port (used during ST_LOAD)
+    // Port tulis sinkron (dipakai pada ST_LOAD)
     input  logic                     clr_en,
     input  logic                     wr_en,
     input  logic [ADDR_W-1:0]        wr_addr,
     input  logic signed [DATA_W-1:0] wr_data,
 
-    // Combinational indexed read port (used during ST_CONV_POOL)
+    // Port baca kombinasional berindeks (dipakai pada ST_CONV_POOL)
     input  logic [ADDR_W-1:0]        rd_addr,
     output logic signed [DATA_W-1:0] rd_data
 );
 
     logic signed [DATA_W-1:0] sample_mem [0:INPUT_LEN-1];
 
+    // Simpan sampel masuk secara sinkron; reset dan clr_en mengosongkan seluruh register
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             for (int i = 0; i < INPUT_LEN; i++) begin
@@ -48,6 +41,7 @@ module ecg_input_buf #(
         end
     end
 
+    // Baca langsung sesuai indeks; alamat di luar batas menghasilkan nol
     always_comb begin
         if (int'(rd_addr) < INPUT_LEN) begin
             rd_data = sample_mem[rd_addr];

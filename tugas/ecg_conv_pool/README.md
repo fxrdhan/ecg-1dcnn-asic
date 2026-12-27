@@ -1,4 +1,4 @@
-# `ecg_conv_pool` — Standalone Verilog-2001 Subsystem
+# `ecg_conv_pool` — Subsistem Verilog-2001 Mandiri
 
 - **Pemilik:** Firdaus Arif Ramadhani (`101032300131`)
 - **Sumber asal:** `src/ecg_conv_pool.sv` (proyek `ecg-1dcnn-asic`)
@@ -34,8 +34,6 @@ nix develop ~/librelane --command librelane --pdk sky130A librelane/config.json
 nix develop ~/librelane --command librelane --pdk sky130A --last-run --flow OpenInKLayout librelane/config.json
 ```
 Untuk eksekusi via Docker di Windows, lihat `tugas/README.md`.
-
-Panduan langkah demi langkah verifikasi mandiri, pengambilan screenshot, dan pembuatan repo GitHub individu tersedia di [`CHECKLIST_VERIFIKASI.md`](CHECKLIST_VERIFIKASI.md) (beserta skrip [`scripts/verify.sh`](scripts/verify.sh) untuk Linux/macOS/WSL2 dan [`scripts/verify.ps1`](scripts/verify.ps1) untuk Windows).
 
 Hasil signoff terverifikasi di `librelane/signoff_sky130a/` (`LibreLane v3.0.17`, `sky130A` / `sky130_fd_sc_hd`, `CLOCK_PERIOD = 20.0 ns`):
 - **Die / Core:** `140.0 × 140.0 µm` (`19,600 µm²`) / `15,064.4 µm²` | **Util:** `71.40%`

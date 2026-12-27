@@ -1,14 +1,5 @@
-// =============================================================
-// File        : src/ecg_fc_argmax.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
-// Description : Binary class logit register bank (Normal vs Arrhythmia, INT32)
-//               and bit-exact Argmax comparator (matches Python np.argmax tie
-//               behavior: strict '>' selects Arrhythmia class 1).
-//
-// Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
-//               zero latches, active-low async reset.
-// =============================================================
+// src/ecg_fc_argmax.sv — Bank register logit kelas (INT32) dan komparator Argmax bit-exact.
+// Penulis: Firdaus Arif Ramadhani (101032300131)
 
 `timescale 1ns/1ps
 
@@ -18,18 +9,18 @@ module ecg_fc_argmax #(
     input  logic                    clk,
     input  logic                    rst_n,
 
-    // Control signals (driven by Control FSM)
-    input  logic                    score_clear,  // Reset score registers & prediction
-    input  logic                    latch_en,     // Latch acc_in into selected class register
-    input  logic                    class_sel,    // 1'b0: Normal, 1'b1: Arrhythmia
-    input  logic signed [ACC_W-1:0] acc_in,       // INT32 FC output from ecg_mac.acc_out
-    input  logic                    argmax_en,    // Evaluate and latch final pred_class
+    // Sinyal kendali dari FSM
+    input  logic                    score_clear,  // Kosongkan register skor dan prediksi
+    input  logic                    latch_en,     // Kunci acc_in ke register kelas terpilih
+    input  logic                    class_sel,    // 1'b0: Normal, 1'b1: Aritmia
+    input  logic signed [ACC_W-1:0] acc_in,       // Logit INT32 dari ecg_mac.acc_out
+    input  logic                    argmax_en,    // Evaluasi dan kunci pred_class akhir
 
-    // Outputs
+    // Keluaran skor dan keputusan kelas
     output logic signed [ACC_W-1:0] score_normal,
     output logic signed [ACC_W-1:0] score_arrhythmia,
-    output logic                    pred_class,   // 1'b0: Normal, 1'b1: Arrhythmia
-    output logic signed [ACC_W-1:0] score_margin  // score_arrhythmia - score_normal
+    output logic                    pred_class,   // 1'b0: Normal, 1'b1: Aritmia
+    output logic signed [ACC_W-1:0] score_margin  // Selisih score_arrhythmia - score_normal
 );
 
     logic signed [ACC_W-1:0] score_norm_reg;
@@ -37,12 +28,13 @@ module ecg_fc_argmax #(
     logic                    pred_class_reg;
     logic                    cmp_arrhythmia;
 
+    // Pertidaksamaan tegas '>' agar seri selalu memilih Normal (selaras np.argmax Python)
     always_comb begin
-        // Strict '>' matches Python np.argmax([score_normal, score_arrhythmia])
         cmp_arrhythmia = ($signed(score_arrh_reg) > $signed(score_norm_reg));
         score_margin   = score_arrh_reg - score_norm_reg;
     end
 
+    // Simpan kedua logit kelas dan kunci hasil perbandingan saat argmax_en aktif
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             score_norm_reg <= '0;

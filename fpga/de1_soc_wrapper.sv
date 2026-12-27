@@ -1,38 +1,12 @@
-// =============================================================
-// File        : fpga/de1_soc_wrapper.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : Digital System Applications (Telkom University)
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : Intel DE1-SoC (Cyclone V 5CSEMA5F31C6) board wrapper for the
-//               portable `ecg_cnn_core`. All board-specific logic lives
-//               here; nothing in `src/` is modified.
-//
-//   CLOCK_50 --> PLL (50 MHz) --> core clock
-//   KEY[0]   --> debouncer --> PLL reset + active-low core reset
-//                (gated by PLL lock, synchronised to the core clock)
-//   KEY[1]   --> debouncer --> 1-cycle start pulse (ignored while running)
-//   SW[3:0]  --> selects 1 of 16 ECG beats in the demo ROM (latched on start)
-//   SW[9]    --> HEX3..HEX0 show cycle_count (hex) instead of the result
-//
-//   LEDR[9]    arrhythmia warning (done && pred_class == 1)
-//   LEDR[8]    done
-//   LEDR[7]    busy
-//   LEDR[6]    PLL locked
-//   LEDR[5]    prediction matches the ROM ground-truth label (when done)
-//   LEDR[4:0]  index of the last sample accepted by the core
-//
-//   HEX5..HEX4 beat number currently selected on SW[3:0] (decimal 00..15)
-//   HEX3..HEX0 "nor " (Normal) / "Arr " (Arrhythmia) once the selected beat
-//              has been classified, otherwise "----"; with SW[9]=1 they show
-//              cycle_count in hexadecimal.
-// =============================================================
+// fpga/de1_soc_wrapper.sv — Wrapper papan Intel DE1-SoC (Cyclone V) untuk inti portabel ecg_cnn_core.
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
 module de1_soc_wrapper
     import de1_soc_seg7_pkg::*;
 #(
-    parameter int    DEBOUNCE_CYCLES = 1_000_000,          // 20 ms at 50 MHz
+    parameter int    DEBOUNCE_CYCLES = 1_000_000,          // 20 ms pada 50 MHz
     parameter ROM_FILE        = "ecg_demo_rom.hex",
     parameter LABEL_FILE      = "ecg_demo_labels.mem"
 ) (
@@ -51,16 +25,12 @@ module de1_soc_wrapper
     localparam int NUM_BEATS = 16;
     localparam int BEAT_LEN  = 32;   // ecg_weights_pkg::INPUT_LEN
 
-    // ---------------------------------------------------------
-    // Clock & reset
-    // ---------------------------------------------------------
+    // --- Clock dan reset (KEY[0] -> PLL -> sinkronisasi reset 2-FF ke domain clock inti) ---
     logic clk;
     logic pll_locked;
     logic key0_pressed;
 
-    // KEY[0] is debounced on CLOCK_50, which keeps running while the PLL is
-    // held in reset. The debouncer starts from its power-up values, so it
-    // needs no reset of its own.
+    // KEY[0] di-debounce pada CLOCK_50 agar tetap berjalan saat PLL dalam keadaan reset
     de1_soc_debounce #(
         .STABLE_CYCLES (DEBOUNCE_CYCLES)
     ) u_key0 (
@@ -78,7 +48,7 @@ module de1_soc_wrapper
         .locked (pll_locked)
     );
 
-    // Asynchronous assert, synchronous de-assert (into the PLL clock domain).
+    // Reset diaktifkan asinkron dan dilepaskan sinkron setelah PLL terkunci
     logic rst_raw_n;
     logic [1:0] rst_sync;
     logic rst_n;
@@ -91,9 +61,7 @@ module de1_soc_wrapper
     end
     assign rst_n = rst_sync[1];
 
-    // ---------------------------------------------------------
-    // Start button: synchronise + debounce + press-edge pulse
-    // ---------------------------------------------------------
+    // --- Tombol mulai (KEY[1] -> debouncer -> pulsa tekan 1 siklus) ---
     logic start_press;
 
     de1_soc_debounce #(
@@ -106,9 +74,7 @@ module de1_soc_wrapper
         .press   (start_press)
     );
 
-    // ---------------------------------------------------------
-    // Core
-    // ---------------------------------------------------------
+    // --- Inti portabel ecg_cnn_core (dari src/, tanpa modifikasi) ---
     logic               core_start;
     logic signed [7:0]  sample_in;
     logic               sample_valid;
@@ -135,12 +101,8 @@ module de1_soc_wrapper
         .cycle_count      (cycle_count)
     );
 
-    // ---------------------------------------------------------
-    // Sample feeder: streams the 32 samples of the latched beat, one per
-    // cycle while the core is in ST_LOAD. The ROM read is registered (M10K
-    // friendly); its address uses next-state values so rom_q always holds
-    // rom[{beat_q, idx_q}] with no stall cycles.
-    // ---------------------------------------------------------
+    // --- Pengumpan sampel dari ROM M10K (32 sampel berurutan tanpa siklus jeda) ---
+    // Alamat ROM memakai nilai next-state (beat_d, idx_d) agar pembacaan teregister siap tepat waktu.
     logic [3:0] beat_q, beat_d;
     logic [5:0] idx_q,  idx_d;       // 0..32
     logic       feeding_q, feeding_d;
@@ -150,7 +112,7 @@ module de1_soc_wrapper
     logic       label;
     logic signed [7:0] rom_q;
 
-    // Start is accepted only when the core is idle/done and not mid-stream.
+    // Terima pemicu start hanya saat inti diam dan tidak sedang mengirim sampel
     assign core_start = start_press && !busy && !feeding_q;
     assign accept     = feeding_q && sample_ready;
 
@@ -200,9 +162,7 @@ module de1_soc_wrapper
     assign sample_in    = rom_q;
     assign sample_valid = feeding_q;
 
-    // ---------------------------------------------------------
-    // LEDs
-    // ---------------------------------------------------------
+    // --- Indikator LED: [9]=aritmia, [8]=done, [7]=busy, [6]=PLL lock, [5]=cocok label, [4:0]=sampel akhir ---
     logic result_valid;
     assign result_valid = done && has_result_q;
 
@@ -213,13 +173,11 @@ module de1_soc_wrapper
     assign LEDR[5]   = result_valid && (pred_class == label);
     assign LEDR[4:0] = last_idx_q;
 
-    // ---------------------------------------------------------
-    // 7-segment displays
-    // ---------------------------------------------------------
+    // --- Tampilan 7-segmen: HEX5..4 indeks detak desimal; HEX3..0 nor/Arr/---- atau siklus hex saat SW[9]=1 ---
     seg_code_t code [5:0];
     logic      show_result;
 
-    // The result is shown only for the beat that was actually classified.
+    // Tampilkan hasil hanya selama sakelar SW[3:0] masih menunjuk detak yang baru diklasifikasi
     assign show_result = result_valid && (SW[3:0] == beat_q);
 
     always_comb begin

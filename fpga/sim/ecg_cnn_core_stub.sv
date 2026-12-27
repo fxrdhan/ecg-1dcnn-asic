@@ -1,18 +1,5 @@
-// =============================================================================
-// File        : fpga/sim/ecg_cnn_core_stub.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : SIMULATION-ONLY stand-in for `ecg_cnn_core` with the exact
-//               12-port contract of docs/spec.md section 3 and the ST_* state
-//               sequence of section 4. Lets the DE1-SoC wrapper be verified
-//               before src/ecg_cnn_core.sv lands. Never synthesised.
-//
-//               "Inference" is an order-sensitive checksum so the testbench can
-//               prove the wrapper streamed the right samples in the right order:
-//                 score_normal     =  sum_i (i+1) * x_i
-//                 score_arrhythmia = -score_normal
-//                 pred_class       = score_arrhythmia > score_normal
-// =============================================================================
+// fpga/sim/ecg_cnn_core_stub.sv — Stub khusus simulasi untuk menguji protokol wrapper DE1-SoC.
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
@@ -44,6 +31,7 @@ module ecg_cnn_core
     assign busy         = (state_q != ST_IDLE) && (state_q != ST_DONE);
     assign done         = (state_q == ST_DONE);
 
+    // FSM tiruan dengan checksum peka-urutan: score_normal = sum((i+1)*x_i), score_arrhythmia = -score_normal
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state_q          <= ST_IDLE;

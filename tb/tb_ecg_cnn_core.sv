@@ -1,33 +1,5 @@
-// =============================================================
-// File        : tb/tb_ecg_cnn_core.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : Digital System Applications (Telkom University)
-// Author      : Dio Al Iqbal Framoko (101032400060) - Verification Lead
-// Description : Self-checking full-core testbench for src/ecg_cnn_core.sv.
-//
-//   Bit-exact check of pred_class, score_normal and score_arrhythmia against
-//   the Python golden model (tb/golden/ecg_ref_model.py -> tb/vectors/) for
-//   every beat, plus protocol checks from docs/spec.md §3-4:
-//     - sample_ready only in ST_LOAD, busy in LOAD..ARGMAX, done only in DONE
-//     - exactly 32 samples accepted; valid outside ST_LOAD is ignored
-//     - cycle_count == 628 for an uninterrupted stream, 628 + bubbles otherwise
-//     - start while busy is ignored; restart from ST_DONE works
-//     - results hold stable in ST_DONE; async reset mid-run returns to IDLE
-//
-//   Every third beat streams samples with random valid bubbles.
-//
-// Run (repository root):
-//   python tb/golden/gen_core_vectors.py
-//   iverilog -g2012 -o build/tb_core.vvp src/ecg_weights_pkg.sv src/ecg_mac.sv \
-//       src/ecg_input_buf.sv src/ecg_conv_pool.sv src/ecg_fc_argmax.sv \
-//       src/ecg_cnn_core.sv tb/tb_ecg_cnn_core.sv
-//   vvp build/tb_core.vvp +vcd          # beats 0-2, 171, 229, reset and recovery
-//
-//   $ verilator --binary --timing -Wall --top-module tb_ecg_cnn_core \
-//       src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
-//       src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv \
-//       tb/tb_ecg_cnn_core.sv && ./obj_dir/Vtb_ecg_cnn_core
-// =============================================================
+// tb/tb_ecg_cnn_core.sv — Testbench otomatis inti lengkap ecg_cnn_core (289 detak bit-exact + cek protokol).
+// Penulis: Dio Al Iqbal Framoko (101032400060)
 
 `timescale 1ns/1ps
 
@@ -41,9 +13,7 @@ module tb_ecg_cnn_core;
     localparam string EXP_FILE      = "tb/vectors/core_expected.hex";
     localparam string META_FILE     = "tb/vectors/core_meta.txt";
 
-    // ---------------------------------------------------------
-    // DUT
-    // ---------------------------------------------------------
+    // --- Instansiasi DUT dan clock 50 MHz ---
     logic               clk;
     logic               rst_n;
     logic               start;
@@ -62,9 +32,7 @@ module tb_ecg_cnn_core;
 
     ecg_cnn_core dut (.*);
 
-    // ---------------------------------------------------------
-    // Vectors
-    // ---------------------------------------------------------
+    // --- Muat dan validasi 289 vektor uji dari tb/vectors/ ---
     logic [7:0]  vin  [0:MAX_BEATS*INPUT_LEN-1];
     logic [71:0] vexp [0:MAX_BEATS-1];
     int          n_beats;
@@ -79,7 +47,7 @@ module tb_ecg_cnn_core;
         if (rc != 1 || n_beats != MAX_BEATS)
             $fatal(1, "expected 289 beats in %s", META_FILE);
 
-        // Parse exact widths and counts even on two-state simulators.
+        // Validasi format dan jumlah tepat agar aman di simulator 2-state maupun 4-state
         fd = $fopen(IN_FILE, "r");
         if (fd == 0) $fatal(1, "missing %s", IN_FILE);
         for (int i = 0; i < MAX_BEATS*INPUT_LEN; i++) begin
@@ -108,9 +76,7 @@ module tb_ecg_cnn_core;
         $fclose(fd);
     end
 
-    // ---------------------------------------------------------
-    // Protocol monitors (checked every cycle)
-    // ---------------------------------------------------------
+    // --- Pemantau protokol tiap siklus (sample_ready, busy, done, jumlah sampel) ---
     int errors;
     int checks;
     int accepted;
@@ -145,21 +111,18 @@ module tb_ecg_cnn_core;
     /* verilator lint_on SYNCASYNCNET */
     /* verilator lint_on BLKSEQ */
 
-    // ---------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------
+    // --- Fungsi bantu penggerak stimulus dan pengecekan hasil ---
     task automatic pulse_start();
         @(negedge clk) start = 1'b1;
         @(negedge clk) start = 1'b0;
     endtask
 
-    // Raises start for one cycle; stream_beat drops it on the next negedge
-    // together with the first sample, so the stream has no leading bubble.
+    // Naikkan start 1 siklus; stream_beat langsung menurunkan bersamaan sampel pertama (tanpa jeda awal)
     task automatic raise_start();
         @(negedge clk) start = 1'b1;
     endtask
 
-    // Streams beat b; returns the number of bubble cycles inserted.
+    // Alirkan 32 sampel detak b (dengan jeda acak bila bubbles=1) dan kembalikan jumlah siklus jeda
     task automatic stream_beat(input int b, input bit bubbles, output int n_bubbles);
         int i;
         n_bubbles = 0;
@@ -169,7 +132,7 @@ module tb_ecg_cnn_core;
             start = 1'b0;
             if (bubbles && ($urandom_range(0, 3) == 0)) begin
                 sample_valid = 1'b0;
-                sample_in    = 8'($urandom);      // garbage while not valid
+                sample_in    = 8'($urandom);      // Data acak saat sample_valid = 0
                 n_bubbles++;
             end else begin
                 sample_valid = 1'b1;
@@ -182,6 +145,7 @@ module tb_ecg_cnn_core;
         sample_in    = 8'($urandom);
     endtask
 
+    // Cocokkan kelas, kedua skor INT32, dan cycle_count terhadap nilai harapan
     task automatic check_result(input int b, input int exp_cycles);
         logic               e_pred;
         logic signed [31:0] e_sn, e_sa;
@@ -195,9 +159,7 @@ module tb_ecg_cnn_core;
             fail($sformatf("beat %0d: cycle_count=%0d expected %0d", b, cycle_count, exp_cycles));
     endtask
 
-    // ---------------------------------------------------------
-    // Stimulus
-    // ---------------------------------------------------------
+    // --- Rangkaian stimulus utama (289 detak, jeda, start saat sibuk, reset asinkron, overflow) ---
     initial begin
         int bub, n_arr;
         logic               hold_pred;
@@ -211,7 +173,7 @@ module tb_ecg_cnn_core;
 
         rst_n        = 1'b0;
         start        = 1'b0;
-        sample_valid = 1'b1;            // valid while IDLE must be ignored
+        sample_valid = 1'b1;            // sample_valid saat IDLE harus diabaikan
         sample_in    = 8'sd55;
         repeat (4) @(negedge clk);
         rst_n = 1'b1;
@@ -227,9 +189,10 @@ module tb_ecg_cnn_core;
             accepted = 0;
             if ((b == 171 || b == 229) && $test$plusargs("vcd")) $dumpon;
             raise_start();
+            // Setiap detak ketiga diuji dengan jeda sample_valid acak
             stream_beat(b, (b % 3) == 2, bub);
 
-            // Start while busy (in ST_CONV_POOL) must be ignored
+            // Pulsa start saat sibuk di ST_CONV_POOL harus diabaikan
             if (b == 1) begin
                 repeat (100) @(negedge clk);
                 if (dut.state_q !== ST_CONV_POOL) fail("beat 1: expected ST_CONV_POOL");
@@ -243,21 +206,21 @@ module tb_ecg_cnn_core;
             check_result(b, NOMINAL_CYCLES + bub);
             n_arr += pred_class;
 
-            // Results must hold in ST_DONE
+            // Keluaran harus bertahan stabil di ST_DONE meski sample_valid aktif
             hold_pred = pred_class; hold_sn = score_normal; hold_sa = score_arrhythmia; hold_cc = cycle_count;
-            sample_valid = 1'b1;                 // ignored in ST_DONE
+            sample_valid = 1'b1;
             repeat (5) @(negedge clk);
             sample_valid = 1'b0;
             if (!done || pred_class !== hold_pred || score_normal !== hold_sn ||
                 score_arrhythmia !== hold_sa || cycle_count !== hold_cc)
                 fail($sformatf("beat %0d: outputs changed while in ST_DONE", b));
 
-            // Beats 0-2 cover protocol tests. Record both MIT-BIH classes too.
+            // Rekam VCD untuk detak 0-2 (uji protokol) dan detak 171/229 (Normal & Aritmia MIT-BIH)
             if ((b == 2 || b == 171 || b == 229) && $test$plusargs("vcd"))
                 $dumpoff;
         end
 
-        // Asynchronous reset in the middle of an inference
+        // Uji reset asinkron di tengah proses inferensi
         if ($test$plusargs("vcd")) $dumpon;
         raise_start();
         stream_beat(0, 1'b0, bub);
@@ -269,7 +232,7 @@ module tb_ecg_cnn_core;
         @(negedge clk) rst_n = 1'b1;
         repeat (2) @(negedge clk);
 
-        // ... and the core works again afterwards
+        // Pastikan inti kembali bekerja normal setelah reset asinkron
         accepted = 0;
         raise_start();
         stream_beat(0, 1'b0, bub);
@@ -280,7 +243,7 @@ module tb_ecg_cnn_core;
         if ($test$plusargs("vcd")) $dumpoff;
         if (errors == 0)
             $display("PASS: stalls, busy start, DONE restart/hold, async reset and recovery.");
-        // Separate boundary stress from the nominal protocol-cycle count.
+        // Uji batas limpahan pencacah 16-bit (65.535 -> 0) bila dijalankan dengan +overflow
         if ($test$plusargs("overflow")) begin
             for (int delay_n = 64907; delay_n <= 64908; delay_n++) begin
                 accepted = 0;

@@ -58,6 +58,3 @@ Tiga kolom terakhir menunjukkan jumlah pelanggaran tertinggi per kondisi. Ketiga
      librelane --pdk sky130A config.json
    ```
    Buka GDSII hasil akhir di KLayout. Salinan hasil tiap modul berada di `librelane/signoff_sky130a/` dalam folder modul tersebut.
-4. **Checklist Pengumpulan:**
-   - Ambil screenshot sendiri di setiap tahap dengan **nama masing-masing terlihat** (kode RTL, terminal `PASS`, waveform, Quartus Flow Summary + STA, log LibreLane DRC/LVS/STA, dan layout GDSII di KLayout).
-   - Susun laporan lengkap dalam **PDF** dan simpan di repo GitHub (beserta kode project saja).

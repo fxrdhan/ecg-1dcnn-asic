@@ -1,17 +1,5 @@
-// =============================================================================
-// File        : fpga/de1_soc_pll.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : Cyclone V fractional PLL: CLOCK_50 (50 MHz) -> core clock.
-//               Instantiates `altera_pll` directly (the same primitive the
-//               Quartus IP Catalog "PLL Intel FPGA IP" generates), so no
-//               generated IP folder is needed. OUT_FREQ can be lowered to
-//               "25.000000 MHz" if timing closure ever requires it; keep it in
-//               step with librelane/constraints.sdc (docs/spec.md section 1).
-//
-//               Under simulation (`+define+SIMULATION`) the PLL is replaced by
-//               a pass-through that reports lock after a few reference cycles.
-// =============================================================================
+// fpga/de1_soc_pll.sv — Pembangkit clock inti 50 MHz dari CLOCK_50 (altera_pll Cyclone V).
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
@@ -26,6 +14,7 @@ module de1_soc_pll #(
 
 `ifdef SIMULATION
 
+    // Model simulasi: teruskan refclk langsung dan aktifkan locked setelah 15 siklus
     logic [3:0] lock_cnt = '0;
 
     assign outclk = refclk;
@@ -38,6 +27,7 @@ module de1_soc_pll #(
 
 `else
 
+    // Primitif PLL Cyclone V langsung (sama dengan Quartus IP Catalog tanpa folder IP terpisah)
     altera_pll #(
         .fractional_vco_multiplier ("false"),
         .reference_clock_frequency ("50.0 MHz"),

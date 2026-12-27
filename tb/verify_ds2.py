@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Compare the Verilated core with NumPy on all 22 MIT-BIH DS2 records."""
+"""Bandingkan keluaran Verilator ecg_cnn_core dengan NumPy pada seluruh 49.696 detak DS2.
+
+Penulis: Dio Al Iqbal Framoko (101032400060)
+"""
 import argparse
 import io
 import json
@@ -14,6 +17,7 @@ from verify import CORE, ROOT, run
 
 
 def simulate(samples):
+    """Bangun driver C++ Verilator lalu kembalikan baris (pred, score_n, score_a)."""
     with tempfile.TemporaryDirectory() as work:
         build = Path(work) / "build"
         run("verilator", "--cc", "--exe", "--build", "-Wall", "-j", "3",
@@ -25,11 +29,14 @@ def simulate(samples):
 
 
 def main():
+    """Muat 22 rekaman DS2, bandingkan RTL vs NumPy bit-exact, lalu cek matriks kebingungan."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, type=Path,
-                        help="MIT-BIH directory with the DS2 .dat, .hea and .atr files")
+                        help="Direktori MIT-BIH berisi berkas .dat, .hea, dan .atr DS2")
     args = parser.parse_args()
     data = json.loads((ROOT / "tb/golden/out/metrics.json").read_text())
+
+    # Muat seluruh 49.696 detak DS2 dan hitung skor acuan NumPy memakai parameter kuantisasi tersimpan
     x, labels, meta = model.load_split(args.data.resolve(), model.DS2)
     if (x.shape != (49696, 32) or x.dtype != np.int8 or len(set(meta)) != len(x)
             or {record for record, _ in meta} != set(model.DS2)):
@@ -37,6 +44,8 @@ def main():
     params = {k: np.array(v) if isinstance(v, list) else v for k, v in data["quant"].items()}
     pred, scores = model.int_infer(x, params)
     expected = np.column_stack((pred, scores))
+
+    # Jalankan simulasi Verilator lalu pastikan kelas, skor, dan matriks kebingungan cocok persis
     actual = simulate(x)
     if actual.shape != expected.shape:
         raise SystemExit(f"Unexpected RTL output shape {actual.shape}")

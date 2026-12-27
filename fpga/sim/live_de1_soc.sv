@@ -1,5 +1,6 @@
-// Interactive pin-level exercise of the real DE1-SoC wrapper and CNN.
-// The simulated PLL passes through CLOCK_50. Button debounce is shortened.
+// fpga/sim/live_de1_soc.sv — Simulasi interaktif tingkat pin untuk wrapper DE1-SoC dan inti RTL asli.
+// Penulis: Mahesa Aria Sadiwa (101032400233)
+
 `timescale 1ns/1ps
 module live_de1_soc;
     logic CLOCK_50 = 0;
@@ -9,10 +10,12 @@ module live_de1_soc;
     wire [6:0] HEX0, HEX1, HEX2, HEX3, HEX4, HEX5;
     always #10 CLOCK_50 = ~CLOCK_50;
 
+    // Instansiasi wrapper asli dengan debounce diperpendek agar simulasi cepat
     de1_soc_wrapper #(.DEBOUNCE_CYCLES(8),
         .ROM_FILE("fpga/ecg_demo_rom.hex"),
         .LABEL_FILE("fpga/ecg_demo_labels.mem")) dut (.*);
 
+    // Dekode kembali pola segmen aktif-rendah ke karakter ASCII untuk dicetak di terminal
     function automatic byte digit(input logic [6:0] segments);
         string symbols;
         symbols = "0123456789ABCDEF -norA";
@@ -22,11 +25,13 @@ module live_de1_soc;
         return "?";
     endfunction
 
+    // Cetak status LEDR dan enam digit HEX saat ini
     task automatic panel();
         $display("  LEDR %010b     HEX %c%c  %c%c%c%c", LEDR,
                  digit(HEX5), digit(HEX4), digit(HEX3), digit(HEX2), digit(HEX1), digit(HEX0));
     endtask
 
+    // Tekan KEY[0] untuk mereset papan dan menunggu PLL terkunci kembali
     task automatic reset_board();
         KEY[0] = 0;
         repeat (28) @(negedge CLOCK_50);
@@ -37,6 +42,7 @@ module live_de1_soc;
         #1; panel();
     endtask
 
+    // Atur SW[3:0] ke indeks detak, tekan KEY[1], lalu tunggu inferensi 628 siklus selesai
     task automatic classify(input int index);
         SW = index[9:0];
         repeat (8) @(negedge CLOCK_50);
@@ -53,6 +59,7 @@ module live_de1_soc;
                  dut.score_normal, dut.score_arrhythmia, dut.cycle_count);
     endtask
 
+    // Kalang menu interaktif (0..15 detak, 16 balik SW9, 17 reset, 99 keluar)
     initial begin
         integer choice;
         reg [255:0] line;

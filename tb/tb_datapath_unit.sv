@@ -1,12 +1,5 @@
-// =============================================================
-// File        : tb/tb_datapath_unit.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
-// Description : Self-checking unit testbench verifying all datapath blocks
-//               (ecg_weights_pkg, ecg_mac, ecg_input_buf, ecg_conv_pool,
-//               ecg_fc_argmax) bit-exact against reference integer arithmetic.
-//               Note: Full top-level core TB is tb/tb_ecg_cnn_core.sv.
-// =============================================================
+// tb/tb_datapath_unit.sv — Testbench unit otomatis untuk seluruh blok jalur data (755 cek bit-exact).
+// Penulis: Firdaus Arif Ramadhani (101032300131)
 
 `timescale 1ns/1ps
 
@@ -14,7 +7,7 @@ module tb_datapath_unit;
 
     import ecg_weights_pkg::*;
 
-    // Clock & Reset (50 MHz -> 20 ns period)
+    // Clock 50 MHz (periode 20 ns) dan reset
     logic clk;
     logic rst_n;
 
@@ -144,9 +137,7 @@ module tb_datapath_unit;
         .score_margin     (fc_score_margin)
     );
 
-    // ---------------------------------------------------------
-    // Reference Golden Integer Requantizer (matches Jacob et al., CVPR 2018)
-    // ---------------------------------------------------------
+    // Rekuantiser integer acuan untuk pembanding bit-exact (Jacob et al., CVPR 2018)
     function automatic logic signed [7:0] ref_requant(
         input logic signed [31:0] acc,
         input logic [15:0]        mult,
@@ -169,7 +160,7 @@ module tb_datapath_unit;
         else                            return sh[7:0];
     endfunction
 
-    // Tracking counters
+    // Pencacah pemeriksaan dan galat
     int err_cnt;
     int check_cnt;
 
@@ -239,10 +230,10 @@ module tb_datapath_unit;
         fc_argmax_en   = 1'b0;
     endtask
 
-    // Module-level beat buffer (portable across both Verilator and Icarus Verilog)
+    // Penyangga detak tingkat modul (portabel untuk Verilator maupun Icarus Verilog)
     logic signed [7:0] beat_buf [0:INPUT_LEN-1];
 
-    // Helper: run full bit-exact datapath pipeline on beat_buf[0:INPUT_LEN-1]
+    // Jalankan pipeline jalur data penuh (input_buf -> Conv+Pool -> FC+Argmax) dan cek bit-exact
     task automatic run_pipeline_beat(
         input string beat_name
     );
@@ -254,7 +245,7 @@ module tb_datapath_unit;
         logic               ref_pred;
         int f, p, j, k, pos, feat_idx, c;
 
-        // Clear all buffers
+        // Kosongkan seluruh register sebelum memulai detak baru
         @(negedge clk);
         ibuf_clr_en    = 1'b1;
         pool_clr_en    = 1'b1;
@@ -263,7 +254,7 @@ module tb_datapath_unit;
         @(posedge clk); #1;
         idle_all();
 
-        // 1. Load 32 samples into ecg_input_buf
+        // 1. Muat 32 sampel ke ecg_input_buf
         for (int i = 0; i < INPUT_LEN; i++) begin
             @(negedge clk);
             ibuf_wr_en   = 1'b1;
@@ -273,14 +264,14 @@ module tb_datapath_unit;
         end
         ibuf_wr_en = 1'b0;
 
-        // 2. Run Layer 1 Conv1D + ReLU + Fused MaxPool1D
+        // 2. Jalankan lapisan 1: Conv1D + ReLU + MaxPool1D terpadu
         for (f = 0; f < CONV_FILTERS; f++) begin
             for (p = 0; p < POOL_OUT_LEN; p++) begin
                 ref_max = 8'sd0;
                 for (j = 0; j < POOL_SIZE; j++) begin
                     pos = p * POOL_SIZE + j;
 
-                    // Reference Conv1D dot product + bias
+                    // Hitung acuan Conv1D + bias + rekuantisasi
                     ref_acc = get_conv_bias(FILT_W'(f));
                     for (k = 0; k < KERNEL_SIZE; k++) begin
                         ref_acc = ref_acc + 32'(beat_buf[pos + k]) * 32'(get_conv_weight(FILT_W'(f), KERN_W'(k)));
@@ -292,7 +283,7 @@ module tb_datapath_unit;
                         ref_max = ref_q;
                     end
 
-                    // Hardware: bias load fused with tap k=0, then taps k=1..KERNEL_SIZE-1
+                    // Perangkat keras: muat bias digabung tap k=0, diikuti tap k=1..KERNEL_SIZE-1
                     for (k = 0; k < KERNEL_SIZE; k++) begin
                         @(negedge clk);
                         ibuf_rd_addr = IN_ADDR_W'(pos + k);
@@ -306,7 +297,7 @@ module tb_datapath_unit;
                         @(posedge clk); #1;
                     end
 
-                    // Requantize + Fused MaxPool update/commit cycle
+                    // Siklus rekuantisasi + pembaruan/simpan MaxPool terpadu
                     @(negedge clk);
                     mac_acc_load  = 1'b0;
                     mac_en        = 1'b0;
@@ -338,7 +329,7 @@ module tb_datapath_unit;
             end
         end
 
-        // Verify all 16 pooled features in ecg_conv_pool
+        // Periksa seluruh 16 fitur ter-pool di ecg_conv_pool
         for (feat_idx = 0; feat_idx < FC_IN_LEN; feat_idx++) begin
             @(negedge clk);
             pool_rd_idx = FC_ADDR_W'(feat_idx);
@@ -346,7 +337,7 @@ module tb_datapath_unit;
             check_int8({beat_name, " pooled fmap"}, pool_rd_data, ref_fmap[feat_idx]);
         end
 
-        // 3. Run Layer 2 Fully Connected + Argmax
+        // 3. Jalankan lapisan 2: Fully Connected + Argmax
         for (c = 0; c < NUM_CLASSES; c++) begin
             ref_score[c] = get_fc_bias(c[0]);
             for (feat_idx = 0; feat_idx < FC_IN_LEN; feat_idx++) begin
@@ -363,7 +354,7 @@ module tb_datapath_unit;
                 @(posedge clk); #1;
             end
 
-            // Latch INT32 score into ecg_fc_argmax
+            // Kunci skor INT32 ke ecg_fc_argmax
             @(negedge clk);
             mac_acc_load = 1'b0;
             mac_en       = 1'b0;
@@ -374,7 +365,7 @@ module tb_datapath_unit;
             fc_latch_en = 1'b0;
         end
 
-        // Trigger Argmax
+        // Picu pembandingan Argmax
         @(negedge clk);
         fc_argmax_en = 1'b1;
         @(posedge clk); #1;
@@ -391,9 +382,7 @@ module tb_datapath_unit;
                  fc_pred_class ? "ARRHYTHMIA" : "NORMAL");
     endtask
 
-    // ---------------------------------------------------------
-    // Main Verification Sequence
-    // ---------------------------------------------------------
+    // --- Rangkaian pengujian utama (Suite 1-4: MAC, input_buf, Argmax, pipeline penuh) ---
     initial begin
         $dumpfile("tb/datapath_unit.vcd");
         $dumpvars(0, tb_datapath_unit);
@@ -406,9 +395,7 @@ module tb_datapath_unit;
         #1;
         rst_n = 1'b1;
 
-        // -----------------------------------------------------
-        // SUITE 1: ecg_mac unit tests (MAC, operand isolation, rounding, clamp)
-        // -----------------------------------------------------
+        // Suite 1: uji unit ecg_mac (MAC terpadu, isolasi operan, pembulatan, saturasi)
         @(negedge clk);
         mac_acc_load = 1'b1;
         mac_bias_in  = 32'sd100;
@@ -426,13 +413,13 @@ module tb_datapath_unit;
         @(posedge clk); #1;
         check_int32("MAC -128*-128", mac_acc_out, 32'sd16434);
 
-        // Operand isolation check: req_en=0 -> q_out must be 0
+        // Isolasi operan: saat req_en = 0, q_out harus tetap 0
         mac_en     = 1'b0;
         mac_req_en = 1'b0;
         #1;
         check_int8("MAC req_en=0 gated", mac_q_out, 8'sd0);
 
-        // Overflow saturation check: 16434 * 1 >> 0 -> clamp +127
+        // Saturasi batas atas: 16434 * 1 >> 0 -> jepit ke +127
         mac_req_en   = 1'b1;
         mac_relu_en  = 1'b1;
         mac_mult_in  = 16'd1;
@@ -440,7 +427,7 @@ module tb_datapath_unit;
         #1;
         check_int8("MAC saturate +127", mac_q_out, 8'sd127);
 
-        // Round-to-nearest check: acc=50 -> load 5, M0=1, shift=1 => (5+1)>>1 = 3
+        // Pembulatan half-up: muat 5, M0=1, shift=1 -> (5+1)>>1 = 3
         @(negedge clk);
         mac_acc_load = 1'b1;
         mac_bias_in  = 32'sd5;
@@ -454,7 +441,7 @@ module tb_datapath_unit;
         #1;
         check_int8("MAC round (5+1)>>1=3", mac_q_out, 8'sd3);
 
-        // Negative ReLU clamp & signed underflow clamp
+        // Penjepitan ReLU negatif dan saturasi batas bawah bertanda (-128)
         @(negedge clk);
         mac_acc_load = 1'b1;
         mac_bias_in  = -32'sd500;
@@ -471,9 +458,7 @@ module tb_datapath_unit;
         check_int8("MAC signed clamp -128", mac_q_out, -8'sd128);
         mac_req_en   = 1'b0;
 
-        // -----------------------------------------------------
-        // SUITE 2: ecg_input_buf extreme values & clear
-        // -----------------------------------------------------
+        // Suite 2: uji nilai ekstrem dan pembersihan ecg_input_buf
         for (int i = 0; i < INPUT_LEN; i++) begin
             @(negedge clk);
             ibuf_wr_en   = 1'b1;
@@ -496,17 +481,13 @@ module tb_datapath_unit;
         #1;
         check_int8("IBUF clear", ibuf_rd_data, 8'sd0);
 
-        // -----------------------------------------------------
-        // SUITE 3: ecg_fc_argmax edge cases (normal, arrhythmia, negative, tie)
-        // -----------------------------------------------------
-        // Case A: Tie (-42 == -42) -> must pick Normal (0) matching np.argmax
+        // Suite 3: kasus batas ecg_fc_argmax (seri -> 0, pemenang negatif -> 1)
         @(negedge clk); fc_latch_en = 1'b1; fc_class_sel = 1'b0; fc_acc_in = -32'sd42; @(posedge clk); #1;
         @(negedge clk); fc_latch_en = 1'b1; fc_class_sel = 1'b1; fc_acc_in = -32'sd42; @(posedge clk); #1;
         @(negedge clk); fc_latch_en = 1'b0; fc_argmax_en = 1'b1; @(posedge clk); #1;
         fc_argmax_en = 1'b0;
         check_bit("ARGMAX tie -> 0", fc_pred_class, 1'b0);
 
-        // Case B: Negative winner (-10 > -50) -> Arrhythmia (1)
         @(negedge clk); fc_latch_en = 1'b1; fc_class_sel = 1'b0; fc_acc_in = -32'sd50; @(posedge clk); #1;
         @(negedge clk); fc_latch_en = 1'b1; fc_class_sel = 1'b1; fc_acc_in = -32'sd10; @(posedge clk); #1;
         @(negedge clk); fc_latch_en = 1'b0; fc_argmax_en = 1'b1; @(posedge clk); #1;
@@ -514,20 +495,17 @@ module tb_datapath_unit;
         check_bit("ARGMAX -10 > -50 -> 1", fc_pred_class, 1'b1);
         check_int32("ARGMAX margin", fc_score_margin, 32'sd40);
 
-        // -----------------------------------------------------
-        // SUITE 4: End-to-End Datapath Pipeline (Normal-like & Arrhythmia-like)
-        // -----------------------------------------------------
-        // Synthetic sharp upright QRS (Normal-like)
+        // Suite 4: uji pipeline jalur data penuh (contoh gelombang sintetis Normal & Aritmia)
         for (int i = 0; i < INPUT_LEN; i++) begin
             beat_buf[i] = 8'sd0;
         end
-        beat_buf[8]  =  8'sd10; beat_buf[9]  =  8'sd15; beat_buf[10] = 8'sd8;   // P wave
-        beat_buf[13] = -8'sd12; beat_buf[14] =  8'sd95; beat_buf[15] = 8'sd110; // sharp R peak
-        beat_buf[16] =  8'sd70; beat_buf[17] = -8'sd20;                         // S dip
-        beat_buf[22] =  8'sd18; beat_buf[23] =  8'sd25; beat_buf[24] = 8'sd15;  // T wave
+        beat_buf[8]  =  8'sd10; beat_buf[9]  =  8'sd15; beat_buf[10] = 8'sd8;   // Gelombang P
+        beat_buf[13] = -8'sd12; beat_buf[14] =  8'sd95; beat_buf[15] = 8'sd110; // Puncak R tajam
+        beat_buf[16] =  8'sd70; beat_buf[17] = -8'sd20;                         // Lembah S
+        beat_buf[22] =  8'sd18; beat_buf[23] =  8'sd25; beat_buf[24] = 8'sd15;  // Gelombang T
         run_pipeline_beat("Normal_Synth");
 
-        // Synthetic wide inverted PVC beat (Arrhythmia-like)
+        // Gelombang PVC terbalik lebar (mirip Aritmia)
         for (int i = 0; i < INPUT_LEN; i++) begin
             beat_buf[i] = 8'sd0;
         end
@@ -537,7 +515,7 @@ module tb_datapath_unit;
         beat_buf[19] =  8'sd20;
         run_pipeline_beat("Arrh_Synth");
 
-        // Final Summary
+        // Ringkasan akhir
         $display("============================================================");
         if (check_cnt != 755) $fatal(1, "expected 755 checks, got %0d", check_cnt);
         if (err_cnt == 0) begin

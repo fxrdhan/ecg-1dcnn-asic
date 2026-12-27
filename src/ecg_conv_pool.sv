@@ -1,21 +1,5 @@
-// =============================================================
-// File        : src/ecg_conv_pool.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Firdaus Arif Ramadhani (101032300131) - Datapath Lead
-// Description : Fused MaxPool1D running comparator + compact pooled feature-map
-//               register file (FC_IN_LEN x 8-bit). Eliminates storing raw
-//               pre-pooling Conv1D feature maps (7x Flip-Flop reduction for
-//               POOL_SIZE = 7).
-//
-// Pooling Protocol (driven by Control FSM):
-//   - First sample of pool window (idx 0): pool_init=1, pool_update=0, pool_commit=0
-//   - Middle samples (idx 1..P-2)        : pool_init=0, pool_update=1, pool_commit=0
-//   - Last sample of pool window (P-1)   : pool_init=0, pool_update=1, pool_commit=1
-//   - Degenerate POOL_SIZE=1             : pool_init=1, pool_update=0, pool_commit=1
-//
-// Portability : Pure synthesizable SystemVerilog, zero vendor primitives,
-//               zero latches, active-low async reset.
-// =============================================================
+// src/ecg_conv_pool.sv — MaxPool1D terpadu on-the-fly dan register peta fitur ringkas (16 x 8-bit).
+// Penulis: Firdaus Arif Ramadhani (101032300131)
 
 `timescale 1ns/1ps
 
@@ -27,25 +11,25 @@ module ecg_conv_pool #(
     input  logic                     clk,
     input  logic                     rst_n,
 
-    // Fused MaxPool1D control (driven during ST_CONV_POOL)
-    input  logic                     clr_en,       // Clear pooled feature map & running max
-    input  logic                     pool_init,    // Seed running max with conv_val_in
-    input  logic                     pool_update,  // Compare conv_val_in against running max
-    input  logic                     pool_commit,  // Commit window max into fmap_mem[wr_idx]
-    input  logic [ADDR_W-1:0]        wr_idx,       // Pooled feature index (0..FC_IN_LEN-1)
-    input  logic signed [DATA_W-1:0] conv_val_in,  // Post-ReLU INT8 output from ecg_mac.q_out
+    // Kendali MaxPool1D terpadu (dipakai pada ST_CONV_POOL)
+    input  logic                     clr_en,       // Kosongkan peta fitur dan maksimum berjalan
+    input  logic                     pool_init,    // Sampel pertama jendela: mulai maksimum baru
+    input  logic                     pool_update,  // Sampel berikutnya: bandingkan dengan maksimum berjalan
+    input  logic                     pool_commit,  // Sampel terakhir jendela: simpan maksimum ke fmap_mem[wr_idx]
+    input  logic [ADDR_W-1:0]        wr_idx,       // Indeks fitur hasil pooling (0..FC_IN_LEN-1)
+    input  logic signed [DATA_W-1:0] conv_val_in,  // Keluaran INT8 pasca-ReLU dari ecg_mac.q_out
 
-    // Combinational read port (driven during ST_FC)
+    // Port baca kombinasional (dipakai pada ST_FC)
     input  logic [ADDR_W-1:0]        rd_idx,
     output logic signed [DATA_W-1:0] rd_data,
-    output logic signed [DATA_W-1:0] pool_max_dbg  // Current running max (debug/verification)
+    output logic signed [DATA_W-1:0] pool_max_dbg  // Nilai maksimum berjalan (untuk verifikasi)
 );
 
     logic signed [DATA_W-1:0] pool_max_reg;
     logic signed [DATA_W-1:0] next_max;
     logic signed [DATA_W-1:0] fmap_mem [0:FC_IN_LEN-1];
 
-    // Combinational max selection for zero-cycle-overhead commit on final window sample
+    // Pilih nilai maksimum secara kombinasional agar sampel terakhir langsung tersimpan tanpa siklus ekstra
     always_comb begin
         if (pool_init) begin
             next_max = conv_val_in;
@@ -56,6 +40,7 @@ module ecg_conv_pool #(
         end
     end
 
+    // Perbarui maksimum berjalan atau simpan hasil akhir jendela ke register peta fitur (reduksi 7x FF)
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             pool_max_reg <= '0;
@@ -79,6 +64,7 @@ module ecg_conv_pool #(
         end
     end
 
+    // Baca fitur hasil pooling untuk lapisan Fully Connected
     always_comb begin
         if (int'(rd_idx) < FC_IN_LEN) begin
             rd_data = fmap_mem[rd_idx];

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Check complete LibreLane 3.0.17 runs of ecg_cnn_core at 50 MHz."""
+"""Memeriksa seluruh metrik signoff 50 MHz (20 ns) dari run LibreLane 3.0.17.
+
+Penulis: Firdaus Arif Ramadhani (101032300131)
+"""
 
 import argparse
 import json
@@ -7,6 +10,7 @@ import math
 from pathlib import Path
 
 
+# Daftar lengkap kondisi STA pasca-perutean untuk Sky130a (9) dan IHP SG13G2 (3)
 CORNERS = {
     "sky130A": [
         f"{rc}_{pvt}"
@@ -16,6 +20,7 @@ CORNERS = {
     "ihp-sg13g2": ["nom_typ_1p20V_25C", "nom_slow_1p08V_125C", "nom_fast_1p32V_m40C"],
 }
 
+# Metrik yang wajib bernilai nol di setiap kondisi dan di tingkat run akhir
 ZERO_PER_CORNER = (
     "timing__setup_vio__count",
     "timing__hold_vio__count",
@@ -41,6 +46,7 @@ ZERO_PER_RUN = (
 
 
 def check(run):
+    """Validasi konfigurasi, hitungan STA/DRV per kondisi, dan gerbang fisik satu run."""
     config = json.loads((run / "resolved.json").read_text())
     metrics = json.loads((run / "final/metrics.json").read_text())
     pdk = config["PDK"]
@@ -55,6 +61,7 @@ def check(run):
         "MAX_FANOUT_CONSTRAINT": 10,
         "MAX_TRANSITION_CONSTRAINT": 0.75 if pdk == "sky130A" else None,
     }
+    # Pastikan setelan clock, kendala, dan daftar kondisi cocok dengan spesifikasi 50 MHz
     for key, value in expected.items():
         if config[key] != value:
             raise ValueError(f"expected {key}={value}, got {config[key]}")
@@ -69,6 +76,7 @@ def check(run):
             raise ValueError(f"invalid {key}={value!r}")
         return value
 
+    # Cetak ringkasan slack dan jumlah pelanggaran tiap kondisi
     passed = True
     print(f"{run.name} ({pdk}, 20 ns)")
     print("corner                setup ns   hold ns   setup  hold  slew   cap   fanout  unannotated")
@@ -82,6 +90,8 @@ def check(run):
         print(f"{corner:21} {setup:8.4f} {hold:9.4f}   "
               + "".join(f"{count:6}" for count in counts)
               + ("   OK" if ok else "   FAIL"))
+
+    # Periksa gerbang fisik akhir (DRC, LVS, XOR, antena, dan kebersihan alur)
     for key in ZERO_PER_RUN:
         value = number(key)
         if value != 0:

@@ -1,30 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the DE1-SoC demo ROM files for fpga/ecg_demo_rom.sv.
+"""Membangkitkan berkas ROM demo DE1-SoC (ecg_demo_rom.hex, labels.mem, expected.hex).
 
-Outputs (beside this script's parent folder, i.e. fpga/):
-  ecg_demo_rom.hex     16 beats x 32 signed INT8 samples, one 2-digit hex byte
-                       per line, beat-major (address = beat*32 + sample)
-  ecg_demo_labels.mem  16 lines, ground-truth label (0 = Normal, 1 = Arrhythmia)
-  sim/ecg_demo_expected.hex
-                       only with --info: 16 lines of {pred[7:0], score_normal[31:0],
-                       score_arrhythmia[31:0]} from the golden model, checked by
-                       fpga/sim/tb_de1_soc_wrapper.sv against the real core
-
-Usage:
-  python fpga/scripts/gen_demo_rom.py                 # final MIT-BIH set
-  python fpga/scripts/gen_demo_rom.py \\
-      --csv tb/golden/out/demo16.csv --info tb/golden/out/demo16_info.csv
-
-CSV format (no header, 16 rows): label,s0,s1,...,s31
-  label   0 or 1
-  s0..s31 quantized INT8 samples (-128..127), exactly as fed to ecg_cnn_core
-
-Info CSV format (header row, 16 rows in the same order as --csv):
-  label,record,ann_index,pred,score_normal,score_arrhythmia
-
-The synthetic set exists only so the wrapper can be simulated and compiled
-without the golden model outputs; the committed ROM is generated from the trained
-MIT-BIH demo set (8 Normal + 8 Arrhythmia).
+Penulis: Mahesa Aria Sadiwa (101032400233)
 """
 
 from __future__ import annotations
@@ -48,7 +25,7 @@ def gauss(t: float, mu: float, sigma: float) -> float:
 
 
 def synthetic_beats() -> list[tuple[int, list[int]]]:
-    """8 narrow-QRS 'normal' beats followed by 8 wide/inverted 'PVC-like' beats."""
+    """Bangkitkan 8 detak sintetis QRS sempit (Normal) dan 8 detak lebar/terbalik (PVC)."""
     beats = []
     for k in range(8):
         amp, shift = 90 + 4 * k, (k % 3) - 1
@@ -70,6 +47,7 @@ def synthetic_beats() -> list[tuple[int, list[int]]]:
 
 
 def csv_beats(path: Path) -> list[tuple[int, list[int]]]:
+    """Baca dan validasi rentang 16 detak INT8 dari ekspor CSV model acuan."""
     beats = []
     with path.open(newline="") as f:
         for row_no, row in enumerate(csv.reader(f), start=1):
@@ -90,6 +68,7 @@ def csv_beats(path: Path) -> list[tuple[int, list[int]]]:
 
 
 def info_rows(path: Path, beats: list[tuple[int, list[int]]]) -> list[dict]:
+    """Muat metadata acuan dan pastikan label cocok dengan urutan CSV detak."""
     with path.open(newline="") as f:
         rows = list(csv.DictReader(f))
     if len(rows) != NUM_BEATS:
@@ -101,11 +80,12 @@ def info_rows(path: Path, beats: list[tuple[int, list[int]]]) -> list[dict]:
 
 
 def write_lf(path: Path, lines: list[str]) -> None:
-    # newline="\n": LF on every OS, so regenerated files diff cleanly
+    """Tulis berkas teks dengan akhiran baris LF agar diff lintas OS tetap bersih."""
     path.write_text("\n".join(lines) + "\n", newline="\n")
 
 
 def main() -> None:
+    """Urai argumen CLI, validasi 16 detak demo, lalu ekspor berkas ROM dan label."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv", type=Path, help="16-row CSV of label,s0..s31 from the golden model")
     ap.add_argument("--info", type=Path, help="demo16_info.csv: record, golden prediction and scores per beat")
@@ -148,6 +128,7 @@ def main() -> None:
                 f"beat #{r['ann_index']}, golden pred={r['pred']} "
                 f"score_normal={r['score_normal']} score_arrhythmia={r['score_arrhythmia']}")
 
+    # Tulis ecg_demo_rom.hex (beat-major), label biner, dan skor harapan testbench
     rom_lines = list(header)
     for k, (_, samples) in enumerate(beats):
         rom_lines.append(beat_note(k))

@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
-"""Bit-exact integer reference model of ecg_cnn_core (docs/spec.md).
+"""Model acuan integer bit-exact untuk ecg_cnn_core (membaca bobot dari src/ecg_weights_pkg.sv).
 
-Reads the architecture constants and the constant weight/bias lookup tables
-straight from src/ecg_weights_pkg.sv, so the model always matches the trained
-parameters compiled into the RTL. Pure Python, no third-party dependencies.
-
-Pipeline (identical integer arithmetic to the RTL):
-  Conv1D (4 filters, kernel 5, INT32 acc + bias)
-  -> requantize: round_half_up(acc * CONV_MULT / 2^CONV_SHIFT), ReLU, INT8 sat
-  -> MaxPool1D (window 7) -> 16 INT8 features
-  -> FC (2 classes, INT32 acc + bias) -> argmax with strict '>' (np.argmax ties)
+Penulis: Dio Al Iqbal Framoko (101032400060)
 """
 
 from __future__ import annotations
@@ -23,7 +15,7 @@ PKG = REPO / "src" / "ecg_weights_pkg.sv"
 
 
 def _sv_int(tok: str) -> int:
-    """Parse an SV integer literal such as -8'sd2, 32'sd10, 16'd47827, 5."""
+    """Urai literal integer SystemVerilog seperti -8'sd2, 32'sd10, 16'd47827, atau 5."""
     tok = tok.strip().replace("_", "")
     neg = tok.startswith("-")
     tok = tok.lstrip("-+")
@@ -79,6 +71,7 @@ class Model:
 
     @classmethod
     def from_pkg(cls, pkg: Path = PKG) -> "Model":
+        """Baca parameter arsitektur dan tabel bobot langsung dari ecg_weights_pkg.sv."""
         text = pkg.read_text()
         p = {n: int(v) for n, v in re.findall(r"localparam\s+int\s+(\w+)\s*=\s*(\d+)\s*;", text)}
         mult = _sv_int(re.search(r"localparam\s+logic\s*\[[^\]]*\]\s*CONV_MULT\s*=\s*([^;]+);", text).group(1))
@@ -102,16 +95,18 @@ class Model:
 
     # ------------------------------------------------------------------
     def requant(self, acc: int, relu: bool = True) -> int:
+        """Terapkan penskalaan fixed-point round-half-up, ReLU opsional, dan saturasi INT8."""
         prod = acc * self.conv_mult
         if self.conv_shift == 0:
             sh = prod
         else:
-            sh = (prod + (1 << (self.conv_shift - 1))) >> self.conv_shift   # arithmetic shift
+            sh = (prod + (1 << (self.conv_shift - 1))) >> self.conv_shift   # Geser kanan aritmetika
         if relu and sh < 0:
             return 0
         return max(-128, min(127, sh))
 
     def features(self, x: list[int]) -> list[int]:
+        """Hitung 16 fitur INT8 hasil Conv1D -> rekuantisasi/ReLU -> MaxPool1D."""
         assert len(x) == self.input_len and all(-128 <= v <= 127 for v in x)
         feats = []
         for f in range(self.conv_filters):
@@ -124,7 +119,7 @@ class Model:
         return feats
 
     def infer(self, x: list[int]) -> tuple[int, int, int]:
-        """Returns (pred_class, score_normal, score_arrhythmia)."""
+        """Kembalikan (pred_class, score_normal, score_arrhythmia)."""
         feats = self.features(x)
         scores = [self.fc_b[c] + sum(a * w for a, w in zip(feats, self.fc_w[c])) for c in range(self.num_classes)]
         pred = 1 if scores[1] > scores[0] else 0

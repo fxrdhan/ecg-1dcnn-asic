@@ -1,46 +1,32 @@
-// =============================================================
-// File        : src/ecg_weights_pkg.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Course      : Digital System Applications (Telkom University)
-// Description : Shared architecture parameters, FSM state enum, quantization
-//               constants, and constant weight/bias lookup functions.
-//
-// Contract Note (Golden Model Exporter):
-//   Keep the parameter names and function signatures intact when exporting
-//   trained MIT-BIH INT8 weights from Python (`tb/golden/`). The tables
-//   below contain the trained parameters used by the reference model.
-// =============================================================
+// src/ecg_weights_pkg.sv — Parameter arsitektur, enum FSM, skala kuantisasi, dan bobot konstanta 1D-CNN.
+// Penulis: Firdaus Arif Ramadhani (101032300131) & Dio Al Iqbal Framoko (101032400060)
 
 `timescale 1ns/1ps
 
 package ecg_weights_pkg;
 
-    // ---------------------------------------------------------
-    // Architecture Dimensions (Parameterized for Zero-SRAM Sky130a Target)
-    // ---------------------------------------------------------
-    localparam int DATA_W       = 8;                                   // Signed INT8 samples/weights
-    localparam int ACC_W        = 32;                                  // Signed INT32 accumulator/bias
-    localparam int MULT_W       = 16;                                  // Unsigned multiplier, separate shift
-    localparam int SHIFT_W      = 5;                                   // Right-shift amount (0..31)
+    // Dimensi arsitektur (disesuaikan untuk target tanpa SRAM)
+    localparam int DATA_W       = 8;                                   // Sampel dan bobot INT8 bertanda
+    localparam int ACC_W        = 32;                                  // Akumulator dan bias INT32 bertanda
+    localparam int MULT_W       = 16;                                  // Pengali tak bertanda, geser terpisah
+    localparam int SHIFT_W      = 5;                                   // Jumlah geser kanan (0..31)
 
-    localparam int INPUT_LEN    = 32;                                  // 32 INT8 ECG samples per beat
-    localparam int CONV_FILTERS = 4;                                   // Layer 1 Conv1D output filters
-    localparam int KERNEL_SIZE  = 5;                                   // Layer 1 Conv1D kernel length
-    localparam int CONV_OUT_LEN = INPUT_LEN - KERNEL_SIZE + 1;         // 28 valid convolution outputs
-    localparam int POOL_SIZE    = 7;                                   // Fused MaxPool1D window size
-    localparam int POOL_OUT_LEN = CONV_OUT_LEN / POOL_SIZE;            // 4 temporal bins per filter
-    localparam int FC_IN_LEN    = CONV_FILTERS * POOL_OUT_LEN;         // 16 flattened pooled features
-    localparam int NUM_CLASSES  = 2;                                   // 0: Normal, 1: Arrhythmia
+    localparam int INPUT_LEN    = 32;                                  // 32 sampel EKG INT8 per detak
+    localparam int CONV_FILTERS = 4;                                   // Jumlah filter Conv1D lapisan 1
+    localparam int KERNEL_SIZE  = 5;                                   // Panjang kernel Conv1D lapisan 1
+    localparam int CONV_OUT_LEN = INPUT_LEN - KERNEL_SIZE + 1;         // 28 posisi keluaran konvolusi valid
+    localparam int POOL_SIZE    = 7;                                   // Lebar jendela MaxPool1D terpadu
+    localparam int POOL_OUT_LEN = CONV_OUT_LEN / POOL_SIZE;            // 4 bin waktu per filter
+    localparam int FC_IN_LEN    = CONV_FILTERS * POOL_OUT_LEN;         // 16 fitur ter-pool menuju FC
+    localparam int NUM_CLASSES  = 2;                                   // 0: Normal, 1: Aritmia
 
-    // Derived Address Widths
-    localparam int IN_ADDR_W    = $clog2(INPUT_LEN);                   // 5 bits (0..31)
-    localparam int FILT_W       = (CONV_FILTERS > 1) ? $clog2(CONV_FILTERS) : 1; // 2 bits
-    localparam int KERN_W       = $clog2(KERNEL_SIZE);                 // 3 bits (0..4)
-    localparam int FC_ADDR_W    = $clog2(FC_IN_LEN);                   // 4 bits (0..15)
+    // Lebar alamat turunan
+    localparam int IN_ADDR_W    = $clog2(INPUT_LEN);                   // 5 bit (0..31)
+    localparam int FILT_W       = (CONV_FILTERS > 1) ? $clog2(CONV_FILTERS) : 1; // 2 bit
+    localparam int KERN_W       = $clog2(KERNEL_SIZE);                 // 3 bit (0..4)
+    localparam int FC_ADDR_W    = $clog2(FC_IN_LEN);                   // 4 bit (0..15)
 
-    // ---------------------------------------------------------
-    // Shared 6-State Control FSM Encoding (Used by Control FSM)
-    // ---------------------------------------------------------
+    // Pengkodean 6 keadaan FSM kendali
     typedef enum logic [2:0] {
         ST_IDLE      = 3'd0,
         ST_LOAD      = 3'd1,
@@ -50,19 +36,12 @@ package ecg_weights_pkg;
         ST_DONE      = 3'd5
     } ecg_state_t;
 
-    // ---------------------------------------------------------
-    // Quantization Rescaling Parameters (Jacob et al., CVPR 2018 Eq. 6)
-    //   M = 2^(-CONV_SHIFT) * CONV_MULT
-    // Exported by tb/golden/train_golden.py (MIT-BIH DS1 calibration):
+    // Parameter skala rekuantisasi M = CONV_MULT / 2^CONV_SHIFT (ekspor tb/golden/train_golden.py):
     //   Real scale 0.005701464, RTL scale 47827 / 2^23 = 0.005701423 (rounded)
-    // ---------------------------------------------------------
     localparam logic [MULT_W-1:0]  CONV_MULT  = 16'd47827;
     localparam logic [SHIFT_W-1:0] CONV_SHIFT = 5'd23;
 
-    // ---------------------------------------------------------
-    // Layer 1 Conv1D Constant Weights: [filter 0..3][kernel tap 0..4]
-    // Synthesizes cleanly to pure combinational standard cells (no BRAM/SRAM).
-    // ---------------------------------------------------------
+    // Bobot konstanta Conv1D lapisan 1: [filter 0..3][tap kernel 0..4] (disintesis ke logika kombinasional)
     function automatic logic signed [DATA_W-1:0] get_conv_weight(
         input logic [FILT_W-1:0] filter_idx,
         input logic [KERN_W-1:0] kernel_idx
@@ -70,25 +49,25 @@ package ecg_weights_pkg;
         logic [FILT_W+KERN_W-1:0] key;
         key = {filter_idx, kernel_idx};
         unique case (key)
-            // Filter 0 (trained, MIT-BIH DS1)
+            // Filter 0 (terlatih MIT-BIH DS1)
             5'b00_000: get_conv_weight =  -8'sd36;
             5'b00_001: get_conv_weight =   -8'sd9;
             5'b00_010: get_conv_weight =  -8'sd22;
             5'b00_011: get_conv_weight =  -8'sd43;
             5'b00_100: get_conv_weight =  -8'sd38;
-            // Filter 1 (trained, MIT-BIH DS1)
+            // Filter 1 (terlatih MIT-BIH DS1)
             5'b01_000: get_conv_weight =   -8'sd8;
             5'b01_001: get_conv_weight =   -8'sd1;
             5'b01_010: get_conv_weight =  -8'sd20;
             5'b01_011: get_conv_weight =  -8'sd40;
             5'b01_100: get_conv_weight = -8'sd127;
-            // Filter 2 (trained, MIT-BIH DS1)
+            // Filter 2 (terlatih MIT-BIH DS1)
             5'b10_000: get_conv_weight =   8'sd69;
             5'b10_001: get_conv_weight =   8'sd26;
             5'b10_010: get_conv_weight =   8'sd45;
             5'b10_011: get_conv_weight =   8'sd29;
             5'b10_100: get_conv_weight =    8'sd2;
-            // Filter 3 (trained, MIT-BIH DS1)
+            // Filter 3 (terlatih MIT-BIH DS1)
             5'b11_000: get_conv_weight =  -8'sd49;
             5'b11_001: get_conv_weight =   8'sd54;
             5'b11_010: get_conv_weight =   8'sd53;
@@ -98,9 +77,7 @@ package ecg_weights_pkg;
         endcase
     endfunction
 
-    // ---------------------------------------------------------
-    // Layer 1 Conv1D Constant Biases (INT32): [filter 0..3]
-    // ---------------------------------------------------------
+    // Bias konstanta Conv1D lapisan 1 (INT32): [filter 0..3]
     function automatic logic signed [ACC_W-1:0] get_conv_bias(
         input logic [FILT_W-1:0] filter_idx
     );
@@ -113,10 +90,8 @@ package ecg_weights_pkg;
         endcase
     endfunction
 
-    // ---------------------------------------------------------
-    // Layer 2 Fully Connected Constant Weights: [class 0..1][feature 0..15]
-    // Feature index layout: {filter_idx[1:0], pool_bin[1:0]}
-    // ---------------------------------------------------------
+    // Bobot konstanta Fully Connected lapisan 2: [kelas 0..1][fitur 0..15]
+    // Tata letak indeks fitur: {filter_idx[1:0], pool_bin[1:0]}
     function automatic logic signed [DATA_W-1:0] get_fc_weight(
         input logic                 class_idx,
         input logic [FC_ADDR_W-1:0] feat_idx
@@ -124,7 +99,7 @@ package ecg_weights_pkg;
         logic [FC_ADDR_W:0] key;
         key = {class_idx, feat_idx};
         unique case (key)
-            // Class 0: Normal (trained, MIT-BIH DS1)
+            // Kelas 0: Normal (terlatih MIT-BIH DS1)
             5'b0_0000: get_fc_weight =   -8'sd1;
             5'b0_0001: get_fc_weight =  -8'sd62;
             5'b0_0010: get_fc_weight =  -8'sd50;
@@ -141,7 +116,7 @@ package ecg_weights_pkg;
             5'b0_1101: get_fc_weight =   8'sd62;
             5'b0_1110: get_fc_weight =  -8'sd53;
             5'b0_1111: get_fc_weight =  -8'sd83;
-            // Class 1: Arrhythmia (trained, MIT-BIH DS1)
+            // Kelas 1: Aritmia (terlatih MIT-BIH DS1)
             5'b1_0000: get_fc_weight =   8'sd34;
             5'b1_0001: get_fc_weight =   8'sd55;
             5'b1_0010: get_fc_weight =   8'sd48;
@@ -162,9 +137,7 @@ package ecg_weights_pkg;
         endcase
     endfunction
 
-    // ---------------------------------------------------------
-    // Layer 2 Fully Connected Constant Biases (INT32): [class 0..1]
-    // ---------------------------------------------------------
+    // Bias konstanta Fully Connected lapisan 2 (INT32): [kelas 0..1]
     function automatic logic signed [ACC_W-1:0] get_fc_bias(
         input logic class_idx
     );

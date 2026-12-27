@@ -1,5 +1,6 @@
-// Unstalled input only. Python provides 32 signed INT8 bytes per beat on stdin.
-// Output is a text row of class, Normal score and Arrhythmia score for each beat.
+// tb/verify_ds2.cpp — Driver C++ Verilator untuk menguji 49.696 detak DS2 tanpa jeda masukan.
+// Penulis: Dio Al Iqbal Framoko (101032400060)
+
 #include "Vecg_cnn_core.h"
 #include <array>
 #include <cstdint>
@@ -17,12 +18,14 @@ int main(int argc, char **argv) {
         dut.eval();
     };
 
+    // Reset inti selama 2 siklus sebelum mengalirkan detak dari stdin
     dut.start = dut.sample_valid = dut.sample_in = dut.rst_n = 0;
     tick();
     tick();
     dut.rst_n = 1;
     tick();
 
+    // Baca 32 byte INT8 per detak dari stdin, cek latensi tepat 628 siklus, lalu cetak skor ke stdout
     std::array<char, 32> beat{};
     unsigned row = 0;
     while (std::cin.read(beat.data(), beat.size())) {

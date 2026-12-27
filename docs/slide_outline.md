@@ -1,198 +1,281 @@
-# Panduan presentasi dan demo
+# Panduan presentasi dan naskah (25 slide, 3 blok berurutan Dio → Firdaus → Mahesa)
 
-Panduan ini mengikuti slide asli. Untuk presentasi setelah optimasi ASIC, gunakan [catatan revisi slide 10–14 dan A9–A10](slide_50mhz.md).
+[Google Slides](https://docs.google.com/presentation/d/1bpnGuKjPkrBaUMr4p_F2pF7cJDP-qxuwHCLTJeh4dDk/edit) memuat **14 slide utama** (disusun 3 blok berurutan tanpa selang-seling: **Dio Slide 1–5 → Firdaus Slide 6–10 → Mahesa Slide 11–14**) dan **11 slide cadangan** (Slide 15–25) untuk tanya jawab. Naskah di bawah selaras 100% dengan catatan pembicara di Google Slides dan `Naskah-APSISDIG.pdf`.
 
-[Google Slides](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit) memuat 14 slide utama dan 10 slide cadangan untuk tanya jawab. Alokasi 14 menit mencakup demonstrasi. Waktu tanya jawab terpisah.
+| Slide | Bagian | Pemateri | Judul slide |
+|---:|---|---|---|
+| 1 | Utama | Dio | Akselerator 1D-CNN INT8 untuk klasifikasi detak jantung dari sinyal EKG |
+| 2 | Utama | Dio | Latar belakang dan tujuan |
+| 3 | Utama | Dio | Spesifikasi dan batasan sistem |
+| 4 | Utama | Dio | Data EKG dan model acuan |
+| 5 | Utama | Dio | Kinerja 1D-CNN INT8 pada data uji DS2 |
+| 6 | Utama | Firdaus | Arsitektur inti 1D-CNN |
+| 7 | Utama | Firdaus | Kendali FSM dan waktu inferensi |
+| 8 | Utama | Firdaus | Verifikasi rancangan RTL |
+| 9 | Utama | Firdaus | Implementasi fisik ASIC |
+| 10 | Utama | Firdaus | Perbaikan pewaktuan Sky130a |
+| 11 | Utama | Mahesa | Implementasi pada FPGA DE1-SoC |
+| 12 | Utama | Mahesa | Perbandingan FPGA dan ASIC |
+| 13 | Utama | Mahesa | Demo dan pembagian tugas |
+| 14 | Utama | Mahesa | Kesimpulan dan saran |
+| 15 | Cadangan | Dio | Keluaran kelas Normal |
+| 16 | Cadangan | Dio | Keluaran kelas Aritmia |
+| 17 | Cadangan | Dio | Perintah baru setelah inferensi selesai |
+| 18 | Cadangan | Dio | Perintah mulai saat inti sibuk |
+| 19 | Cadangan | Dio | Jeda saat pemuatan sampel |
+| 20 | Cadangan | Dio | Pemulihan setelah reset asinkron |
+| 21 | Cadangan | Firdaus | Jalur kritis pada FPGA dan Sky130a |
+| 22 | Cadangan | Mahesa | Pembacaan pencacah pada DE1-SoC |
+| 23 | Cadangan | Firdaus | Pewaktuan Sky130a pada 50 MHz |
+| 24 | Cadangan | Firdaus | Pewaktuan IHP dan daya kedua inti ASIC |
+| 25 | Cadangan | Dio | Pelatihan dan validasi 1D-CNN |
 
-| Slide | Mulai | Durasi | Pemateri | Pokok bahasan |
-|---:|---:|---:|---|---|
-| 1 | 00:00 | 00:20 | Mahesa | Pertanyaan pembuka |
-| 2 | 00:20 | 00:40 | Mahesa | Satu inti untuk FPGA dan dua teknologi ASIC |
-| 3 | 01:00 | 00:45 | Mahesa | Target inferensi pada segmen siap pakai |
-| 4 | 01:45 | 01:30 | Dio | Akurasi INT8 mencapai 86,37% dari target 90% |
-| 5 | 03:15 | 01:00 | Firdaus | Satu MAC menghitung konvolusi dan skor kelas |
-| 6 | 04:15 | 01:00 | Dio | Enam state mengatur 628 siklus tanpa jeda |
-| 7 | 05:15 | 01:00 | Dio | Kelas dan kedua skor cocok pada 289 vektor |
-| 8 | 06:15 | 00:45 | Mahesa | Wrapper DE1-SoC mengirim 32 sampel per detak |
-| 9 | 07:00 | 00:45 | Mahesa | DE1-SoC memenuhi 50 MHz di empat kondisi |
-| 10 | 07:45 | 01:00 | Firdaus | Optimasi Sky130a menurunkan daya maksimum |
-| 11 | 08:45 | 01:00 | Firdaus | Sky130a memenuhi setup dan hold di 6 dari 9 kondisi |
-| 12 | 09:45 | 01:00 | Firdaus | Hasil pada target 50 MHz |
-| 13 | 10:45 | 02:30 | Mahesa dan Firdaus | Demo langsung dan pembacaan hasil fisik |
-| 14 | 13:15 | 00:45 | Firdaus | Hasil utama dan batas rancangan |
+## Naskah pembicara — Slide utama (1–14)
 
-## Sebelum memulai
+### 1. Akselerator 1D-CNN INT8 untuk klasifikasi detak jantung dari sinyal EKG
 
-- Muat [bitstream DE1-SoC](../fpga/output_files/de1_soc_ecg.sof) dan ikuti [langkah pengujian](../fpga/board_test.md). Untuk simulasi interaktif, jalankan `bash fpga/sim/demo.sh` dari akar repo.
-- Buka [GDSII Sky130a](../librelane/signoff_sky130a/ecg_cnn_core.gds) di KLayout, [detail sel](images/sky130a_detail.png), [ringkasan STA](../librelane/signoff_sky130a/sta_postpnr_summary.rpt), [batas fanout Sky130a](../librelane/signoff_sky130a/checks_nom.rpt) dan [batas fanout IHP](../librelane/signoff_ihp_sg13g2/checks_nom.rpt).
-- Siapkan video cadangan lokal dari paket penyerahan dan [hasil verifikasi](evidence/regression.txt). Tekan KEY1 hanya setelah pilihan detak stabil.
+**Dio**
 
-## Catatan pemateri
+Assalamu’alaikum, Pak Hasbi. Saya Dio. Hari ini saya bersama Firdaus dan Mahesa akan mempresentasikan tugas besar kami tentang klasifikasi detak jantung dari sinyal EKG.
 
-### 1. Pertanyaan pembuka
+Kami membuat rangkaian digital untuk menjalankan model CNN satu dimensi. Kami mengujinya di papan FPGA, lalu membuat tata letaknya untuk dua teknologi ASIC, yaitu Sky130a dan IHP.
 
-**Mahesa · 20 detik**
+### 2. Latar belakang dan tujuan
 
-Bisakah satu inti yang sama memproses segmen EKG pada FPGA dan dua teknologi ASIC? Kami menguji DE1-SoC, Sky130a sebagai target utama dan IHP SG13G2 sebagai pembanding. Kami membedakan kinerja model dari kesesuaian hasil perangkat keras.
+**Dio**
 
-### 2. Satu inti untuk FPGA dan dua teknologi ASIC
+Ini dua contoh detak yang nanti muncul di video. Yang biru adalah detak normal dan yang merah adalah aritmia. Coba kita lihat bagian setelah puncak. Di contoh ini, garis merah turun lebih dalam sebelum naik lagi. Model kami belajar mengenali pola seperti ini dari banyak contoh detak.
 
-**Mahesa · 40 detik**
+Kenapa kami ingin memprosesnya di perangkat? Kalau yang kita perlukan hanya hasil klasifikasi tiap detak, perangkat bisa mengirim hasilnya saja. Jadi, seluruh rekaman tidak harus dikirim setiap saat.
 
-Kami memakai EKG satu kanal dari MIT-BIH. Anotasi tersedia per detak sehingga kami dapat menilai model terhadap label acuan. Lima baris di kanan sesuai Tabel 1.1. Kami memilih menggunakan satu unit MAC dan menyimpan fitur dalam register. Komponen khusus papan berada di luar inti agar sumber RTL yang sama dapat digunakan kembali.
+Tujuan kami adalah membuat satu inti yang bisa membedakan detak normal dan aritmia dengan sumber daya yang terbatas.
 
-### 3. Target inferensi pada segmen siap pakai
+### 3. Spesifikasi dan batasan sistem
 
-**Mahesa · 45 detik**
+**Dio**
 
-Satu segmen berisi 32 sampel INT8 yang sudah siap. Beban akuisisi, pencarian puncak R, penyaringan dan normalisasi belum termasuk. Pada 200 detak per menit, interval 300 ms setara dengan sekitar 23.885 kali anggaran inti 12,56 mikrodetik. Target FR-05 menggabungkan akurasi model 90% dan kesesuaian RTL dengan acuan INT8 pada semua vektor.
+Kami mulai dari satu detak yang sudah dipotong menjadi tiga puluh dua sampel. Jadi, pengambilan sinyal dari sensor dan pencarian puncak detak masih di luar rangkaian ini.
 
-### 4. Akurasi INT8 mencapai 86,37% dari target 90%
+Untuk satu detak, inti menghitung dua skor. Skor yang lebih tinggi menentukan kelas keluarannya. Kami punya dua target yang kami periksa secara terpisah. Pertama, akurasi model minimal sembilan puluh persen pada data uji. Kedua, rangkaian harus bekerja di lima puluh megahertz, atau dua puluh nanodetik per siklus. Karena sasarannya perangkat portabel, kami memprioritaskan daya rendah dan ukuran rangkaian yang kecil.
 
-**Dio · 90 detik**
+Selanjutnya, saya jelaskan bagaimana kami menyiapkan data dan model acuannya.
 
-Sinyal MLII 360 Hz difilter lalu didesimasi ke 90 Hz. Ambil 12 sampel sebelum indeks anotasi yang dibulatkan, satu di indeks, dan 19 sesudahnya. Pembagian mengikuti de Chazal dkk. (2004), DOI 10.1109/TBME.2004.827359. Rekaman 201 dan 202 berasal dari satu orang. Jika 202 dikeluarkan dari DS2, akurasi menjadi 85,87% dan sensitivitas 54,36% pada 47.560 detak.
+### 4. Data EKG dan model acuan
 
-Akurasi FP32 86,27%. Strategi selalu Normal mencapai 89,04% tetapi sensitivitasnya nol. INT8 mendeteksi 2.946 aritmia dengan 4.274 alarm salah. Recall S pada FP32 pun hanya 6,48%. Paket RTL berisi parameter arsitektur, bobot, bias dan konstanta skala. Berkas uji berada di tb/vectors. ROM berasal dari demo16.csv dan pasangannya demo16_info.csv.
+**Dio**
 
-A7 memisahkan uji kesesuaian RTL dari akurasi DS2.
+Kami memakai rekaman EKG dari MIT-BIH. Setiap detak sudah punya anotasi, jadi kami tahu posisi detak dan kelas acuannya. Setelah menyaring sinyal, kami turunkan laju sampelnya dari tiga ratus enam puluh menjadi sembilan puluh sampel per detik.
 
-### 5. Satu MAC menghitung konvolusi dan skor kelas
+Kami ambil dua belas sampel sebelum titik anotasi, satu tepat di titik itu, dan sembilan belas sesudahnya. Jadi, ada tiga puluh dua sampel untuk satu detak.
 
-**Firdaus · 60 detik**
+Dari kelompok DS1, kami pakai delapan belas rekaman untuk melatih model dan empat untuk validasi. Setelah pelatihan, kami ubah bobotnya ke bilangan bulat delapan bit. Model Python versi ini menjadi acuan untuk mengecek perhitungan rangkaian. Akurasi kami uji pada rekaman di DS2.
 
-Ikuti lintasan dari buffer masukan ke MAC, penskalaan, lalu pooling. Satu MAC melayani empat filter dengan lima tap. Faktor skala riil 0,005701464 didekati 47.827 dibagi dua pangkat 23. Setelah pembulatan dan ReLU, nilai terbatas pada 0 sampai 127. Penyimpanan fitur turun dari 896 ke 128 bit. Tambahan 8 bit dipakai untuk maksimum berjalan. Lapisan akhir memakai kembali MAC dan membandingkan dua skor INT32.
+Sebelum masuk ke perancangan rangkaian, mari kita lihat dulu hasil pengujian akurasi model INT8 ini pada data uji DS2.
 
-### 6. Enam state mengatur 628 siklus tanpa jeda
+### 5. Kinerja 1D-CNN INT8 pada data uji DS2
 
-**Dio · 60 detik**
+**Dio**
 
-Sinyal ready, busy, dan done ditentukan oleh state. LOAD hanya menerima data saat valid. Start saat busy diabaikan, sedangkan DONE dapat langsung kembali ke LOAD. Setelah MAC terakhir, satu siklus menyelesaikan pooling dan satu siklus terakhir FC menyimpan skor. Hitungan 628 mencakup tepi start. Selang antartepi adalah 627 periode atau 12,54 mikrodetik. Uji 64.907 dan 64.908 jeda menunjukkan nilai 65.535 lalu nol tanpa perubahan skor.
+Dari hampir lima puluh ribu detak yang kami uji, model mengklasifikasikan delapan puluh enam koma tiga tujuh persen dengan benar. Target kami sembilan puluh persen.
 
-### 7. Kelas dan kedua skor cocok pada 289 vektor
+Kenapa akurasinya bisa setinggi itu, padahal masih banyak aritmia yang terlewat? Hampir sembilan dari sepuluh detak di DS2 itu normal. Model mengenali sekitar sembilan puluh persen di antaranya. Itu yang ditunjukkan oleh spesifisitas.
 
-**Dio · 60 detik**
+Sekarang lihat batang merah dan baris aritmia di tabel. Dari lima ribu empat ratus empat puluh lima detak aritmia, model mengenali dua ribu sembilan ratus empat puluh enam. Jadi, sensitivitasnya sekitar lima puluh empat persen.
 
-Icarus 13.0 dan Verilator 5.054 meluluskan 755 pemeriksaan unit dan 289 vektor integrasi. Tujuh kasus batas, 12 sintetis, 150 acak, dan 120 MIT-BIH menghasilkan 77 prediksi Normal dan 212 Aritmia. Dari 120 detak beranotasi, 31 kesalahan model ikut direproduksi. Verilator memantau 184.982 siklus dan Icarus 184.904 akibat jeda acak. Jejak menunjukkan enam state, 11 transisi normal, serta reset dan pemulihan. Lint nol peringatan hanya untuk inti. LibreLane mencatat 446 dan 106 pesan TIMESCALEMOD pada stub pustaka Sky130a dan IHP.
+Kalau kita lihat dari sisi prediksi, dari seratus detak yang ditandai sebagai aritmia, hanya sekitar empat puluh satu yang memang aritmia. Itu yang disebut presisi. Kalau kita beri bobot yang sama untuk kedua kelas, akurasi berimbangnya tujuh puluh dua koma dua dua persen.
 
-Buka A1–A2 untuk kedua kelas. A3–A6 menunjukkan mulai ulang, perintah saat sibuk, jeda masukan dan reset.
+Setelah memahami kinerja model acuan INT8 pada DS2, selanjutnya Firdaus akan menjelaskan rancangan inti 1D-CNN, verifikasi RTL, hingga hasil implementasi dua teknologi ASIC.
 
-### 8. Wrapper DE1-SoC mengirim 32 sampel per detak
+### 6. Arsitektur inti 1D-CNN
 
-**Mahesa · 45 detik**
+**Firdaus**
 
-ROM berisi 16 detak × 32 sampel. Pengirim menyiapkan alamat satu siklus lebih awal. Setelah debounce, KEY[0] mereset PLL. Setelah dilepas, tunggu PLL terkunci dan pelepasan reset inti melewati dua register. SW[3:0] asinkron dan dikecualikan dari analisis waktu. Stabilkan sebelum KEY[1] dan pertahankan sampai selesai. Perubahan pilihan menyembunyikan hasil yang lama pada mode kelas.
+Terima kasih, Dio. Kalau kita ikuti diagramnya dari kiri, sampel masuk ke penyangga, lalu diproses oleh satu unit MAC. Tugas MAC adalah mengalikan sampel dengan bobot, kemudian menjumlahkan hasilnya.
 
-### 9. DE1-SoC memenuhi 50 MHz di empat kondisi
+Sampel dan bobotnya delapan bit. Hasil penjumlahannya kami tampung dalam tiga puluh dua bit. Setelah penskalaan dan ReLU, nilainya berada di rentang nol sampai seratus dua puluh tujuh.
 
-**Mahesa · 45 detik**
+Kami memakai empat filter. Masing-masing menghasilkan dua puluh delapan nilai, jadi totalnya seratus dua belas. Supaya tidak perlu menyimpan semuanya, setiap tujuh nilai langsung kami bandingkan dan hanya nilai terbesarnya yang kami simpan. Dengan cara ini, ruang untuk menyimpan fitur turun dari delapan ratus sembilan puluh enam bit menjadi seratus dua puluh delapan bit.
 
-Pada Slow 85 °C, Fmax 60,96 MHz. Pada Slow 0 °C hasilnya 60,61 MHz. Jalur dari tap_q[2] ke fmap_mem[10][6] memiliki tunda 16,203 ns, termasuk interkoneksi 7,930 ns. Foto memperlihatkan dua keluaran papan. Enam belas detak dari 14 rekaman dipilih karena telah diklasifikasikan benar. Angka ini membuktikan integrasi demo. Akurasi tetap mengacu pada DS2.
+Perhatikan jalur yang kembali ke MAC. Enam belas fitur hasil pooling masuk lagi ke unit yang sama untuk menghitung skor normal dan aritmia. Konsekuensinya, perhitungan harus bergantian, yang diatur oleh FSM pada slide berikutnya.
 
-A8 menampilkan urutan keluaran simulasi. Dua nilai Fmax dibahas di Subbab 6.2. Gambar 6.2(b) memperlihatkan hasil pada 85 °C.
+### 7. Kendali FSM dan waktu inferensi
 
-### 10. Optimasi Sky130a menurunkan daya maksimum
+**Firdaus**
 
-**Firdaus · 60 detik**
+Giliran kerja MAC tadi diatur oleh FSM dengan enam keadaan. Di bagian kiri atas diagram, inti menunggu perintah mulai. Begitu perintah masuk, pencacah mulai dari satu. Lalu inti menerima tiga puluh dua sampel, satu per siklus.
 
-Pada Sky130a, 78 dari 80 tahap dijalankan. RepairDesignPostGRT dan EQY tidak dijalankan. Dua perubahan diterapkan bersama, yaitu strategi DELAY 4 dan optimasi pewaktuan. Riwayat memperlihatkan daya maksimum 21,57 ke 5,34 mW, turun 75,2%. Luas die naik dari 0,119 ke 0,159 mm². Daya tipikal akhir 4,536236 mW dibahas terpisah. Riwayat ini tidak mengisolasi aktivitas glitch. Porsi 21,84% dihitung dari luas sel sekuensial.
+Bagian terlama ada di konvolusi. Empat filter, masing-masing dua puluh delapan posisi dan lima koefisien, memerlukan lima ratus enam puluh operasi. Kami perlu satu siklus lagi untuk menyimpan hasil terakhir.
 
-### 11. Sky130a memenuhi setup dan hold di 6 dari 9 kondisi
+Setelah dua skor dihitung dan dibandingkan, sinyal selesai aktif. Totalnya enam ratus dua puluh delapan siklus. Kalau data masuk tanpa jeda, satu detak selesai dalam dua belas koma lima enam mikrodetik pada lima puluh megahertz.
 
-**Firdaus · 60 detik**
+### 8. Verifikasi rancangan RTL
 
-Periksa tiga kondisi lambat pada 100 °C dan 1,60 V. Pada max_ss, TNS setup −207,541 ns, 140 pelanggaran setup dan 2.149 slew. Fanout 400 per kondisi. Pada kondisi tipikal, tunda CLK ke D 10,951 ns mencakup sekitar 0,562 ns CLK ke Q dan 10,390 ns Q ke D. Slack +8,548 ns setara 87,32 MHz. Daya tipikal dikali 12,56 mikrodetik memberi 56,98 nJ. Daya saat menunggu belum diukur. Isolasi operand tetap membiarkan clock berjalan.
+**Firdaus**
 
-A9 merinci sembilan kondisi Sky130a.
+Bagaimana kami tahu kalau rangkaiannya menghitung dengan benar? Pertama, kami uji tiap bagian secara terpisah. Setelah itu, kami masukkan sampel yang sama ke model Python dan ke simulasi rangkaian yang kami tulis dalam SystemVerilog. Program uji membandingkan kedua skor sampai ke setiap bit, lalu membandingkan kelasnya.
 
-### 12. Hasil pada target 50 MHz
+Misalnya, kelasnya sama-sama normal, tetapi salah satu skornya berbeda satu angka. Kasus seperti itu tetap kami nyatakan gagal.
 
-**Firdaus · 60 detik**
+Seluruh dua ratus delapan puluh sembilan kasus integrasi cocok. Kami juga mengulang perbandingan ini untuk hampir lima puluh ribu detak di DS2 dengan Verilator. Hasilnya tetap sama. Artinya, seluruh hasil klasifikasi model Python pada DS2 tadi direproduksi secara identik oleh rangkaian RTL. Berikutnya kita lihat hasil implementasi fisiknya pada dua teknologi ASIC.
 
-Setup dan hold memenuhi 50 MHz pada empat kondisi FPGA, enam dari sembilan Sky130a, dan tiga IHP. Nilai Fmax pada kondisi tipikal dan lambat tidak langsung sebanding. Pada IHP, 77 dari 80 tahap dijalankan. RepairDesignPostGRT, EQY, dan ResizerTimingPostGRT tidak dijalankan. Pada kondisi cepat, 464 pelanggaran hold sebelum penempatan dan perutean hilang setelahnya. Jalur lambat dari tap_q[1] ke fmap_mem[5] mencapai +2,8351 ns. IHP mencatat 521 pelanggaran fanout per kondisi dengan batas efektif 8 pada laporan tipikal. Luas die Sky130a 0,159 mm² dan IHP 0,238 mm².
+### 9. Implementasi fisik ASIC
 
-A10 merinci tiga kondisi IHP dan contoh pelanggaran fanout.
+**Firdaus**
 
-### 13. Demo langsung dan pembacaan hasil fisik
+Untuk ASIC, kami ambil enam berkas RTL inti yang sama, tanpa modul khusus papan. Kami jalankan LibreLane dua kali, masing-masing untuk Sky130a dan IHP.
 
-**Mahesa dan Firdaus · 150 detik**
+Di sebelah kanan terlihat hasil tata letak yang kami buka di KLayout. Jumlah flip-flop keduanya sama karena data yang perlu disimpan juga sama. Sebagai contoh, tiga puluh dua sampel dengan lebar delapan bit sudah memakai dua ratus lima puluh enam flip-flop.
 
-Mahesa, 75 detik. Gunakan papan dengan berkas SOF yang disertakan. Jika memakai simulasi langsung, jalankan bash fpga/sim/demo.sh dari akar repo. Masukkan 0, 15, 16, 17, lalu 99. Tunjukkan nor, Arr, 0274 dan reset. Simulasi menjalankan wrapper dan inti RTL, dengan model PLL dan debounce lebih singkat. Rekaman MP4 adalah cadangan.
+Jumlah sel totalnya berbeda karena tiap pustaka menyediakan pilihan gerbang yang berbeda. DRC memeriksa geometri jalur, sedangkan LVS memeriksa apakah sambungannya sesuai dengan rancangan. Keduanya lulus pada dua teknologi ini. Setelah itu kami periksa apakah datanya juga tiba tepat waktu.
 
-Firdaus, 75 detik. Buka librelane/signoff_sky130a/ecg_cnn_core.gds dan perbesar sel serta jaringan catu. Tunjukkan manufacturability.rpt, metrics.json, sta_postpnr_summary.rpt dan checks_nom.rpt. Bandingkan dengan signoff_ihp_sg13g2. Jelaskan mengapa DRC dan LVS bisa lulus saat setup, slew atau fanout melampaui batas.
+### 10. Perbaikan pewaktuan Sky130a
 
-Buka A8 jika papan tidak tersedia. Jelaskan bahwa hasil penghitung di sana berasal dari simulasi.
+**Firdaus**
 
-### 14. Hasil utama dan batas rancangan
+Di tabel ini, coba kita lihat baris margin setup. Data harus sudah stabil sebelum tepi clock berikutnya. Pada percobaan pertama, data terlambat di tiga dari sembilan kondisi uji Sky130a. Di kondisi terburuk, keterlambatannya hampir dua nanodetik. Itu sebabnya marginnya negatif.
 
-**Firdaus · 45 detik**
+Masalah lainnya, ada keluaran yang terhubung ke terlalu banyak masukan sekaligus. Itu yang disebut pelanggaran fanout. Kami membagi beban clock ke beberapa cabang lewat penyangga dan memperkuat penggerak di jalur yang lambat. Kami juga membatasi pemasangan dioda pada jalur yang memerlukannya.
 
-Inti yang sama bekerja pada tiga implementasi. Target akurasi belum tercapai. Prioritas model adalah sensitivitas kelompok S. Prioritas fisik adalah setup dan slew Sky130a serta fanout kedua teknologi. Pipeline dan penyangga tambahan masih perlu diuji.
+Setelah perbaikan, data tiba sekitar satu koma tiga nanodetik sebelum batas waktunya. Waktu transisi sinyal, atau slew, dan fanout juga sudah memenuhi batas di semua kondisi. Luas cip tetap sama, tetapi jaringan clock memakai lebih banyak daya. Estimasi daya total inti naik sekitar tujuh belas koma enam persen.
 
-Jika ditanya tentang 289/289, bandingkan acuan INT8 dengan anotasi. Jika ditanya tentang baterai, jelaskan bahwa energi aktif adalah estimasi tanpa pengukuran idle. ROM memuat 16 detak × 32 sampel. Validasi klinis dan sensor kontinu berada di luar cakupan.
+Selain dua rancangan ASIC tadi, inti RTL yang sama juga kami uji langsung pada papan FPGA. Selanjutnya, Mahesa akan memaparkan implementasi DE1-SoC, perbandingan ketiganya, video demo, dan kesimpulan.
 
-Akhiri presentasi utama di sini. Gunakan A1–A10 hanya untuk menjawab pertanyaan.
+### 11. Implementasi pada FPGA DE1-SoC
 
-## Slide cadangan untuk tanya jawab
+**Mahesa**
 
-A1–A10 terdapat pada halaman 15–24 PDF presentasi. Buka halaman yang sesuai dengan pertanyaan penguji. Seluruh cuplikan dapat ditelusuri lewat [galeri bukti](evidence/README.md) dan Lampiran F pada laporan.
+Terima kasih, Firdaus. Di papan DE1-SoC, kami menambahkan modul khusus untuk membaca sakelar dan tombol, mengambil data dari ROM, lalu menampilkan hasilnya. Bagian ini kami pisahkan supaya inti CNN tetap bisa kami gunakan untuk ASIC.
 
-### [A1. Keluaran Normal pada siklus ke-628](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_01)
+Foto kiri menunjukkan detak nomor nol dengan hasil normal. Di sebelah kanan, detak nomor lima belas menghasilkan aritmia. Enam belas detak di ROM sengaja kami pilih dari contoh yang prediksinya benar. Jadi, yang kami cek di papan adalah apakah data masuk dan hasilnya tampil sesuai acuan.
 
-**Dio · Tanya jawab · Gambar F.5**
+Semua contoh tadi tampil sesuai acuan dan kelima uji kendali juga lulus. Menurut laporan Quartus, di kondisi paling lambat pun rangkaian masih bisa bekerja di atas enam puluh megahertz. Mari kita bandingkan hasil FPGA ini dengan kedua rancangan ASIC pada target lima puluh megahertz.
 
-Baca kursor merah di Surfer pada 2.191.690 ns. Ketika done aktif, pred_class bernilai 0. Vektor 171 berasal dari rekaman 117. Skor dibaca sebagai INT32 bertanda.
+### 12. Perbandingan FPGA dan ASIC
 
-### [A2. Keluaran Aritmia pada siklus ke-628](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_02)
+**Mahesa**
 
-**Dio · Tanya jawab · Gambar F.6**
+Kalau kita bandingkan pada frekuensi yang sama, ketiganya memenuhi target lima puluh megahertz. Jumlah kondisi ujinya berbeda karena model yang tersedia untuk setiap teknologi juga berbeda.
 
-Vektor 229 berasal dari rekaman 221. Pada 2.930.890 ns, pred_class berubah menjadi 1 saat done aktif. Kedua kelas membutuhkan jumlah siklus yang sama tanpa jeda.
+Pada FPGA, jalur kritis melewati dua blok DSP. Pada Sky130a, rangkaian memakai sel standar untuk menghitung penskalaan dan memilih nilai maksimum.
 
-### [A3. Perintah baru setelah inferensi selesai](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_03)
+Setelah perutean, kami juga memeriksa fungsi kedua ASIC lewat simulasi tanpa memasukkan waktu tunda sel dan jalur. Kelas, skor, dan jumlah siklusnya sesuai dengan RTL untuk seluruh dua ratus delapan puluh sembilan kasus. Waktu tundanya kami periksa terpisah lewat analisis pewaktuan statis.
 
-**Dio · Tanya jawab · Gambar F.7**
+Untuk energi, kami kalikan estimasi daya tipikal inti dengan waktu satu inferensi tanpa jeda. Hasilnya sekitar enam puluh tujuh nanojoule per detak untuk Sky dan delapan puluh sembilan untuk IHP. Daya FPGA belum kami ukur, jadi belum bisa kami bandingkan.
 
-Pada 12.870 ns, pengendali berpindah dari DONE (5) ke LOAD (1) setelah menerima start. Tunjukkan perubahan done, busy dan sample_ready, lalu lihat pencacah mulai lagi dari 1.
+Selanjutnya, saya akan memutar video pengujian langsung pada papan DE1-SoC.
 
-### [A4. Inti mengabaikan perintah saat sibuk](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_04)
+### 13. Demo dan pembagian tugas
 
-**Dio · Tanya jawab · Gambar F.8**
+**Mahesa**
 
-Pada 15.550 ns, start aktif ketika busy bernilai satu. Pengendali tetap di CONV_POOL (2). Bandingkan dengan transisi pada A3.
+Di video ini, dua digit paling kiri menunjukkan nomor detak. Coba perhatikan tulisan di sebelah kanannya saat kami mengganti detak. Saya putar videonya dulu, Pak.
 
-### [A5. Sembilan siklus jeda memperpanjang inferensi](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_05)
+Tadi, saat kami memilih detak nomor satu, muncul tulisan nor untuk normal. Begitu pilihannya berubah, hasil sebelumnya hilang. Pada detak nomor lima belas, muncul tulisan Arr untuk aritmia.
 
-**Dio · Tanya jawab · Gambar F.9**
+Untuk pembagian tugas, saya menangani integrasi dan pengujian papan. Dio menyiapkan model acuan, merancang pengendali, dan menguji RTL. Firdaus merancang jalur data dan mengerjakan implementasi fisik kedua ASIC.
 
-Pada 25.630 ns, kursor merah menunjukkan sample_ready aktif dan sample_valid rendah. Nilai accepted tetap 2 saat pencacah siklus bertambah. Testbench mencatat sembilan siklus jeda pada vektor 2.
+### 14. Kesimpulan dan saran
 
-### [A6. Inferensi selesai setelah reset asinkron](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_06)
+**Mahesa**
 
-**Dio · Tanya jawab · Gambar F.10**
+Dari tujuh kebutuhan yang kami tetapkan di laporan, enam sudah terpenuhi. Inti yang sama bisa kami gunakan di FPGA dan kedua rancangan ASIC. Ketiganya memenuhi target lima puluh megahertz, dan hasil perhitungan rangkaian cocok dengan model acuan.
 
-Lihat awal reset pada Gambar 6.1(b) di laporan. Inti menerima perintah baru pada 3.685.630 ns. Pada 3.698.170 ns, accepted bernilai 32, cycle_count mencapai 628, done aktif dan errors bernilai nol.
+Yang masih perlu kami perbaiki adalah kemampuan model mengenali aritmia. Langkah pertama yang ingin kami coba adalah membandingkan beberapa bobot untuk kelas aritmia saat pelatihan, lalu melihat apakah jumlah detak yang terlewat berkurang tanpa terlalu banyak menambah alarm palsu.
 
-### [A7. Verifikasi RTL pada 49.696 detak DS2](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_07)
+Kami juga ingin mengukur berapa banyak daya yang terpakai selama inti menunggu detak berikutnya.
 
-**Dio · Tanya jawab · Gambar F.4**
+Sekian presentasi dari kami. Terima kasih, Pak Hasbi. Kami siap menjawab pertanyaan.
 
-Verilator dan NumPy menghasilkan kelas serta dua skor INT32 yang identik untuk 49.696 detak dari 22 rekaman. Pada slide 4, pembandingnya adalah anotasi DS2. Sebanyak 2.499 detak Aritmia terlewat dan 4.274 detak Normal salah ditandai. Sensitivitasnya 54,10%.
+## Naskah pembicara — Slide cadangan (15–25)
 
-### [A8. Simulasi tampilan penghitung DE1-SoC](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_08)
+### 15. Keluaran kelas Normal
 
-**Mahesa · Tanya jawab · Gambar F.13**
+**Dio · Tanya jawab**
 
-Jalankan bash fpga/sim/demo.sh. Masukkan 0, 15, 16, 17, lalu 99. Tunjukkan urutan nor, Arr, 0274 dan ---- pada simulasi. Foto papan ada di slide 9. Lihat hasil TimeQuest pada 85 °C di Gambar 6.2(b).
+Garis merah menandai saat hasilnya bisa dibaca. Di sini pencacah menunjukkan enam ratus dua puluh delapan dan sinyal done sudah aktif.
 
-### [A9. Tiga kondisi lambat Sky130a gagal memenuhi setup](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_09)
+Skor normal bernilai empat ribu dua ratus tujuh puluh enam, sedangkan skor aritmia negatif empat ribu delapan ratus empat puluh sembilan. Karena skor normal lebih besar, keluaran kelas bernilai nol. Kami juga memeriksa nilai kedua skor itu terhadap hasil Python.
 
-**Firdaus · Tanya jawab · Gambar F.16**
+### 16. Keluaran kelas Aritmia
 
-Baca baris nom_ss, min_ss dan max_ss pada kolom Setup Worst Slack. Kondisi max_ss mencatat 140 pelanggaran setup dan 2.149 pelanggaran slew. Semua kondisi memenuhi hold. Sky130a menjalankan 78 dari 80 tahap.
+**Dio · Tanya jawab**
 
-### [A10. IHP memenuhi pewaktuan di tiga kondisi](https://docs.google.com/presentation/d/1Zo-T_9ZlMG2FJzepob8oXaZ7cLwUAEZvT7X6-gWyAmU/edit#slide=id.aps_back_10)
+Di contoh ini, skor aritmia lebih besar, yaitu tujuh ribu dua ratus delapan, sedangkan skor normalnya negatif. Jadi, keluaran kelas berubah menjadi satu.
 
-**Firdaus · Tanya jawab · Gambar F.18**
+Waktu selesainya tetap sama dengan contoh normal. Penyebabnya, kedua skor selalu dihitung sampai selesai, apa pun kelas yang akhirnya dipilih.
 
-Kelonggaran setup terendah IHP adalah +2,8351 ns. Pin clkbuf_leaf_20_clk/X menggerakkan 31 beban dengan batas 8. DRC dan LVS lulus pada kedua teknologi. IHP menjalankan 77 dari 80 tahap.
+### 17. Perintah baru setelah inferensi selesai
+
+**Dio · Tanya jawab**
+
+Di sini kami mengirim perintah berikutnya saat pengendali sudah berada di keadaan selesai. Pada tepi clock berikutnya, pengendali langsung masuk ke tahap pemuatan data dan pencacah mulai lagi dari satu.
+
+Jadi, dua detak bisa diproses berurutan tanpa harus mereset rangkaian di antaranya.
+
+### 18. Perintah mulai saat inti sibuk
+
+**Dio · Tanya jawab**
+
+Pada bagian yang ditandai garis merah, sinyal start aktif saat inti masih menghitung konvolusi. Sinyal penerimaan perintah tetap rendah. Pencacah juga terus naik dan tidak kembali ke satu.
+
+Dengan begitu, kalau tombol mulai ditekan lagi saat proses masih berjalan, perhitungan detak yang sedang berlangsung tetap selesai.
+
+### 19. Jeda saat pemuatan sampel
+
+**Dio · Tanya jawab**
+
+Saat garis merah memotong sinyal, inti siap menerima data, tetapi pengirim belum menyediakan sampel yang valid. Jumlah sampel yang sudah diterima tetap dua, sementara pencacah waktu terus berjalan.
+
+Di seluruh pengujian ini ada sembilan siklus jeda. Jadi, prosesnya selesai dalam enam ratus tiga puluh tujuh siklus. Kedua skor tetap sama karena urutan sampelnya tidak berubah.
+
+### 20. Pemulihan setelah reset asinkron
+
+**Dio · Tanya jawab**
+
+Kami memberi reset saat inferensi masih berlangsung. Hasil sementara dibuang dan pengendali kembali menunggu perintah baru.
+
+Gambar ini menunjukkan akhir proses setelah kami mulai lagi. Inti menerima tiga puluh dua sampel lengkap dan selesai dalam enam ratus dua puluh delapan siklus. Program uji tidak menemukan perbedaan skor ataupun kelas.
+
+### 21. Jalur kritis pada FPGA dan Sky130a
+
+**Firdaus · Tanya jawab**
+
+Untuk FPGA, kami menelusuri jalur dari pencacah koefisien sampai ke register fitur pada suhu delapan puluh lima derajat Celsius. Dua blok DSP menangani perkalian dalam proses penskalaan. Hampir setengah tundanya berasal dari jalur penghubung.
+
+Pada kondisi tipikal Sky130a, jalur terpanjang berawal di register akumulator dan berakhir di register fitur. OpenSTA mencatat tunda sekitar sembilan koma empat empat nanodetik dari clock register awal sampai masukan register akhir. Karena suhu dan kondisi analisisnya berbeda, kami memakai nilai ini untuk menelusuri sumber tunda di masing-masing rangkaian.
+
+### 22. Pembacaan pencacah pada DE1-SoC
+
+**Mahesa · Tanya jawab**
+
+Angka nol dua tujuh empat di sini memakai heksadesimal. Kalau dikonversi ke desimal, dua kali dua ratus lima puluh enam, ditambah tujuh kali enam belas, ditambah empat, hasilnya enam ratus dua puluh delapan.
+
+Ini cuplikan simulasi antarmuka. Pada pengujian papan, kami menggeser sakelar nomor sembilan untuk membaca pencacah yang sama. Video tadi memperlihatkan perubahan kelas, sedangkan angka pencacah kami periksa secara terpisah.
+
+### 23. Pewaktuan Sky130a pada 50 MHz
+
+**Firdaus · Tanya jawab**
+
+Di tabel ini, tiap baris mewakili kombinasi kondisi transistor, tegangan, suhu, dan karakteristik jalur. Nilai setup terkecil ada pada kondisi lambat di seratus derajat Celsius. Artinya, data yang baru masih sempat stabil sekitar satu koma tiga nanodetik sebelum batasnya.
+
+Untuk hold, nilai terkecil justru ada di kondisi cepat. Data lama harus bertahan cukup lama sesudah tepi clock. Margin keduanya positif, dan di sembilan kondisi tidak ada pelanggaran waktu transisi, kapasitansi, maupun jumlah beban.
+
+### 24. Pewaktuan IHP dan daya kedua inti ASIC
+
+**Firdaus · Tanya jawab**
+
+Untuk IHP ada tiga kondisi uji. Pada kondisi cepat, sebelum penempatan dan perutean, ada empat ratus enam puluh empat pelanggaran hold. Setelah perutean, margin hold terendah menjadi positif sekitar nol koma empat belas nanodetik.
+
+Komponen internal sel menyumbang lebih dari separuh daya pada kedua inti. Kalau kita kelompokkan menurut fungsi sel, logika kombinasional memakai daya paling besar. Tegangan tipikalnya berbeda, yaitu satu koma delapan volt untuk Sky dan satu koma dua volt untuk IHP. Karena itu, angka ini hanya menggambarkan kedua implementasi pada kondisi masing-masing.
+
+### 25. Pelatihan dan validasi 1D-CNN
+
+**Dio · Tanya jawab**
+
+Kami membagi data DS1 menjadi delapan belas rekaman untuk melatih model dan empat rekaman untuk validasi. Satu epoch berarti model sudah memproses seluruh data latih satu kali.
+
+Garis biru kita baca di sumbu kiri. Galat pada data latih turun cukup tajam di awal, lalu makin landai. Sekarang lihat garis jingga di sumbu kanan. Akurasi berimbang pada data validasi mencapai puncaknya sekitar epoch ketujuh, lalu berfluktuasi meskipun galat latih masih turun.
+
+Itu sebabnya kami menyimpan bobot saat akurasi berimbang pada data validasi paling tinggi. Bobot itu kemudian kami ubah ke INT8 dan kami uji pada DS2.
+
+Ada satu keterbatasan dalam pembagian datanya. Rekaman dua ratus satu di DS1 dan dua ratus dua di DS2 berasal dari orang yang sama. Saat kami keluarkan rekaman dua ratus dua dari pengujian, akurasi turun dari delapan puluh enam koma tiga tujuh menjadi delapan puluh lima koma delapan tujuh persen.

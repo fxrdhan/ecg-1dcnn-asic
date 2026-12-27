@@ -1,38 +1,5 @@
-// =============================================================================
-// File        : fpga/sim/tb_de1_soc_wrapper.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : Self-checking testbench for fpga/de1_soc_wrapper.sv.
-//               For each of the 16 ROM beats it presses a bouncing KEY[1],
-//               then checks:
-//                 - exactly one start pulse reaches the core (bounces and a
-//                   second press while busy are filtered out)
-//                 - the 32 samples of the selected beat arrive in order, one
-//                   per cycle with no gaps
-//                 - LEDR and HEX0..HEX5 show the expected result, the beat
-//                   number, the cycle-count view (SW[9]) and "----" once SW
-//                   no longer matches the classified beat.
-//                 - with the real core: pred_class, score_normal and
-//                   score_arrhythmia equal the golden model
-//                   (fpga/sim/ecg_demo_expected.hex) and every prediction
-//                   matches the ground-truth label
-//               Then KEY[0]: a glitch shorter than the debounce window must
-//               not reset a running inference; a real bouncy press must
-//               return everything to idle, and the next inference must work.
-//               With +define+STUB_CORE the core is fpga/sim/ecg_cnn_core_stub.sv
-//               (long compute phase, used to test a second press while busy).
-//
-// Run from the repository root (see fpga/README.md):
-//   Real core:
-//   iverilog -g2012 -DSIMULATION -o build/tb_wrap.vvp \
-//       src/ecg_weights_pkg.sv src/ecg_mac.sv src/ecg_input_buf.sv \
-//       src/ecg_conv_pool.sv src/ecg_fc_argmax.sv src/ecg_cnn_core.sv \
-//       fpga/de1_soc_seg7_pkg.sv fpga/de1_soc_pll.sv fpga/de1_soc_debounce.sv \
-//       fpga/ecg_demo_rom.sv fpga/de1_soc_wrapper.sv fpga/sim/tb_de1_soc_wrapper.sv
-//   Stub core: add -DSTUB_CORE and replace the six src/ files with
-//       src/ecg_weights_pkg.sv fpga/sim/ecg_cnn_core_stub.sv
-//   vvp build/tb_wrap.vvp [+vcd]
-// =============================================================================
+// fpga/sim/tb_de1_soc_wrapper.sv — Testbench otomatis wrapper DE1-SoC (16 detak ROM, debounce, reset).
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
@@ -43,7 +10,7 @@ module tb_de1_soc_wrapper;
     localparam LABEL_FILE = "fpga/ecg_demo_labels.mem";
     localparam EXP_FILE   = "fpga/sim/ecg_demo_expected.hex";
 
-    // Active-low 7-segment patterns ({g,f,e,d,c,b,a}, 0 = lit)
+    // Pola 7-segmen aktif-rendah ({g,f,e,d,c,b,a}, 0 = menyala)
     localparam logic [6:0] P_DASH = ~7'b1000000;
     localparam logic [6:0] P_BLNK = ~7'b0000000;
     localparam logic [6:0] P_N    = ~7'b1010100;
@@ -78,13 +45,11 @@ module tb_de1_soc_wrapper;
     ) dut (.*);
 
 `ifdef STUB_CORE
-    // Make the compute phase long enough to press KEY[1] again while busy.
+    // Perpanjang fase hitung stub agar penekanan kedua KEY[1] saat sibuk ikut teruji
     defparam dut.u_core.COMPUTE_CYCLES = 120;
 `endif
 
-    // -------------------------------------------------------------------------
-    // Reference data
-    // -------------------------------------------------------------------------
+    // --- Data acuan ROM dan skor harapan ---
     logic [7:0] rom    [0:511];
     logic       labels [0:15];
     logic [71:0] expected [0:15];   // {pred[7:0], score_normal, score_arrhythmia}
@@ -106,9 +71,7 @@ module tb_de1_soc_wrapper;
 `endif
     end
 
-    // -------------------------------------------------------------------------
-    // Monitors on the core interface
-    // -------------------------------------------------------------------------
+    // --- Pemantau antarmuka inti (jumlah pulsa start, sampel masuk, jeda, dan latensi 628 siklus) ---
     int          errors = 0;
     int          start_pulses;
     int          n_samples;
@@ -118,7 +81,7 @@ module tb_de1_soc_wrapper;
     longint      last_accept_cyc;
 `ifndef STUB_CORE
     longint      start_cyc;
-    // At the first negedge after done, cyc already includes the final edge.
+    // Pada negedge pertama setelah done, cyc sudah mencakup tepi clock terakhir
     always @(posedge dut.clk)
         if (dut.core_start) start_cyc <= cyc;
     always @(posedge dut.done) begin
@@ -151,8 +114,7 @@ module tb_de1_soc_wrapper;
         repeat (n) @(posedge CLOCK_50);
     endtask
 
-    // Bouncy press of KEY[k]: a few glitches shorter than the debounce
-    // window, a solid hold, then a bouncy release.
+    // Simulasikan penekanan tombol KEY[k] berpantulan (glitch pendek -> tahan stabil -> lepas berpantulan)
     task automatic press_key(input int k);
         repeat (3) begin
             KEY[k] = 1'b0; wait_cycles(2);
@@ -170,23 +132,20 @@ module tb_de1_soc_wrapper;
         press_key(1);
     endtask
 
-    // After a KEY[0] press the PLL re-locks (16 cycles in the simulation
-    // model), then the 2-stage reset synchroniser releases the core.
+    // Tunggu PLL terkunci ulang dan sinkronisasi reset 2-FF melepaskan reset inti
     task automatic wait_reset_release();
         wait (LEDR[6] === 1'b1);
         wait_cycles(4);
     endtask
 
-    // -------------------------------------------------------------------------
-    // Stimulus
-    // -------------------------------------------------------------------------
+    // --- Skenario pengujian utama (reset awal, 16 detak ROM, glitch dan reset KEY[0]) ---
     initial begin
         if ($test$plusargs("vcd")) begin
             $dumpfile("tb_de1_soc_wrapper.vcd");
             $dumpvars(0, tb_de1_soc_wrapper);
         end
 
-        // Power-on: KEY[0] held long enough to pass the debouncer, released.
+        // Reset awal: tahan KEY[0] melampaui jendela debounce lalu lepaskan
         KEY = 2'b10;
         wait_cycles(DEBOUNCE + 20);
         check(LEDR[6] === 1'b0, "PLL not held in reset while KEY[0] is pressed");
@@ -213,7 +172,7 @@ module tb_de1_soc_wrapper;
             check(HEX4 === hex_digit[b % 10], $sformatf("beat %0d: HEX4 units digit", b));
 
             press_key1();
-            // Second press while the core is still computing: must be ignored.
+            // Penekanan kedua KEY[1] saat inti masih menghitung harus diabaikan
             check(LEDR[7] === 1'b1, $sformatf("beat %0d: core not busy during second press", b));
             press_key1();
             wait (LEDR[8] === 1'b1);
@@ -263,7 +222,7 @@ module tb_de1_soc_wrapper;
                 check({HEX3, HEX2, HEX1, HEX0} === {P_N, P_O, P_R, P_BLNK},
                       $sformatf("beat %0d: display is not 'nor '", b));
 
-            // Cycle-count view
+            // Tampilan pencacah siklus (SW[9] = 1 -> 0274 hex)
             SW[9] = 1'b1;
             wait_cycles(1);
             cc = dut.cycle_count;
@@ -272,7 +231,7 @@ module tb_de1_soc_wrapper;
                   $sformatf("beat %0d: cycle_count view (cycle_count=%0d)", b, cc));
             SW[9] = 1'b0;
 
-            // Selecting a different beat hides the stale result.
+            // Mengubah pilihan SW[3:0] harus menyembunyikan hasil detak sebelumnya ("----")
             SW[3:0] = 4'(b + 1);
             wait_cycles(1);
             check({HEX3, HEX2, HEX1, HEX0} === {4{P_DASH}},
@@ -283,8 +242,7 @@ module tb_de1_soc_wrapper;
                      dut.score_normal, dut.score_arrhythmia, cc);
         end
 
-        // KEY[0] during an inference: a short glitch is filtered, a real
-        // (bouncy) press resets everything back to idle.
+        // Uji KEY[0] di tengah inferensi: glitch singkat tersaring, penekanan nyata mereset ke idle
         SW = '0;
         wait_cycles(2);
         press_key1();
@@ -299,7 +257,7 @@ module tb_de1_soc_wrapper;
         check(LEDR[9:7] === 3'b000 && {HEX3, HEX2, HEX1, HEX0} === {4{P_DASH}} && dut.rst_n === 1'b1,
               "KEY[0] reset did not return to idle");
 
-        // And the design still classifies correctly after that reset.
+        // Pastikan klasifikasi kembali berjalan benar setelah reset KEY[0]
         start_pulses = 0;
         n_samples    = 0;
         press_key1();

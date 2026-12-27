@@ -1,37 +1,27 @@
-// =============================================================================
-// File        : fpga/de1_soc_debounce.sv
-// Project     : Low-Power INT8 1D-CNN ECG Heartbeat Classification Accelerator
-// Author      : Mahesa Aria Sadiwa (101032400233) - FPGA Integration Lead
-// Description : Push-button conditioner for the DE1-SoC KEY inputs (active-low).
-//               2-FF synchroniser -> counter debouncer (level must be stable
-//               for STABLE_CYCLES) -> debounced level + single-cycle pulse on
-//               each press.
-//
-//               All registers also have a power-up value, so the module can
-//               run with rst_n tied high. The wrapper does that for KEY[0],
-//               the reset button itself, which cannot be cleared by the reset
-//               it produces.
-// =============================================================================
+// fpga/de1_soc_debounce.sv — Sinkronisasi 2-FF dan debouncer tombol tekan aktif-rendah DE1-SoC.
+// Penulis: Mahesa Aria Sadiwa (101032400233)
 
 `timescale 1ns/1ps
 
 module de1_soc_debounce #(
-    parameter int STABLE_CYCLES = 1_000_000   // 20 ms at 50 MHz
+    parameter int STABLE_CYCLES = 1_000_000   // 20 ms pada 50 MHz
 ) (
     input  logic clk,
     input  logic rst_n,
-    input  logic btn_n,    // raw, asynchronous, active-low button
-    output logic level,    // debounced level, 1 = pressed
-    output logic press     // 1-cycle pulse when a debounced press begins
+    input  logic btn_n,    // Masukan tombol mentah asinkron (aktif-rendah)
+    output logic level,    // Level stabil hasil debounce (1 = ditekan)
+    output logic press     // Pulsa 1 siklus saat penekanan stabil dimulai
 );
 
     localparam int CNT_W = (STABLE_CYCLES > 1) ? $clog2(STABLE_CYCLES) : 1;
 
+    // Nilai awal saat nyala agar tetap aman ketika rst_n diikat tinggi (untuk KEY[0])
     logic [1:0]       sync_q   = 2'b00;
-    logic             stable_q = 1'b0;      // debounced level (1 = pressed)
+    logic             stable_q = 1'b0;
     logic [CNT_W-1:0] cnt_q    = '0;
     logic             press_q  = 1'b0;
 
+    // Sinkronkan tombol lalu tunggu stabil selama STABLE_CYCLES sebelum mengubah level
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             sync_q   <= 2'b00;
@@ -47,7 +37,7 @@ module de1_soc_debounce #(
             end else if (cnt_q == CNT_W'(STABLE_CYCLES - 1)) begin
                 cnt_q    <= '0;
                 stable_q <= sync_q[1];
-                press_q  <= sync_q[1];      // rising edge of "pressed"
+                press_q  <= sync_q[1];      // Tepi naik sinyal "ditekan"
             end else begin
                 cnt_q <= cnt_q + 1'b1;
             end
