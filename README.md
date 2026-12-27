@@ -15,7 +15,7 @@ Seluruh logika inferensi inti ditulis sebagai **satu inti RTL SystemVerilog port
 
 - [Bukti visual dan log sumber](docs/evidence/README.md) · [Buku catatan proyek di Notion](https://harmless-port-162.notion.site/APSISDIG-Akselerator-1D-CNN-INT8-EKG-FPGA-ASIC-42ef9660f77681249179c028b90f8f2c) · [Literatur dan persamaan](https://harmless-port-162.notion.site/42ef9660f776816bbcb8cb4bee112c06) · [Panduan demo](https://harmless-port-162.notion.site/42ef9660f77681648a14e0c7a6221f44)
 
-- [Indeks penyerahan](docs/submission.md) · [Laporan (127 hlm.)](https://docs.google.com/document/d/1uty-0-mS7tEc9WoGeL1TYBriQDCnAuWZUVodMrvVS8M/edit?tab=t.0) · [Presentasi (25 slide)](https://docs.google.com/presentation/d/1bpnGuKjPkrBaUMr4p_F2pF7cJDP-qxuwHCLTJeh4dDk/edit) · [Video papan](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view)
+- [Indeks penyerahan](docs/submission.md) · [Laporan (118 hlm.)](https://docs.google.com/document/d/1uty-0-mS7tEc9WoGeL1TYBriQDCnAuWZUVodMrvVS8M/edit?tab=t.0) · [Presentasi (25 slide)](https://docs.google.com/presentation/d/1bpnGuKjPkrBaUMr4p_F2pF7cJDP-qxuwHCLTJeh4dDk/edit) · [Video papan](https://drive.google.com/file/d/1x7ADrsTjnx8iPdVh_0Jkz-y0_eml9Ebf/view)
 - [Spesifikasi antarmuka](docs/spec.md) · [Inti RTL](src/README.md) · [Paket verifikasi](tb/README.md) · [Panduan FPGA](fpga/README.md) · [Panduan ASIC](librelane/README.md)
 - [Penutupan ASIC 50 MHz](librelane/closure/README.md) · [Analisis log awal](docs/log_analysis.md) · [Naskah presentasi](docs/slide_outline.md) · [Daftar pustaka](docs/references.bib) · [Panduan kontribusi](CONTRIBUTING.md)
 
@@ -155,7 +155,7 @@ python3 tb/verify_ds2.py --data "$MITDB"
 
 ### 3. Mahesa Aria Sadiwa (`101032400233`)
 **Peran Utama:** Penanggung Jawab Integrasi FPGA & Dokumentasi Sistem
-- **Kepemilikan Teknis:** Spesifikasi sistem (`docs/spec.md`), wrapper Intel DE1-SoC (`fpga/de1_soc_wrapper.sv` berisi PLL, debouncer, pengendali 7-segmen, ROM 16 detak), kendala pin/pewaktuan, kompilasi Quartus Prime Lite (ringkasan sumber daya, Fmax, `.sof`), pengujian papan fisik & video demonstrasi 21 detik, serta diagram blok/hierarki sistem.
+- **Kepemilikan Teknis:** Spesifikasi sistem (`docs/spec.md`), wrapper Intel DE1-SoC (`fpga/de1_soc_wrapper.sv` berisi PLL, debouncer, pengendali 7-segmen, ROM 16 detak), kendala pin/pewaktuan, kompilasi Quartus Prime Lite (ringkasan sumber daya, Fmax, `.sof`), pengujian papan fisik & video demonstrasi 30 detik, serta diagram blok/hierarki sistem.
 - **Laporan & Presentasi:** Bab I, Bab II (alur digital & arsitektur FPGA), Bab IV (diagram blok & tabel port terpisah Inti/Wrapper), Bab V (wrapper DE1-SoC), Bab VI (laporan sumber daya/Fmax FPGA & uji papan), Bab VII, Lampiran D–F; **Presentasi Blok 3 (Slide 11–14, termasuk video demo DE1-SoC)** dan slide cadangan 22.
 
 ---

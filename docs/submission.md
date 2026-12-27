@@ -9,9 +9,9 @@ Arsip `APSISDIG-Siap-Kumpul.zip` memuat salinan final yang dapat dibuka tanpa ko
 
 | Berkas di dalam arsip | Isi | Sumber |
 |---|---|---|
-| `docs/Laporan-APSISDIG.pdf` | 127 halaman. Bab I–VII pada hlm. 11–54, daftar pustaka pada hlm. 55 dan lampiran pada hlm. 56–127. Lampiran B memuat `closure.json` pada hlm. 82–83 dan Lampiran F berisi 21 gambar pada hlm. 118–127. | [Google Docs](https://docs.google.com/document/d/1uty-0-mS7tEc9WoGeL1TYBriQDCnAuWZUVodMrvVS8M/edit?tab=t.0) |
+| `docs/Laporan-APSISDIG.pdf` | 118 halaman. Bab I–VII mencakup 40 halaman (hlm. 11–50), diikuti daftar pustaka pada hlm. 51 dan lampiran pada hlm. 52–118. Lampiran B memuat `closure.json` pada hlm. 75–76 dan Lampiran F berisi 21 gambar pada hlm. 109–118. | [Google Docs](https://docs.google.com/document/d/1uty-0-mS7tEc9WoGeL1TYBriQDCnAuWZUVodMrvVS8M/edit?tab=t.0) |
 | `docs/Slide-APSISDIG.pdf` | 14 slide utama untuk presentasi termasuk video demo dan 11 slide cadangan pada slide 15–25 untuk tanya jawab | [Google Slides](https://docs.google.com/presentation/d/1bpnGuKjPkrBaUMr4p_F2pF7cJDP-qxuwHCLTJeh4dDk/edit) dan [catatan pemateri](slide_outline.md) |
-| `fpga/Demo-DE1-SoC.mp4` | Rekaman cadangan dalam H.264 (21 detik) | [Video papan](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
+| `fpga/Demo-DE1-SoC.mp4` | Demo 30 detik dengan teks penjelas, tanpa audio (H.264, 1080p) | [Video papan](https://drive.google.com/file/d/1x7ADrsTjnx8iPdVh_0Jkz-y0_eml9Ebf/view) |
 
 Repositori ini menyimpan seluruh kode sumber, hasil uji, gambar laporan, bitstream FPGA, serta laporan terpilih FPGA dan ASIC. Dokumen Laporan PDF, Slide Presentasi PDF, dan rekaman video demo dapat diakses melalui tautan di tabel atas maupun salinan luring pada paket pengumpulan. Catatan pembicara tersimpan di master Google Slides dan [naskah presentasi](slide_outline.md).
 

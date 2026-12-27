@@ -5,7 +5,7 @@ Analisis ini mendokumentasikan hasil implementasi awal sebelum optimasi penutupa
 Prototipe DE1-SoC dan kedua alur ASIC menggunakan enam sumber SystemVerilog yang sama. Angka FPGA sudah mencakup wrapper papan. Angka LibreLane v3.0.17 hanya mencakup inti portabel. Pada implementasi awal ini, rancangan memenuhi setup dan hold pada 50 MHz di 4 kondisi FPGA, 6 dari 9 kondisi Sky130a, dan seluruh 3 kondisi IHP. Kedua ASIC awal masih melampaui batas fanout.
 
 - [Bukti Sky130a awal](../librelane/signoff_sky130a/) dan [bukti IHP SG13G2 awal](../librelane/signoff_ihp_sg13g2/)
-- Basis implementasi fisik `731d44e`. Perubahan komentar sumber dan skrip verifikasi tidak mengubah logika hasil sintesis.
+- Basis implementasi fisik `6984e23`. Perubahan komentar sumber dan skrip verifikasi tidak mengubah logika hasil sintesis.
 - **Target Clock:** `50 MHz` (periode `20,0 ns`, seragam antara `librelane/constraints.sdc` dan `CLOCK_50` Quartus DE1-SoC)
 - [Tata letak penuh Sky130a](images/asic_klayout_gdsii_sky130.png), [detail baris dan jalur Sky130a](images/sky130a_detail.png), dan [tata letak penuh IHP](images/asic_klayout_gdsii_ihp_sg13g2.png)
 

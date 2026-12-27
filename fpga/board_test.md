@@ -74,17 +74,17 @@ Pemeriksaan tambahan:
 | `docs/images/fpga_quartus_summary.png` | Ringkasan Kompilasi Quartus dan Timing Analyzer (Fmax / slack) |
 | `docs/images/fpga_de1soc_normal.jpg` | Foto papan untuk hasil Normal (`nor`, `LEDR[9]` mati), HEX dan LEDR terbaca jelas |
 | `docs/images/fpga_de1soc_arrhythmia.jpg` | Foto papan untuk hasil Aritmia (`Arr`, `LEDR[9]` nyala), HEX dan LEDR terbaca jelas |
-| Video demo (21 dtk) | [Video Demo Alat Tubes Apsisdig (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view) |
+| Video demo (30 detik) | [Demo DE1-SoC dengan teks penjelas, tanpa audio (Google Drive)](https://drive.google.com/file/d/1x7ADrsTjnx8iPdVh_0Jkz-y0_eml9Ebf/view) |
 
 ### Cuplikan bingkai dari video demo
 
-Cap waktu di bawah merujuk pada video 21 detik yang disertakan sebagai `fpga/Demo-DE1-SoC.mp4` dalam paket pengumpulan. Setiap bingkai dipotong ke area sakelar dan layar lalu diputar agar mudah dibaca; nilai tampilan tidak diubah.
+Video 30 detik di `fpga/Demo-DE1-SoC.mp4` memuat teks penjelas dan jeda baca. Tabel ini menunjukkan waktu setiap tampilan dalam video tersebut. Tautan pada kolom waktu membuka cuplikan dari rekaman asli.
 
-| Waktu | Tampilan | Pengamatan |
+| Waktu dalam video | Tampilan | Pengamatan |
 |---|---|---|
-| [0,50 dtk](../docs/images/board_00_clear.png) | `00 ----` | Belum ada kelas yang ditampilkan. |
-| [3,50 dtk](../docs/images/board_01_normal.png) | `01 nor` | Detak 01 diklasifikasikan sebagai Normal. |
-| [4,50 dtk](../docs/images/board_02_change.png) | `02 ----` | Mengubah indeks langsung menyembunyikan kelas sebelumnya. |
-| [9,50 dtk](../docs/images/board_15_arrhythmia.png) | `15 Arr` | Detak 15 diklasifikasikan sebagai Aritmia. |
+| [1,17 detik](../docs/images/board_00_clear.png) | `00 ----` | Belum ada kelas yang ditampilkan. |
+| [6,40 detik](../docs/images/board_01_normal.png) | `01 nor` | Detak 01 diklasifikasikan sebagai Normal. |
+| [7,40 detik](../docs/images/board_02_change.png) | `02 ----` | Mengubah indeks langsung menyembunyikan kelas sebelumnya. |
+| [14,13 detik](../docs/images/board_15_arrhythmia.png) | `15 Arr` | Detak 15 diklasifikasikan sebagai Aritmia. |
 
 Pembacaan `SW[9]` di bagian 3 berasal dari catatan uji papan fisik. Video arsip tidak menyorot pencacah siklus secara dekat; [tangkapan simulasi terpisah](../docs/images/t09_01_demo.png) mereproduksi `0274` memakai wrapper asli, model PLL, dan selang debounce diperpendek.

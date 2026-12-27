@@ -183,6 +183,6 @@ Terverifikasi langsung pada papan DE1-SoC fisik (`de1_soc_ecg.sof` diprogram lew
 - **Ketepatan klasifikasi:** **16/16 (100%)** — 8/8 Normal (`nor`, `LEDR[9]` padam) dan 8/8 Aritmia (`Arr`, `LEDR[9]` menyala), cocok dengan model acuan INT8 dan label ROM (`LEDR[5]` menyala untuk semua 16 detak).
 - **Latensi pada perangkat keras:** `SW[9]` menampilkan `0274` heksadesimal (**628 siklus**, **12,56 µs** pada 50 MHz).
 - **Uji kendali:** Kunci PLL (`LEDR[6]` menyala setelah reset), penyembunyian hasil lama (`HEX3..HEX0` menampilkan `----` saat `SW[3:0]` diubah sebelum `KEY[1]`), debounce `KEY[1]` saat ditekan cepat (tanpa *glitch*), serta reset `KEY[0]` (`----`, hanya `LEDR[6]` menyala) seluruhnya lulus.
-- **Bukti:** [`docs/images/fpga_quartus_summary.png`](../docs/images/fpga_quartus_summary.png), [`docs/images/fpga_de1soc_normal.jpg`](../docs/images/fpga_de1soc_normal.jpg), [`docs/images/fpga_de1soc_arrhythmia.jpg`](../docs/images/fpga_de1soc_arrhythmia.jpg), dan [video demo (Google Drive)](https://drive.google.com/file/d/1JAcKSCy6k9pi_OWTX4WOh_tJd5i2KiVL/view).
+- **Bukti:** [`docs/images/fpga_quartus_summary.png`](../docs/images/fpga_quartus_summary.png), [`docs/images/fpga_de1soc_normal.jpg`](../docs/images/fpga_de1soc_normal.jpg), [`docs/images/fpga_de1soc_arrhythmia.jpg`](../docs/images/fpga_de1soc_arrhythmia.jpg), dan [video demo (Google Drive)](https://drive.google.com/file/d/1x7ADrsTjnx8iPdVh_0Jkz-y0_eml9Ebf/view).
 
 Tabel lengkap 16 detak dan catatan pengujian tersedia di [`board_test.md`](board_test.md).
